@@ -220,6 +220,11 @@ func _run() -> void:
 	await wait(0.5)
 	check(get_tree().paused, "pause menu pauses tree")
 	await shot("13_pause")
+	game._open_settings("pause")
+	await wait(0.5)
+	await shot("13b_settings")
+	game.settings_panel.close()
+	await wait(0.4)
 	game._resume()
 	for q in [0, 3]:
 		Settings.set_quality(q)
@@ -230,6 +235,56 @@ func _run() -> void:
 	game.teleport("Spawn")
 	await wait(0.8)
 	await shot("14_touch_controls")
+	# virtual joystick: finger down on the left half, drag right
+	var t0 := p.global_position
+	var down := InputEventScreenTouch.new()
+	down.index = 0
+	down.position = Vector2(200, 520)
+	down.pressed = true
+	Input.parse_input_event(down)
+	await wait(0.05)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 0
+	drag.position = Vector2(290, 520)
+	Input.parse_input_event(drag)
+	await wait(0.8)
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.position = drag.position
+	up.pressed = false
+	Input.parse_input_event(up)
+	await wait(0.2)
+	check(p.global_position.x - t0.x > 1.0, "touch joystick moves player (%.2f m)" % (p.global_position.x - t0.x))
+	check(not Input.is_action_pressed("move_right"), "joystick release clears movement")
+	# touch interact button reads the nearby signpost
+	game.teleport("Spawn")
+	await wait(0.4)
+	var sign_node: ReadableSign = null
+	for r in get_tree().get_nodes_in_group(&"readables"):
+		if sign_node == null or r.global_position.distance_to(p.global_position) < sign_node.global_position.distance_to(p.global_position):
+			sign_node = r
+	p.global_position = sign_node.global_position + Vector3(0, 0.3, 1.0)
+	await wait(0.3)
+	p.face_point(sign_node.global_position)
+	p.detector.refresh()
+	var btn := InputEventScreenTouch.new()
+	btn.index = 1
+	btn.position = game.touch._buttons[0].pos
+	btn.pressed = true
+	Input.parse_input_event(btn)
+	await wait(0.1)
+	btn = btn.duplicate()
+	btn.pressed = false
+	Input.parse_input_event(btn)
+	await wait(1.0)
+	check(game.hud.is_dialog_open(), "touch interact button reads signpost")
+	await shot("15_sign_dialog")
+	var close := InputEventAction.new()
+	close.action = &"interact"
+	close.pressed = true
+	Input.parse_input_event(close)
+	await wait(0.5)
+	check(not game.hud.is_dialog_open() and p.input_enabled, "dialog closes and control returns")
 	Settings.set_value("force_touch_controls", false)
 
 	SaveService.delete_save()

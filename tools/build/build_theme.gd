@@ -76,7 +76,20 @@ func _init() -> void:
 	area.content_margin_bottom = 3
 	t.set_stylebox("grabber_area", "HSlider", area)
 	t.set_stylebox("grabber_area_highlight", "HSlider", area)
-	# Check buttons
+	# Check buttons: no button frame, just the switch
+	for k in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+		t.set_stylebox(k, "CheckButton", StyleBoxEmpty.new())
+	var cfocus := box(Color(0, 0, 0, 0), Color(1.0, 0.85, 0.55, 0.6), 1, 5)
+	cfocus.draw_center = false
+	t.set_stylebox("focus", "CheckButton", cfocus)
+	# Tabs
+	t.set_stylebox("tab_selected", "TabContainer", box(BG_BTN_HOVER, GOLD, 2, 5, 8))
+	t.set_stylebox("tab_unselected", "TabContainer", box(Color(0.12, 0.1, 0.09, 0.9), Color(0.3, 0.24, 0.19), 1, 5, 8))
+	t.set_stylebox("tab_hovered", "TabContainer", box(BG_BTN, BORDER, 1, 5, 8))
+	t.set_stylebox("panel", "TabContainer", box(Color(0, 0, 0, 0.18), Color(0.3, 0.24, 0.19), 1, 6, 10))
+	t.set_color("font_selected_color", "TabContainer", GOLD)
+	t.set_color("font_unselected_color", "TabContainer", TEXT_DIM)
+	t.set_color("font_hovered_color", "TabContainer", TEXT)
 	t.set_color("font_color", "CheckButton", TEXT)
 	t.set_color("font_hover_color", "CheckButton", Color(1, 0.95, 0.85))
 	t.set_color("font_color", "CheckBox", TEXT)

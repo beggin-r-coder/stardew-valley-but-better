@@ -4,8 +4,7 @@ extends CanvasLayer
 ## resource notifications and the reading dialog. Presentation only - it observes
 ## the Player / Inventory / WorldTime through signals.
 
-signal inventory_requested
-signal pause_requested
+signal dialog_closed
 
 var player: Player
 var world_time: WorldTime
@@ -26,12 +25,13 @@ var _dialog_title: Label
 var _dialog_body: Label
 var _top_right: HBoxContainer
 var _hint: Label
+var _dialog_open := false
 
 
 func _ready() -> void:
 	layer = 10
 	root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_build_vitals()
@@ -329,13 +329,16 @@ func show_dialog(title: String, body: String) -> void:
 	_dialog.reset_size()
 	_layout()
 	UIKit.show_animated(_dialog)
+	_dialog_open = true
 	Sound.play(&"ui_open")
 
 
 func close_dialog() -> void:
-	if _dialog.visible:
+	if _dialog_open:
+		_dialog_open = false
 		UIKit.hide_animated(_dialog)
 		Sound.play(&"ui_close")
+		dialog_closed.emit()
 
 
 ## Used by TouchControls so a finger on the hotbar doesn't spawn the joystick.
@@ -344,11 +347,11 @@ func blocks_touch(pos: Vector2) -> bool:
 		return false
 	if _hotbar_box.get_global_rect().grow(6).has_point(pos):
 		return true
-	return _dialog.visible and _dialog.get_global_rect().has_point(pos)
+	return _dialog_open and _dialog.get_global_rect().has_point(pos)
 
 
 func is_dialog_open() -> bool:
-	return _dialog.visible
+	return _dialog_open
 
 
 func set_gameplay_visible(on: bool) -> void:

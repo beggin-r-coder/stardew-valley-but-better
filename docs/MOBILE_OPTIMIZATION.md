@@ -1,0 +1,73 @@
+# Mobile Optimization
+
+**Target**: mid-range Android (Adreno 6xx / Mali-G7x class), landscape, 60 fps on Medium and 30 fps on Low.
+
+> **Honesty note**: no physical Android device was available during Phase 1. All numbers below come from desktop Linux under Xvfb with **Mesa llvmpipe, a CPU software rasterizer**. Draw calls, object counts and primitive counts are hardware-independent and meaningful. The FPS numbers are not representative of any GPU.
+
+## Measured scene cost
+
+Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unless noted. The camera sees roughly 30 × 17 m.
+
+| View | Draw calls | Visible objects | Primitives | Nodes |
+|---|---|---|---|---|
+| Main menu (live world) | 63 | 200 | 52.7k | 2181 |
+| Spawn clearing | 71 | 235 | 54.6k | 2184 |
+| Abandoned camp, night | 109 | 244 | 53.4k | 2199 |
+| Cottage | 111 | 244 | 55.0k | 2199 |
+| Low preset (camp) | 65 | 196 | 53.2k | 2199 |
+| Ultra preset (camp) | 93 | 224 | 53.3k | 2199 |
+
+The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible objects, ≤ 120k primitives**.
+
+## What keeps it cheap
+
+- **Compatibility renderer (GLES3).** It has the broadest Android support and no Vulkan driver lottery.
+- **Ground decoration:**
+  - grass, flowers and pebbles share **one atlas texture**, packed at build time;
+  - each 16 m chunk is a single `MultiMesh` draw;
+  - the atlas UV rect is stored per instance (`INSTANCE_CUSTOM`);
+  - chunks use visibility ranges and `vegetation_density`, which scales `visible_instance_count`.
+- **Sprites everywhere**:
+  - a prop is a single quad, so the primitive cost is negligible;
+  - materials are cached per prop id (`PixelProps`) for batching;
+  - shadows from sprite cards are on only for trees, structures and the player.
+- **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth. The atlas is 1024–4096 depending on preset. Point lights (campfire, lanterns) never cast shadows.
+- **Particles**: `CPUParticles3D` with small counts that scale with `particle_quality`. The ambient emitters follow the camera, so a small budget covers the whole screen.
+- **Collision**: a heightmap terrain plus simple primitives (cylinders and boxes).
+- **Physics**: 60 Hz with interpolation.
+- **Interaction detection**: refreshes every 0.08 s instead of every frame.
+- **Lighting**: static-lighting mode (Low) freezes day/night and skips per-frame lighting updates.
+- **Frame cap**: 30 fps on Low to save battery and heat.
+
+## Quality presets (`scripts/core/settings.gd`)
+
+| | Low | Medium (mobile default) | High | Ultra |
+|---|---|---|---|---|
+| Render scale | 0.75 | 0.9 | 1.0 | 1.0 |
+| Shadows | off | low (1024) | high (2048) | ultra (4096, 2 splits) |
+| Vegetation density | 45% | 75% | 100% | 100% |
+| Particles | 35% | 70% | 100% | 100% |
+| Glow / fog | off | on | on | on |
+| Day/night | static | dynamic | dynamic | dynamic |
+| FPS cap | 30 | 60 | 60 | unlimited |
+
+Every value can also be changed individually in **Settings → Graphics**.
+
+## Android export checklist
+
+1. In Godot, install the Android build template: **Project → Install Android Build Template**.
+2. Create an Android export preset with these settings:
+   - **Architectures**: arm64-v8a
+   - **Texture formats**: ETC2/ASTC
+   - **Screen orientation**: sensor landscape (already set in the project)
+   - **Immersive mode**: on
+3. The saves directory is `user://`, which is app-private storage. No storage permissions are needed.
+4. Backgrounding saves immediately (`NOTIFICATION_APPLICATION_PAUSED`) and pauses the game.
+5. The safe area is respected by TouchControls (`DisplayServer.get_display_safe_area`).
+
+## To verify on device (Phase 2)
+
+- [ ] Frame time on Medium on 2–3 reference devices (GPU profiler: Snapdragon Profiler or Arm Performance Studio).
+- [ ] Thermal throttling over a 20 min session.
+- [ ] Touch ergonomics at 6" and 7" sizes, and safe-area cutouts.
+- [ ] Shader compile hitches on first view. A shader prewarm pass during the main menu is recommended.

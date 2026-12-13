@@ -35,7 +35,7 @@ func _ready() -> void:
 	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_icon.offset_left = 7
 	_icon.offset_top = 7
 	_icon.offset_right = -7
@@ -43,7 +43,7 @@ func _ready() -> void:
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_icon)
 	_qty_label = UIKit.label("", 15, UIKit.TEXT, true)
-	_qty_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_qty_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_qty_label.offset_left = -40
 	_qty_label.offset_top = -24

@@ -66,6 +66,7 @@ func _build_ui() -> void:
 	hud = HUD.new()
 	add_child(hud)
 	hud.bind(player, world_time, region.display_name)
+	hud.dialog_closed.connect(_on_panel_closed)
 	touch = TouchControls.new()
 	add_child(touch)
 	touch.exclusion_check = hud.blocks_touch
@@ -254,7 +255,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			if hud.is_dialog_open():
 				if event.is_action_pressed("interact") or event.is_action_pressed("pause"):
 					hud.close_dialog()
-					_on_panel_closed.call_deferred()
 					get_viewport().set_input_as_handled()
 				return
 			if _any_panel_open():

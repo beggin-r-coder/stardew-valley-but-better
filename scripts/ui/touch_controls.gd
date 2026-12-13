@@ -36,7 +36,7 @@ func _ready() -> void:
 			"glyph_pause", "glyph_craft"]:
 		_tex[n] = load(SKIN + n + ".png")
 	_canvas = Control.new()
-	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_controls)
 	add_child(_canvas)
