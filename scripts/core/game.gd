@@ -1,0 +1,466 @@
+class_name Game
+extends Node
+## Top-level game flow: main menu over the live world -> playing <-> paused.
+## Owns the save/load orchestration, UI wiring and world-level events
+## (stations, readable signs, placing objects). Gameplay systems themselves live in
+## their own components; this script only connects them.
+
+enum Mode { MENU, PLAYING, PAUSED }
+
+const AUTOSAVE_SECONDS := 90.0
+const MUSIC := "res://assets/audio/music/verdant_theme.wav"
+const MENU_PAN_SECONDS := 16.0
+
+@onready var world: Node3D = $World
+@onready var region: WorldRegion = $World/Region
+@onready var player: Player = $World/Player
+@onready var game_camera: GameCamera = $World/GameCamera
+@onready var world_time: WorldTime = $World/WorldTime
+@onready var day_night: DayNightController = $World/DayNight
+
+var mode := Mode.MENU
+var hud: HUD
+var touch: TouchControls
+var inventory_panel: InventoryPanel
+var crafting_panel: CraftingPanel
+var settings_panel: SettingsPanel
+var pause_menu: PauseMenu
+var main_menu: MainMenu
+var debug_panel: DebugPanel
+var perf_overlay: PerfOverlay
+var _menu_layer: CanvasLayer
+var _placed_root: Node3D
+var _autosave_t := 0.0
+var _menu_t := 0.0
+var _menu_points: Array[Vector3] = []
+var _settings_return := ""
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	get_tree().auto_accept_quit = false
+	_placed_root = Node3D.new()
+	_placed_root.name = "Placed"
+	region.add_child(_placed_root)
+	game_camera.target = player.camera_target
+	game_camera.bounds = region.camera_bounds
+	player.global_transform = region.get_spawn_transform()
+	_spawn_ambient_particles()
+	_build_ui()
+	_connect_world()
+	Sound.play_music(MUSIC, 3.0)
+	_enter_menu(true)
+
+
+# ================================================================== setup
+func _spawn_ambient_particles() -> void:
+	for k in [AmbientParticles.Kind.DUST, AmbientParticles.Kind.LEAVES, AmbientParticles.Kind.FIREFLIES]:
+		var p := AmbientParticles.new()
+		p.kind = k
+		p.follow = game_camera
+		world.add_child(p)
+
+
+func _build_ui() -> void:
+	hud = HUD.new()
+	add_child(hud)
+	hud.bind(player, world_time, region.display_name)
+	touch = TouchControls.new()
+	add_child(touch)
+	touch.exclusion_check = hud.blocks_touch
+	_menu_layer = CanvasLayer.new()
+	_menu_layer.layer = 20
+	add_child(_menu_layer)
+	inventory_panel = InventoryPanel.new()
+	_menu_layer.add_child(inventory_panel)
+	inventory_panel.bind(player)
+	inventory_panel.closed.connect(_on_panel_closed)
+	crafting_panel = CraftingPanel.new()
+	_menu_layer.add_child(crafting_panel)
+	crafting_panel.bind(player)
+	crafting_panel.closed.connect(_on_panel_closed)
+	main_menu = MainMenu.new()
+	_menu_layer.add_child(main_menu)
+	main_menu.continue_pressed.connect(_on_continue)
+	main_menu.new_game_pressed.connect(_on_new_game)
+	main_menu.settings_pressed.connect(func() -> void: _open_settings("menu"))
+	main_menu.quit_pressed.connect(_quit)
+	pause_menu = PauseMenu.new()
+	_menu_layer.add_child(pause_menu)
+	pause_menu.resume_pressed.connect(_resume)
+	pause_menu.save_pressed.connect(func() -> void:
+		var msg := save_game()
+		hud.notify(msg))
+	pause_menu.settings_pressed.connect(func() -> void: _open_settings("pause"))
+	pause_menu.menu_pressed.connect(_return_to_menu)
+	settings_panel = SettingsPanel.new()
+	_menu_layer.add_child(settings_panel)
+	settings_panel.closed.connect(_on_settings_closed)
+	perf_overlay = PerfOverlay.new()
+	add_child(perf_overlay)
+	if OS.is_debug_build():
+		debug_panel = DebugPanel.new()
+		debug_panel.game = self
+		add_child(debug_panel)
+
+
+func _connect_world() -> void:
+	for s in get_tree().get_nodes_in_group(&"stations"):
+		(s as CraftingStation).opened.connect(_on_station_opened)
+	for r in get_tree().get_nodes_in_group(&"readables"):
+		(r as ReadableSign).read.connect(_on_sign_read)
+	player.place_requested.connect(_on_place_requested)
+
+
+# ================================================================== modes
+func _enter_menu(first := false) -> void:
+	mode = Mode.MENU
+	get_tree().paused = false
+	player.set_controls_enabled(false)
+	hud.set_gameplay_visible(false)
+	touch.set_active(false)
+	game_camera.cinematic = true
+	_menu_points = region.menu_camera_points()
+	_menu_t = 0.0
+	if not first:
+		hud.close_dialog()
+	main_menu.open(SaveService.has_save())
+
+
+func _begin_play() -> void:
+	mode = Mode.PLAYING
+	main_menu.close()
+	game_camera.cinematic = false
+	game_camera.snap_to_target()
+	hud.set_gameplay_visible(true)
+	touch.set_active(true)
+	player.set_controls_enabled(true)
+	_autosave_t = 0.0
+
+
+func _on_new_game() -> void:
+	region.reset_state()
+	for c in _placed_root.get_children():
+		c.queue_free()
+	player.inventory.clear()
+	player.stats.load_dict({})
+	player.load_dict({"position": _v3(region.get_spawn_transform().origin), "facing": 2})
+	world_time.day = 1
+	world_time.set_hour(8.5)
+	_begin_play()
+	hud.notify("The Verdant Wilds. Gather branches, stones and fibre to get started.")
+	save_game()
+
+
+func _on_continue() -> void:
+	var msg := load_game()
+	_begin_play()
+	hud.notify(msg)
+
+
+func _pause() -> void:
+	if mode != Mode.PLAYING:
+		return
+	mode = Mode.PAUSED
+	get_tree().paused = true
+	touch.set_active(false)
+	pause_menu.open()
+
+
+func _resume() -> void:
+	if mode != Mode.PAUSED:
+		return
+	pause_menu.close()
+	get_tree().paused = false
+	mode = Mode.PLAYING
+	touch.set_active(not _any_panel_open())
+
+
+func _return_to_menu() -> void:
+	save_game()
+	pause_menu.close()
+	_close_panels()
+	_enter_menu()
+
+
+func _quit() -> void:
+	if mode != Mode.MENU:
+		save_game()
+	Settings.save_settings()
+	get_tree().quit()
+
+
+func _open_settings(from: String) -> void:
+	_settings_return = from
+	if from == "pause":
+		pause_menu.visible = false
+	else:
+		main_menu.visible = false
+	settings_panel.open()
+
+
+func _on_settings_closed() -> void:
+	if _settings_return == "pause":
+		pause_menu.open()
+	else:
+		main_menu.visible = true
+		main_menu.modulate.a = 1.0
+
+
+# ================================================================== panels
+func _any_panel_open() -> bool:
+	return inventory_panel.visible or crafting_panel.visible or hud.is_dialog_open()
+
+
+func _open_panel(p: Control, arg: Variant = null) -> void:
+	if mode != Mode.PLAYING or player.is_busy():
+		return
+	_close_panels()
+	player.set_controls_enabled(false)
+	touch.set_active(false)
+	if p == crafting_panel:
+		crafting_panel.open(arg if arg != null else &"")
+	else:
+		inventory_panel.open()
+
+
+func _close_panels() -> void:
+	if inventory_panel.visible:
+		inventory_panel.close()
+	if crafting_panel.visible:
+		crafting_panel.close()
+
+
+func _on_panel_closed() -> void:
+	if mode == Mode.PLAYING and not _any_panel_open():
+		player.set_controls_enabled(true)
+		touch.set_active(true)
+
+
+func _on_station_opened(station_id: StringName, _station: CraftingStation) -> void:
+	_open_panel(crafting_panel, station_id)
+
+
+func _on_sign_read(title: String, body: String) -> void:
+	hud.show_dialog(title, body)
+	player.set_controls_enabled(false)
+	touch.set_active(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	match mode:
+		Mode.PLAYING:
+			if hud.is_dialog_open():
+				if event.is_action_pressed("interact") or event.is_action_pressed("pause"):
+					hud.close_dialog()
+					_on_panel_closed.call_deferred()
+					get_viewport().set_input_as_handled()
+				return
+			if _any_panel_open():
+				return
+			if event.is_action_pressed("pause"):
+				_pause()
+				get_viewport().set_input_as_handled()
+			elif event.is_action_pressed("inventory"):
+				_open_panel(inventory_panel)
+				get_viewport().set_input_as_handled()
+			elif event.is_action_pressed("crafting"):
+				_open_panel(crafting_panel, _nearby_station())
+				get_viewport().set_input_as_handled()
+		Mode.PAUSED:
+			if event.is_action_pressed("pause") and not settings_panel.visible:
+				_resume()
+				get_viewport().set_input_as_handled()
+
+
+## Station id if the player stands next to one (so C at the workbench shows its recipes).
+func _nearby_station() -> StringName:
+	for s in get_tree().get_nodes_in_group(&"stations"):
+		if (s as Node3D).global_position.distance_to(player.global_position) < 2.6:
+			return (s as CraftingStation).station_id
+	return &""
+
+
+# ================================================================== per frame
+func _process(delta: float) -> void:
+	if mode == Mode.MENU:
+		_menu_camera(delta)
+	elif mode == Mode.PLAYING:
+		_autosave_t += delta
+		if _autosave_t >= AUTOSAVE_SECONDS and not player.is_busy() and not crafting_panel.visible:
+			_autosave_t = 0.0
+			save_game()
+			hud.notify("Autosaved")
+
+
+func _menu_camera(delta: float) -> void:
+	if _menu_points.size() < 2:
+		return
+	_menu_t += delta
+	var seg := int(_menu_t / MENU_PAN_SECONDS) % _menu_points.size()
+	var t := fmod(_menu_t, MENU_PAN_SECONDS) / MENU_PAN_SECONDS
+	var a := _menu_points[seg]
+	var b := _menu_points[(seg + 1) % _menu_points.size()]
+	game_camera.focus = a.lerp(b, smoothstep(0.0, 1.0, t))
+
+
+# ================================================================== placement
+func _on_place_requested(item: ItemDefinition, at: Vector3) -> void:
+	var pos := _find_placement(at)
+	if pos == Vector3.INF:
+		player.notify_text("Can't place that here", true)
+		Sound.play(&"ui_error")
+		return
+	var slot := player.inventory.hotbar[player.inventory.selected_hotbar]
+	if slot < 0 or not player.inventory.remove_from_slot(slot, 1):
+		return
+	_spawn_placed(item, pos)
+	player.face_point(pos)
+	player.notify_text("Placed %s" % item.display_name)
+	Sound.play_at(&"craft", pos)
+
+
+func _spawn_placed(item: ItemDefinition, pos: Vector3) -> Node3D:
+	if item.placeable_scene == null:
+		return null
+	var n := item.placeable_scene.instantiate() as Node3D
+	n.set_meta(&"item_id", String(item.id))
+	n.add_to_group(&"placed_objects")
+	_placed_root.add_child(n)
+	n.global_position = pos
+	return n
+
+
+func _find_placement(at: Vector3) -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 4.0, at + Vector3.DOWN * 6.0, 1)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or (hit.normal as Vector3).y < 0.8:
+		return Vector3.INF
+	var ground: Vector3 = hit.position
+	if ground.y < -0.4:  # river bed / water
+		return Vector3.INF
+	var sq := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.55
+	sq.shape = sphere
+	sq.transform = Transform3D(Basis.IDENTITY, ground + Vector3.UP * 0.75)
+	sq.collision_mask = 1 | 2
+	sq.exclude = [player.get_rid()]
+	if not space.intersect_shape(sq, 1).is_empty():
+		return Vector3.INF
+	for s in get_tree().get_nodes_in_group(&"stations"):
+		if (s as Node3D).global_position.distance_to(ground) < 1.6:
+			return Vector3.INF
+	return ground
+
+
+# ================================================================== save / load
+func build_save_data() -> Dictionary:
+	return {
+		"region_id": String(region.region_id),
+		"player": player.to_dict(),
+		"inventory": player.inventory.to_dict(),
+		"world_time": world_time.to_dict(),
+		"regions": {String(region.region_id): region.collect_state()},
+	}
+
+
+func save_game() -> String:
+	if player.is_busy():
+		# never save mid-gather: rewards are granted atomically on completion
+		player.machine.change(&"idle")
+	var st := SaveService.save(build_save_data())
+	return "Game saved" if st == SaveService.Status.OK else "Save failed!"
+
+
+func load_game() -> String:
+	var res := SaveService.load_save()
+	var st: SaveService.Status = res[0]
+	var data: Dictionary = res[1]
+	match st:
+		SaveService.Status.NOT_FOUND:
+			return "No save found"
+		SaveService.Status.CORRUPTED:
+			return "Save file is damaged and no backup could be loaded"
+		SaveService.Status.TOO_NEW:
+			return "Save was made by a newer version"
+	apply_save_data(data)
+	return "Recovered from backup save" if st == SaveService.Status.RECOVERED_FROM_BACKUP else "Welcome back"
+
+
+func apply_save_data(data: Dictionary) -> void:
+	for c in _placed_root.get_children():
+		c.free()
+	var regions: Dictionary = data.get("regions", {})
+	var rs: Dictionary = regions.get(String(region.region_id), {})
+	region.apply_state(rs)
+	for e in rs.get("placed", []):
+		if e is Dictionary:
+			var item := Registry.get_item(StringName(str(e.get("item", ""))))
+			var p: Array = e.get("pos", [])
+			if item and p.size() == 3:
+				_spawn_placed(item, Vector3(float(p[0]), float(p[1]), float(p[2])))
+	player.inventory.load_dict(data.get("inventory", {}), Registry.item_resolver())
+	player.load_dict(data.get("player", {}))
+	world_time.load_dict(data.get("world_time", {}))
+	game_camera.snap_to_target()
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			_quit()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			# Android may kill a backgrounded app without warning: save immediately.
+			if mode != Mode.MENU and Settings.is_mobile():
+				save_game()
+				if mode == Mode.PLAYING:
+					_pause()
+
+
+# ================================================================== debug helpers
+func debug_give_resources() -> void:
+	for id in [&"wood", &"stone", &"fiber", &"herb"]:
+		player.inventory.add_item(Registry.get_item(id), 10)
+	hud.notify("+10 wood, stone, fibre, herbs")
+
+
+func debug_give_tools() -> void:
+	for id in [&"wooden_axe", &"stone_pickaxe", &"campfire_kit"]:
+		player.inventory.add_item(Registry.get_item(id), 1)
+	hud.notify("+ axe, pickaxe, campfire kit")
+
+
+func teleport_points() -> Dictionary:
+	var out := {"Spawn": region.get_spawn_transform().origin}
+	# offsets keep the player on solid ground in front of each landmark
+	var offsets := {"Bridge": Vector3(-7.5, 1.0, 0.0), "Cottage": Vector3(0, 1.0, 3.2),
+		"AbandonedCamp": Vector3(0, 1.0, 3.0), "Ruins": Vector3(0, 1.0, 3.5),
+		"Sign_RidgeLookout": Vector3(0, 1.0, 2.0), "EasternGate": Vector3(-3.0, 1.0, 1.5)}
+	for n in offsets:
+		var node := region.get_node_or_null(n) as Node3D
+		if node:
+			out[String(n).trim_prefix("Sign_")] = node.global_position + offsets[n]
+	return out
+
+
+func teleport(name: String) -> void:
+	var p: Vector3 = teleport_points().get(name, player.global_position)
+	player.global_position = p
+	player.velocity = Vector3.ZERO
+	game_camera.snap_to_target()
+
+
+func debug_save_test() -> String:
+	var before := JSON.stringify(build_save_data()["inventory"])
+	if SaveService.save(build_save_data()) != SaveService.Status.OK:
+		return "Save test: write failed"
+	var res := SaveService.load_save()
+	var after := JSON.stringify((res[1] as Dictionary).get("inventory", {}))
+	return "Save test: OK (round-trip matches)" if before == after else "Save test: MISMATCH"
+
+
+static func _v3(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]

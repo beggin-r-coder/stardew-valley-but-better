@@ -1,0 +1,68 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/world/regions/verdant_wilds.tscn" id="2_region"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/camera/game_camera.tscn" id="4_camera"]
+[ext_resource type="Script" path="res://scripts/world/world_time.gd" id="5_time"]
+[ext_resource type="Script" path="res://scripts/world/day_night_controller.gd" id="6_daynight"]
+
+[sub_resource type="Environment" id="Env_main"]
+background_mode = 1
+background_color = Color(0.6, 0.72, 0.76, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.76, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 2
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.9
+glow_bloom = 0.04
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+fog_enabled = true
+fog_light_color = Color(0.6, 0.72, 0.76, 1)
+fog_light_energy = 0.6
+fog_density = 0.0025
+fog_sky_affect = 0.0
+fog_height = -2.0
+fog_height_density = 0.12
+adjustment_enabled = true
+adjustment_brightness = 1.0
+adjustment_contrast = 1.04
+adjustment_saturation = 1.08
+
+[node name="Game" type="Node"]
+script = ExtResource("1_game")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
+environment = SubResource("Env_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 20, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.3
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="WorldTime" type="Node" parent="World"]
+script = ExtResource("5_time")
+
+[node name="DayNight" type="Node" parent="World" node_paths=PackedStringArray("world_time", "sun", "world_environment")]
+script = ExtResource("6_daynight")
+world_time = NodePath("../WorldTime")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+
+[node name="Region" parent="World" instance=ExtResource("2_region")]
+
+[node name="Player" parent="World" instance=ExtResource("3_player")]
+
+[node name="GameCamera" parent="World" instance=ExtResource("4_camera")]

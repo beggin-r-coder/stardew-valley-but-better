@@ -338,6 +338,15 @@ func close_dialog() -> void:
 		Sound.play(&"ui_close")
 
 
+## Used by TouchControls so a finger on the hotbar doesn't spawn the joystick.
+func blocks_touch(pos: Vector2) -> bool:
+	if not root.visible:
+		return false
+	if _hotbar_box.get_global_rect().grow(6).has_point(pos):
+		return true
+	return _dialog.visible and _dialog.get_global_rect().has_point(pos)
+
+
 func is_dialog_open() -> bool:
 	return _dialog.visible
 

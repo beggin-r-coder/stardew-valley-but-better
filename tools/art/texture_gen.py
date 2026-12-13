@@ -233,8 +233,9 @@ def tex_shingles(S=96, seed=8, rh=8, sw=12):
                         c = r[0]
                     img[(y + dy) % S, (x + dx) % S, :3] = c
             img[(y + rh - 1) % S, x % S:(x + sw) % S or S, :3] = r[0]
-    moss = fbm(S, seed + 1) > 0.74
-    img[moss, :3] = ramp("moss")[2]
+    # sparse, darker moss tucked into the shingle overlaps (subtle when tiled)
+    moss = (fbm(S, seed + 1) > 0.8) & (np.arange(S)[:, None] % 1 == 0)
+    img[moss, :3] = (img[moss, :3] * 0.45 + np.array(ramp("moss")[1]) * 0.55).astype(img.dtype)
     return img
 
 

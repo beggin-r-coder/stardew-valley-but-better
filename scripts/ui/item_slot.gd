@@ -45,8 +45,10 @@ func _ready() -> void:
 	_qty_label = UIKit.label("", 15, UIKit.TEXT, true)
 	_qty_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_qty_label.position = Vector2(SIZE - 40, SIZE - 24)
-	_qty_label.size = Vector2(36, 20)
+	_qty_label.offset_left = -40
+	_qty_label.offset_top = -24
+	_qty_label.offset_right = -5
+	_qty_label.offset_bottom = -3
 	_qty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_qty_label)
 	refresh()

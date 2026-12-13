@@ -75,7 +75,8 @@ func apply_quality() -> void:
 		var q := Settings.shadow_quality
 		sun.shadow_enabled = q > 0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun.directional_shadow_max_distance = 26.0 if q < 2 else 40.0
+		# camera sits ~24 m from its focus; cover the visible depth range plus tall trees
+		sun.directional_shadow_max_distance = 38.0 if q < 2 else 46.0
 		var sizes := [1024, 1024, 2048, 4096]
 		RenderingServer.directional_shadow_atlas_set_size(sizes[clampi(q, 0, 3)], q >= 2)
 		sun.shadow_blur = 0.6 if q >= 2 else 0.0

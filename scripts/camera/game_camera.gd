@@ -20,7 +20,7 @@ signal zoom_changed(level: int)
 	set(v):
 		yaw_deg = v
 		_update_rig()
-@export var distance := 40.0
+@export var distance := 24.0
 ## Desired visible world height (m) at zoom level 1 before integer pixel snapping.
 @export var base_view_height := 9.5
 @export var zoom_levels: PackedFloat32Array = PackedFloat32Array([0.75, 1.0, 1.3])
