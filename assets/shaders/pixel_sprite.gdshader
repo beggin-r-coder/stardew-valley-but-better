@@ -8,6 +8,8 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, depth_draw_opaque;
 
+#include "res://assets/shaders/cloud_shadows.gdshaderinc"
+
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
 global uniform float sprite_stretch;
@@ -76,5 +78,6 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float w = clamp((ndl + light_wrap) / (1.0 + light_wrap), 0.0, 1.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * w / PI;
+	float cloud = LIGHT_IS_DIRECTIONAL ? cloud_light(v_world) : 1.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * w * cloud / PI;
 }

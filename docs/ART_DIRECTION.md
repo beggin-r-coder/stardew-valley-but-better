@@ -32,7 +32,7 @@
 
 Taken from the DashPanda reference:
 
-- chibi proportions: a big head with spiky, messy brown hair (chunky tufts, a tall cowlick, bangs swept to one side)
+- chibi proportions: a big head with spiky, messy brown hair. The hair is built from about 20 flattened, curved locks: the crown flicks up, the sides sweep back and the back layers fall down. Each lock gets a dark split line, a highlight streak and an outline against its neighbours, so the clumps read separately.
 - big anime eyes: dark upper lid, brown iris, sclera on the outer edge, two-pixel shine
 - a big red scarf whose tails trail over the shoulder
 - cream shirt with puffy short sleeves, bare forearms and dark fingerless gloves
@@ -47,6 +47,25 @@ Animation:
 - The feet are planted by IK, so there is no foot sliding.
 
 See `docs/images/character_sheet.png`.
+
+## Ground and depth
+
+- **Every terrain material has a distinct structure:**
+  - meadow grass: blade clumps, clover and flowers;
+  - lush grass: taller and denser blades;
+  - forest floor: leaf litter, twigs, moss cushions and mushrooms;
+  - dirt path: packed earth, cracks and embedded stones;
+  - riverbank: ripples, damp patches and pebbles;
+  - cliff rock: blocky ledges, cracks and moss on top edges.
+- **Real relief.**
+  - Each terrain texture stores a height map in its alpha channel. The terrain shader turns it into per-texel normals, so the sun, moon and campfires light pebbles, leaves and ledges, and the shadow sides move with the time of day.
+  - The lighting is a two-band toon response, so it stays pixel-art.
+- **Grounding.**
+  - Ambient occlusion is baked into the terrain from every tree, rock, resource node and building, plus a cavity term for hollows, cliff feet and river banks.
+  - Gentle mounds and dips (flattened on paths and around buildings) let the sun model the ground.
+- **Variation.** Large, quantised macro colour patches (warmer highs, cooler hollows) break up the tiling.
+- **Life in the light.** Cloud shadows drift across terrain, sprites and buildings by day. They are texel-snapped, so their edges stay pixel edges.
+- **Aerial haze.** A faint haze toward the top of the screen, tinted with the sky colour, plus a soft vignette. In a top-down orthographic view, "up the screen" means "farther away", so this restores a sense of distance.
 
 ## World colour script
 

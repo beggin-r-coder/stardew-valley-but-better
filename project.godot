@@ -192,6 +192,10 @@ sprite_stretch={
 "type": "float",
 "value": 1.3054
 }
+cloud_strength={
+"type": "float",
+"value": 0.45
+}
 wind_time_scale={
 "type": "float",
 "value": 1.0

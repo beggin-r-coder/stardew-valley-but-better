@@ -18,7 +18,7 @@ Phase 1 is a playable HD-2D slice in Godot 4.7:
 | Movement | ✅ | Camera-relative, analogue, acceleration and deceleration, sprint drains stamina, exhaustion lockout, regen |
 | FSM | ✅ | Idle, Walk, Run, Gather, Interact, Disabled |
 | Region | ✅ | Spawn clearing, forest, shallow river + bridge, rocky plateau and ramp, abandoned camp, ruins, mysterious sealed east gate, ridge lookout, cottage with crafting shelter |
-| Atmosphere | ✅ | Wind sway in the sprite shader, water flow, foam and sparkle, dust, leaves, night-only fireflies, height fog, animated campfire with light, sparks and crackle, ambient loops (river, forest) |
+| Atmosphere | ✅ | Per-pixel terrain relief from height maps, baked ambient occlusion, drifting cloud shadows, aerial haze and vignette; wind sway in the sprite shader, water flow, foam and sparkle, dust, leaves, night-only fireflies, height fog, animated campfire with light, sparks and crackle, ambient loops (river, forest) |
 | Day/night | ✅ | Morning, afternoon, sunset and night keyframes; debug time presets; static-lighting option |
 | Gathering | ✅ | Wood, stone, fiber, herbs, berries. Config per `ResourceNodeData`. Tool requirement or bonus. Respawn. Rewards are atomic, and nothing is lost on a full inventory. Moving cancels gathering |
 | Inventory | ✅ | 24 slots, 6-slot hotbar, stacking, swap and merge, drag and drop, assign and use, consumables, placeables |

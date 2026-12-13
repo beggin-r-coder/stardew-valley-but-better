@@ -16,7 +16,7 @@ const KEYS := [
 	[9.0, Color(1.0, 0.94, 0.82), 1.3, Color(0.62, 0.68, 0.76), 0.72, Color(0.6, 0.72, 0.76), 0.0],
 	[13.0, Color(1.0, 0.97, 0.9), 1.4, Color(0.66, 0.72, 0.78), 0.76, Color(0.64, 0.76, 0.8), 0.0],
 	[17.0, Color(1.0, 0.86, 0.66), 1.25, Color(0.7, 0.64, 0.62), 0.7, Color(0.74, 0.68, 0.62), 0.0],
-	[19.0, Color(1.0, 0.56, 0.34), 0.95, Color(0.64, 0.46, 0.52), 0.62, Color(0.78, 0.5, 0.44), 0.2],
+	[19.0, Color(1.0, 0.66, 0.46), 0.95, Color(0.58, 0.5, 0.6), 0.64, Color(0.78, 0.56, 0.5), 0.2],
 	[20.5, Color(0.62, 0.56, 0.9), 0.45, Color(0.32, 0.32, 0.54), 0.58, Color(0.2, 0.18, 0.32), 0.85],
 	[24.0, Color(0.55, 0.66, 1.0), 0.38, Color(0.26, 0.31, 0.52), 0.62, Color(0.07, 0.09, 0.17), 1.0],
 ]
@@ -68,6 +68,10 @@ func apply_time(h: float) -> void:
 		env.background_color = s[4]
 		env.fog_light_color = s[4]
 	get_tree().call_group(&"night_listeners", &"set_night", night_factor)
+	get_tree().call_group(&"screen_grade", &"set_haze", s[4])
+	# drifting cloud shadows only by day (they read as noise under moonlight)
+	RenderingServer.global_shader_parameter_set(&"cloud_strength",
+		0.42 * (1.0 - night_factor) if Settings.lighting_effects else 0.0)
 
 
 func apply_quality() -> void:

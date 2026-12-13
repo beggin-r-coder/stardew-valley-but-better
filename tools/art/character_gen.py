@@ -233,7 +233,24 @@ class Prim:
         return self.dist_local(self.local(p))
 
 
+def sd_lock(q, a):
+    """Flattened, curved, tapered lock of hair (a 'feather' lying on the scalp).
+    a = (origin, e_u, e_n, e_w, length, (r0, r1), flat, bend)"""
+    o, eu, en, ew, L, (r0, r1), flat, bend = a
+    d = q - o
+    x = d @ eu
+    y = d @ en
+    z = d @ ew
+    t = np.clip(x / L, 0.0, 1.0)
+    y = y - bend * L * t * t            # tip curls away from (bend>0) or onto the scalp
+    xc = x - t * L
+    r = r0 + (r1 - r0) * t
+    return (np.sqrt(xc * xc + (y * flat) ** 2 + z * z) - r) / flat
+
+
 def _eval(kind, a, q):
+    if kind == "lock":
+        return sd_lock(q, a)
     if kind == "ell":
         return sd_ellipsoid(q - a[0], a[1])
     if kind == "cap":
@@ -393,13 +410,20 @@ def build_bones(pose):
     return bones
 
 
-def _spike(P, d, length, r0=4.8, base=0.72, bone="head", noise=0.15):
+def _lock(P, d, flow, length, r0=4.6, r1=0.7, flat=2.2, bend=0.18, bone="hair_b", base=0.86, idx=[0]):
+    """Add one flattened lock rooted on the scalp at direction d, flowing along `flow`."""
     d = np.asarray(d, dtype=np.float64)
     d /= np.linalg.norm(d)
-    a = HEAD_C + d * HEAD_R * base
-    b = HEAD_C + d * (HEAD_R + length)
-    P.append(Prim("cap", (tuple(a), tuple(b), (r0, 1.05)), "hair", bone, noise=noise, nfreq=0.9,
-                  pattern="hair", group="hair"))
+    f = np.asarray(flow, dtype=np.float64)
+    f = f - d * (f @ d) * 0.55            # keep the lock mostly tangent to the skull
+    f /= np.linalg.norm(f)
+    en = d - f * (d @ f)
+    en /= np.linalg.norm(en)
+    ew = np.cross(f, en)
+    o = HEAD_C + d * HEAD_R * base
+    idx[0] += 1
+    P.append(Prim("lock", (o, f, en, ew, length, (r0, r1), flat, bend), "hair", bone,
+                  pattern="lock", group="hair%d" % (idx[0] % 6)))
 
 
 def build_model():
@@ -465,31 +489,42 @@ def build_model():
     add(Prim("ell", ((0, cy - 6.0, cz + 2.6), (8.0, 5.6, 7.6)), "skin", "head", group="face"))
     for sx in (-1, 1):
         add(Prim("ell", ((11.0 * sx, cy - 2.4, cz - 0.4), (1.8, 2.6, 1.9)), "skin", "head", group="ear"))
-    # hair mass with a face window carved out
-    add(Prim("ell", ((0, cy + 2.0, cz - 1.0), (12.8, 11.6, 12.2)), "hair", "head", noise=0.9, nfreq=0.5,
-             sub=("ell", ((0, cy - 5.0, cz + 10.8), (10.0, 9.6, 8.4))), pattern="hair", group="hair"))
-    add(Prim("ell", ((0, cy - 1.5, cz - 4.6), (12.4, 11.0, 8.6)), "hair", "head", noise=1.0, nfreq=0.55,
-             pattern="hair", group="hair"))
-    # spikes: crown + cowlick, back, sides (attached to the bouncing hair bone)
-    hb = "hair_b"
-    for d, L, r0 in (((0.2, 1.0, -0.1), 8.0, 5.0), ((-0.5, 0.85, -0.1), 5.5, 4.8), ((0.6, 0.8, -0.2), 5.5, 4.8),
-                     ((-0.1, 0.7, -0.7), 5.5, 5.0), ((0.05, 0.2, -1.0), 5.0, 5.0), ((-0.65, 0.4, -0.65), 5.0, 4.6),
-                     ((0.65, 0.4, -0.65), 5.0, 4.6), ((-0.4, -0.3, -0.9), 3.5, 4.4), ((0.45, -0.3, -0.9), 3.5, 4.4),
-                     ((-0.95, 0.4, -0.05), 4.5, 4.4), ((0.95, 0.4, -0.05), 4.5, 4.4),
-                     ((-0.95, -0.15, -0.3), 3.0, 4.0), ((0.95, -0.15, -0.3), 3.0, 4.0)):
-        _spike(P, d, L, r0, bone=hb)
-    # bangs: messy tufts falling over the forehead, swept to one side
-    bangs = [(-8.6, -2.4, 6.4), (-5.2, -1.8, 5.2), (-1.8, 0.8, 4.4), (1.6, 2.0, 5.0), (4.8, 2.8, 6.0), (8.2, 3.0, 6.8)]
-    for x, dx, tip_up in bangs:
-        a = (x * 0.75, cy + 9.0, cz + 7.6)
-        b = (x + dx, cy - 6.4 + tip_up, cz + 11.0 - abs(x) * 0.22)
-        add(Prim("cap", (a, b, (3.4, 1.1)), "hair", "head", noise=0.2, nfreq=0.9, pattern="hair", group="hair"))
+    # hair mass (smooth; the locks carry the detail) with a face window carved out
+    add(Prim("ell", ((0, cy + 2.6, cz - 1.0), (13.0, 12.2, 12.4)), "hair", "head", noise=0.25, nfreq=0.5,
+             sub=("ell", ((0, cy - 5.0, cz + 10.8), (10.0, 9.6, 8.4))), pattern="hairbase", group="hair"))
+    add(Prim("ell", ((0, cy - 1.5, cz - 4.4), (12.0, 10.6, 8.4)), "hair", "head", noise=0.25, nfreq=0.55,
+             pattern="hairbase", group="hair"))
+    # big swept locks: crown flicks up and back, sides sweep back, back layers fall down
+    locks = [
+        # direction on skull, flow, length, width
+        ((0.05, 1.0, 0.35), (0.3, 0.8, -0.5), 13.0, 6.4),      # cowlick
+        ((-0.45, 0.9, 0.35), (-0.5, 0.75, -0.45), 11.5, 6.0),
+        ((0.5, 0.85, 0.3), (0.65, 0.6, -0.45), 11.5, 6.0),
+        ((-0.2, 0.95, -0.2), (-0.2, 0.85, -0.5), 10.0, 6.0),
+        ((0.25, 0.9, -0.3), (0.35, 0.75, -0.55), 10.0, 6.0),
+        ((0.0, 0.7, -0.7), (0.05, -0.2, -0.95), 10.0, 6.2),
+        ((-0.6, 0.6, -0.55), (-0.5, -0.1, -0.85), 10.0, 5.8),
+        ((0.6, 0.6, -0.55), (0.5, -0.1, -0.85), 10.0, 5.8),
+        ((-0.92, 0.4, 0.15), (-0.65, 0.35, -0.7), 10.0, 5.4),
+        ((0.92, 0.4, 0.15), (0.65, 0.35, -0.7), 10.0, 5.4),
+        ((0.0, 0.25, -1.0), (0.0, -0.75, -0.6), 9.0, 6.0),
+        ((-0.6, 0.1, -0.8), (-0.35, -0.75, -0.55), 8.5, 5.4),
+        ((0.6, 0.1, -0.8), (0.35, -0.75, -0.55), 8.5, 5.4),
+        ((-0.95, -0.05, -0.25), (-0.45, -0.7, -0.55), 7.0, 4.8),
+        ((0.95, -0.05, -0.25), (0.45, -0.7, -0.55), 7.0, 4.8),
+        ((0.0, -0.3, -0.95), (0.0, -0.95, -0.25), 7.0, 5.4),
+    ]
+    for d, f, L, w in locks:
+        _lock(P, d, f, L, r0=w)
+    # bangs: wedge-shaped locks falling over the forehead, swept to one side
+    for x, sweep, L, w in ((-7.0, -0.35, 10.0, 3.8), (-3.4, -0.2, 10.5, 4.2), (0.4, 0.05, 10.0, 4.2),
+                           (4.0, 0.25, 9.5, 4.0), (7.4, 0.4, 9.0, 3.6)):
+        d = (x / 13.0, 0.78, 0.62)
+        _lock(P, d, (sweep, -1.0, 0.25), L, r0=w, r1=0.8, flat=2.0, bend=-0.12, bone="head", base=0.9)
     # side locks over the ears, down to the cheeks
     for sx in (-1, 1):
-        add(Prim("cap", ((10.8 * sx, cy + 4.0, cz + 2.0), (11.4 * sx, cy - 9.2, cz + 3.6), (2.6, 0.8)), "hair", "head",
-                 noise=0.4, nfreq=0.8, pattern="hair", group="hair"))
-        add(Prim("cap", ((9.4 * sx, cy + 4.6, cz + 5.6), (10.0 * sx, cy - 6.4, cz + 7.8), (2.2, 0.8)), "hair", "head",
-                 noise=0.35, nfreq=0.9, pattern="hair", group="hair"))
+        _lock(P, (0.95 * sx, 0.3, 0.3), (0.3 * sx, -1.0, 0.2), 7.5, r0=3.6, r1=0.9, flat=1.8, bend=0.05,
+              bone="head", base=0.92)
     return P
 
 
@@ -609,7 +644,18 @@ def render_frame(args):
 
 def apply_pattern(pr, lp, tn, dd):
     pat = pr.pattern
-    if pat == "hair":
+    if pat == "lock":
+        o, eu, en, ew, L = pr.args[0], pr.args[1], pr.args[2], pr.args[3], pr.args[4]
+        d = lp - o
+        t = np.clip((d @ eu) / L, 0, 1)
+        side = d @ ew
+        # one crisp highlight streak on the lit half, darker root, a dark split line
+        tn = np.where((t < 0.18) & (tn >= 2), tn - 1, tn)
+        tn = np.where((np.abs(side + 0.9) < 0.7) & (t > 0.2) & (t < 0.75) & (tn == 3), 4, tn)
+        tn = np.where((np.abs(side - 1.6) < 0.45) & (t > 0.15) & (tn >= 3), tn - 1, tn)
+    elif pat == "hairbase":
+        tn = np.where(tn >= 3, tn - 1, tn)      # under-layer stays in shadow so the locks pop
+    elif pat == "hair":
         # strand clumps: lateral stripes in bone space, plus a crisp sheen band
         st = np.sin(lp[:, 0] * 1.35 + np.sin(lp[:, 1] * 0.45) * 1.8 + lp[:, 2] * 0.6)
         tn = np.where((st > 0.72) & (tn >= 2), tn - 1, tn)

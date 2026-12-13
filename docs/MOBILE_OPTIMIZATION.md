@@ -10,12 +10,14 @@ Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unle
 
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
-| Main menu (live world) | 63 | 200 | 52.7k | 2181 |
-| Spawn clearing | 71 | 235 | 54.6k | 2184 |
-| Abandoned camp, night | 109 | 244 | 53.4k | 2199 |
-| Cottage | 111 | 244 | 55.0k | 2199 |
-| Low preset (camp) | 65 | 196 | 53.2k | 2199 |
-| Ultra preset (camp) | 93 | 224 | 53.3k | 2199 |
+| Main menu (live world) | 67 | 214 | 52.8k | 2183 |
+| Spawn clearing | 72 | 236 | 54.6k | 2186 |
+| Abandoned camp, night | 113 | 250 | 53.5k | 2201 |
+| Cottage | 111 | 246 | 55.0k | 2201 |
+| Low preset (camp) | 63 | 196 | 53.2k | 2201 |
+| Ultra preset (camp) | 89 | 222 | 53.3k | 2201 |
+
+The terrain relief costs 4 extra texture fetches per terrain pixel for the height-map normal. Cloud shadows are a few ALU operations per lit pixel. Both are cheap on mobile GPUs, but they are fill-rate work: watch them on low-end devices. Turning off "Lighting effects" disables the clouds and the screen grade.
 
 The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible objects, ≤ 120k primitives**.
 

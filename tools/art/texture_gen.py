@@ -110,69 +110,242 @@ def pebbles(img, count, seed, base="stone"):
                 img[(y + dy) % S, (x + dx) % S, :3] = c
 
 
-def tex_grass(S=128, seed=1, base="grass"):
+# ---------------------------------------------------------------------------
+# Terrain materials. RGB = pixel-shaded albedo, A = height (0-255) used by the
+# terrain shader to derive per-pixel normals, so the sun and campfires light the
+# relief (pebbles, leaf litter, grass clumps, rock ledges) dynamically.
+# ---------------------------------------------------------------------------
+class Canvas:
+    """Seamless (wrapping) RGB + height canvas with pixel-art shading helpers."""
+
+    def __init__(self, S, base_rgb, base_h=96):
+        self.S = S
+        self.rgb = np.zeros((S, S, 3), dtype=np.int32)
+        self.rgb[:] = base_rgb
+        self.h = np.full((S, S), float(base_h))
+
+    def px(self, x, y, col, h=None, hmode="max"):
+        S = self.S
+        x %= S
+        y %= S
+        self.rgb[y, x] = col
+        if h is not None:
+            self.h[y, x] = max(self.h[y, x], h) if hmode == "max" else h
+
+    def darken(self, x, y, k):
+        S = self.S
+        self.rgb[y % S, x % S] = (self.rgb[y % S, x % S] * k).astype(np.int32)
+
+    def blob(self, cx, cy, rx, ry, r, h=40.0, shadow=0.72, outline=True):
+        """Shaded ellipse (stone / leaf / clump) lit from the upper left, with a
+        1px drop shadow on the ground below-right."""
+        pts = []
+        for dy in range(-int(ry) - 1, int(ry) + 2):
+            for dx in range(-int(rx) - 1, int(rx) + 2):
+                q = (dx / max(rx, 0.5)) ** 2 + (dy / max(ry, 0.5)) ** 2
+                if q <= 1.0:
+                    pts.append((dx, dy, q))
+        S = self.S
+        cover = {((cx + dx) % S, (cy + dy) % S) for dx, dy, _ in pts}
+        for dx, dy, _ in pts:  # drop shadow
+            sx, sy = (cx + dx + 1) % S, (cy + dy + 1) % S
+            if (sx, sy) not in cover:
+                self.darken(sx, sy, shadow)
+        for dx, dy, q in pts:
+            light = -(dx / max(rx, 0.5)) * 0.6 - (dy / max(ry, 0.5)) * 0.8
+            if outline and q > 0.72 and (dx > 0 or dy > 0):
+                t = 0
+            elif light > 0.55:
+                t = 4 if q < 0.35 else 3
+            elif light > -0.15:
+                t = 3 if light > 0.2 else 2
+            else:
+                t = 1
+            t = min(t, len(r) - 1)
+            self.px(cx + dx, cy + dy, r[t], h * (1.0 - q * 0.7) + 96)
+
+    def blade(self, x, y, L, lean, r, h=30.0):
+        """Grass blade growing up from (x,y): dark root, light tip."""
+        for k in range(L):
+            t = k / max(L - 1, 1)
+            xx = x + int(round(lean * t * t * 2))
+            tone = 1 if t < 0.25 else (2 if t < 0.55 else (3 if t < 0.85 else 4))
+            self.px(xx, y - k, r[tone], 96 + h * (0.3 + 0.7 * t))
+        self.darken(x + 1, y + 1, 0.8)
+
+    def out(self):
+        img = np.zeros((self.S, self.S, 4), dtype=np.uint8)
+        img[:, :, :3] = np.clip(self.rgb, 0, 255)
+        img[:, :, 3] = np.clip(self.h, 0, 255)
+        return img
+
+
+def _base(S, seed, r, thresholds, cells=((3, 0.55), (6, 0.3), (12, 0.15))):
+    f = fbm(S, seed, cells)
+    return quantise(f, r, thresholds).astype(np.int32), f
+
+
+def tex_grass(S=128, seed=1, base="grass", lush=False):
     r = ramp(base)
-    f = fbm(S, seed)
-    img = np.zeros((S, S, 4), dtype=np.uint8)
-    img[:, :, 3] = 255
-    img[:, :, :3] = quantise(f, r[1:4], [0.42, 0.6])
-    strokes(img, r, 260, (2, 4), seed + 1, tones=(2, 3, 4))
-    flowers = [np.array(cg.hex_rgb(c)) for c in ("#eeeaf0", "#f6d85a", "#d2a4dc")]
-    speckles(img, flowers, 10, seed + 2)
-    return img
+    c = Canvas(S, 0)
+    # low-contrast base (two close tones, fine cells): the clumps carry the texture
+    c.rgb[:], f = _base(S, seed, r[2:4], [0.5], cells=((6, 0.4), (12, 0.35), (24, 0.25)))
+    dark = fbm(S, seed + 4, ((8, 0.5), (16, 0.5))) < 0.34
+    c.rgb[dark] = r[1]
+    c.h[:] = 80 + f * 30
+    rng = np.random.default_rng(seed)
+    # soil gaps between clumps
+    for _ in range(40 if lush else 70):
+        x, y = rng.integers(0, S, 2)
+        c.px(x, y, ramp("bark")[2] if rng.random() < 0.5 else r[0], 60, hmode="set")
+    # blade clumps: fan of 3-6 blades from a shared root
+    n_clumps = 330 if lush else 220
+    for _ in range(n_clumps):
+        x, y = rng.integers(0, S, 2)
+        nb = rng.integers(3, 7)
+        Lb = (4, 7) if lush else (2, 5)
+        for k in range(nb):
+            c.blade(x + k - nb // 2, y + rng.integers(0, 2), int(rng.integers(*Lb)), (k - nb / 2) * 0.5, r,
+                    h=40 if lush else 28)
+    if not lush:
+        # clover patches: small round leaves
+        for _ in range(9):
+            cx, cy = rng.integers(0, S, 2)
+            for _ in range(5):
+                c.blob(cx + rng.integers(-3, 4), cy + rng.integers(-2, 3), 1.2, 1.0, ramp("herb"), h=22)
+        flowers = [np.array(cg.hex_rgb(h)) for h in ("#eeeaf0", "#f6d85a", "#d2a4dc")]
+        for _ in range(12):
+            x, y = rng.integers(0, S, 2)
+            c.px(x, y, flowers[rng.integers(0, 3)], 140)
+            c.darken(x + 1, y + 1, 0.75)
+    return c.out()
 
 
 def tex_forest(S=128, seed=2):
-    r = ramp("foliage_b")
-    d = ramp("bark")
-    f = fbm(S, seed)
-    g = fbm(S, seed + 5, ((8, 0.6), (16, 0.4)))
-    img = np.zeros((S, S, 4), dtype=np.uint8)
-    img[:, :, 3] = 255
-    img[:, :, :3] = quantise(f, r[0:3], [0.4, 0.58])
-    litter = g > 0.62
-    img[litter, :3] = quantise(g[litter], d[1:4], [0.68, 0.74])
-    strokes(img, r, 160, (2, 3), seed + 1, tones=(2, 3))
-    speckles(img, [ramp("foliage_c")[3], ramp("foliage_c")[2], ramp("wood")[3]], 40, seed + 3, size=2)
-    return img
+    soil = ramp("bark")
+    moss = ramp("moss")
+    c = Canvas(S, 0)
+    c.rgb[:], f = _base(S, seed, np.array([soil[1], soil[2], soil[0]]), [0.62, 0.86],
+                        cells=((6, 0.5), (12, 0.3), (24, 0.2)))
+    c.h[:] = 70 + f * 25
+    rng = np.random.default_rng(seed)
+    # small moss cushions
+    m = fbm(S, seed + 11, ((8, 0.6), (16, 0.4)))
+    mask = m > 0.66
+    c.rgb[mask] = quantise(m[mask], moss[1:3], [0.7])
+    c.h[mask] += 18
+    # fallen leaves (muted autumn hues), twigs, needles
+    leaf_ramps = [ramp("foliage_c"), ramp("wood"), ramp("mushcap"), ramp("foliage_b")]
+    for _ in range(260):
+        x, y = rng.integers(0, S, 2)
+        lr = leaf_ramps[rng.choice([0, 0, 1, 1, 1, 2, 3])]
+        if rng.random() < 0.5:
+            c.blob(x, y, 1.6, 1.0, lr, h=20, shadow=0.68)
+        else:
+            c.blob(x, y, 1.0, 1.6, lr, h=20, shadow=0.68)
+    tw = ramp("wood")
+    for _ in range(22):
+        x, y = rng.integers(0, S, 2)
+        L = rng.integers(5, 11)
+        dx = rng.choice([-1, 1])
+        for k in range(L):
+            xx, yy = x + k * dx, y + k // 2
+            c.px(xx, yy, tw[3] if k % 3 else tw[2], 125)
+            c.darken(xx, yy + 1, 0.65)
+    # tiny mushrooms
+    for _ in range(4):
+        x, y = rng.integers(0, S, 2)
+        c.blob(x, y, 1.5, 1.0, ramp("mushcap"), h=30)
+        c.px(x, y + 2, ramp("mushstem")[2], 110)
+    return c.out()
 
 
 def tex_dirt(S=128, seed=3):
     r = ramp("wood")
-    f = fbm(S, seed)
-    img = np.zeros((S, S, 4), dtype=np.uint8)
-    img[:, :, 3] = 255
-    img[:, :, :3] = quantise(f, np.array([r[1], r[2], r[3], ramp("woodcut")[1]]), [0.35, 0.52, 0.7])
-    pebbles(img, 26, seed + 1)
-    speckles(img, [r[0], r[1]], 120, seed + 2)
-    return img
+    c = Canvas(S, 0)
+    c.rgb[:], f = _base(S, seed, np.array([r[2], r[3], ramp("woodcut")[1]]), [0.4, 0.66])
+    c.h[:] = 90 + f * 20
+    rng = np.random.default_rng(seed)
+    # packed-earth cracks (random walks), recessed
+    for _ in range(14):
+        x, y = rng.integers(0, S, 2)
+        for _ in range(rng.integers(6, 16)):
+            c.px(x, y, r[1], 60, hmode="set")
+            if rng.random() < 0.3:
+                c.px(x + 1, y, r[1], 66, hmode="set")
+            x += rng.integers(-1, 2)
+            y += rng.choice([0, 1, 1])
+    # embedded stones with shadows
+    st = ramp("stone")
+    for _ in range(30):
+        x, y = rng.integers(0, S, 2)
+        rx = rng.uniform(1.0, 2.6)
+        c.blob(x, y, rx, rx * rng.uniform(0.55, 0.85), st, h=40)
+    # fine grit
+    for _ in range(180):
+        x, y = rng.integers(0, S, 2)
+        c.px(x, y, r[1] if rng.random() < 0.6 else ramp("woodcut")[2], None)
+    return c.out()
 
 
 def tex_sand(S=128, seed=4):
     r = ramp("woodcut")
-    f = fbm(S, seed)
-    img = np.zeros((S, S, 4), dtype=np.uint8)
-    img[:, :, 3] = 255
-    img[:, :, :3] = quantise(f, r[1:4], [0.4, 0.62])
-    pebbles(img, 34, seed + 1)
-    speckles(img, [r[0], r[4]], 120, seed + 2)
-    return img
+    c = Canvas(S, 0)
+    c.rgb[:], f = _base(S, seed, r[2:4], [0.45], cells=((6, 0.5), (12, 0.5)))
+    yy, xx = np.mgrid[0:S, 0:S]
+    warp = fbm(S, seed + 3, ((4, 1.0),)) * 6.0
+    rip = np.sin((yy + warp * 3.0) / S * 2 * math.pi * 9)
+    c.h[:] = 90 + rip * 14 + f * 10
+    c.rgb[(rip > 0.93) & (f > 0.4)] = r[3]
+    c.rgb[(rip < -0.93) & (f < 0.5)] = r[1]
+    # damp darker patches
+    wet = fbm(S, seed + 7, ((4, 0.7), (8, 0.3))) > 0.64
+    c.rgb[wet] = (c.rgb[wet] * 0.82).astype(np.int32)
+    rng = np.random.default_rng(seed)
+    st = ramp("stone")
+    for _ in range(26):
+        x, y = rng.integers(0, S, 2)
+        rx = rng.uniform(0.8, 2.0)
+        c.blob(x, y, rx, rx * 0.7, st if rng.random() < 0.8 else ramp("cloth"), h=34)
+    return c.out()
 
 
 def tex_rock(S=128, seed=5):
+    """Blocky stone faces (seamless Voronoi cells) with cracks and moss on top edges."""
     r = ramp("stone")
-    f = fbm(S, seed, ((4, 0.4), (8, 0.35), (32, 0.25)))
-    y = np.mgrid[0:S, 0:S][0]
-    strata = np.sin(y / S * 2 * math.pi * 6 + f * 5.0)
-    field = f * 0.6 + (strata * 0.5 + 0.5) * 0.4
-    img = np.zeros((S, S, 4), dtype=np.uint8)
-    img[:, :, 3] = 255
-    img[:, :, :3] = quantise(field, r[1:5], [0.38, 0.52, 0.66])
-    crack = np.abs(np.sin(y / S * 2 * math.pi * 6 + f * 5.0)) < 0.06
-    img[crack, :3] = r[0]
-    moss = fbm(S, seed + 9) > 0.66
-    img[moss & (strata > 0.2), :3] = ramp("moss")[2]
-    return img
+    rng = np.random.default_rng(seed)
+    n = 22
+    pts = rng.random((n, 2)) * S
+    tiles = np.concatenate([pts + np.array([dx, dy]) * S for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    yy, xx = np.mgrid[0:S, 0:S]
+    P = np.stack([xx.ravel(), yy.ravel() * 1.6], axis=1)       # stretch -> horizontal ledges
+    T = tiles * np.array([1.0, 1.6])
+    d = np.linalg.norm(P[:, None, :] - T[None, :, :], axis=2)
+    order = np.argsort(d, axis=1)
+    i0 = order[:, 0]
+    d0 = d[np.arange(P.shape[0]), i0]
+    d1 = d[np.arange(P.shape[0]), order[:, 1]]
+    edge = (d1 - d0).reshape(S, S)
+    cell = (i0 % n).reshape(S, S)
+    cen = tiles[i0].reshape(S, S, 2)
+    # face shading: light from the upper left inside each block
+    gx = (xx - cen[:, :, 0]) / 12.0
+    gy = (yy - cen[:, :, 1]) / 8.0
+    light = -gx * 0.5 - gy * 0.9 + (cell % 5) * 0.08 - 0.15
+    f = fbm(S, seed, ((8, 0.6), (16, 0.4)))
+    tone = np.digitize(light + (f - 0.5) * 0.5, [-0.45, 0.05, 0.5])
+    c = Canvas(S, 0)
+    c.rgb[:] = r[1:5][np.clip(tone, 0, 3)]
+    c.h[:] = 70 + np.clip(edge, 0, 8) * 13 + light * 10
+    crack = edge < 1.4
+    c.rgb[crack] = r[0]
+    c.h[crack] = 50
+    under = (edge >= 1.4) & (edge < 2.6) & (yy - cen[:, :, 1] < 0)
+    c.rgb[under] = r[1]
+    mossm = (fbm(S, seed + 9, ((4, 0.6), (8, 0.4))) > 0.6) & (yy - cen[:, :, 1] < -3) & ~crack
+    c.rgb[mossm] = ramp("moss")[2]
+    c.rgb[mossm & (tone >= 2)] = ramp("moss")[3]
+    return c.out()
 
 
 def tex_planks(S=96, seed=6, board=12):
@@ -401,7 +574,7 @@ def main():
     T = lambda *p: os.path.join(root, "assets", "textures", *p)  # noqa: E731
     U = lambda *p: os.path.join(root, "assets", "ui", "skin", *p)  # noqa: E731
     save(tex_grass(), T("terrain", "grass.png"))
-    save(tex_grass(seed=11, base="foliage"), T("terrain", "grass_lush.png"))
+    save(tex_grass(seed=11, base="foliage", lush=True), T("terrain", "grass_lush.png"))
     save(tex_forest(), T("terrain", "forest_floor.png"))
     save(tex_dirt(), T("terrain", "dirt_path.png"))
     save(tex_sand(), T("terrain", "riverbank.png"))

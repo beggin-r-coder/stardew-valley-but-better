@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode specular_disabled;
 
+#include "res://assets/shaders/cloud_shadows.gdshaderinc"
+
 global uniform vec3 player_position;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
@@ -53,4 +55,11 @@ void fragment() {
 	}
 	ALBEDO = texture(albedo_tex, uv).rgb * tint.rgb;
 	ROUGHNESS = 1.0;
+}
+
+
+void light() {
+	float ndl = max(dot(NORMAL, LIGHT), 0.0);
+	float cloud = LIGHT_IS_DIRECTIONAL ? cloud_light(v_world) : 1.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * ndl * cloud / PI;
 }

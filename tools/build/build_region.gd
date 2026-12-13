@@ -40,6 +40,9 @@ var root: WorldRegion
 var rng := RandomNumberGenerator.new()
 var paths: Array = []      # Array[PackedVector2Array]
 var keepouts: Array = []   # [Vector2 center, radius]
+var _terrain_arrays: Array = []
+var _terrain_mat: ShaderMaterial
+var _terrain_mi: MeshInstance3D
 var placed: Array = []     # [Vector2, radius] for spacing
 var _mats := {}
 var _node_counter := {}
@@ -69,6 +72,7 @@ func _ready() -> void:
 	_place_decor()
 	_build_audio()
 	_build_markers()
+	_finalize_terrain()
 	_set_owner_recursive(root, root)
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
@@ -177,6 +181,13 @@ func height_fn(x: float, z: float) -> float:
 	var gate_path := _seg_dist(p, Vector2(32, -15), Vector2(44, -6.5))
 	if x > 30.0:
 		h += (1.0 - smoothstep(2.2, 4.0, gate_path)) * 0.0 + smoothstep(3.0, 5.5, gate_path) * smoothstep(30.0, 36.0, x) * 3.2
+	# micro relief: soft mounds and hollows so the sun models the ground,
+	# flattened on paths and around buildings so props sit cleanly
+	var relief := (noise2(x * 1.35 + 7.0, z * 1.25 - 3.0) - 0.5) * 0.5 + (noise2(x * 2.9 - 1.0, z * 3.1 + 5.0) - 0.5) * 0.16
+	var flat := smoothstep(1.2, 3.0, path_dist(p))
+	for k in keepouts:
+		flat = minf(flat, smoothstep(k[1] * 0.75, k[1] + 1.5, p.distance_to(k[0])))
+	h += relief * flat * (1.0 - pf * 0.6)
 	# river channel
 	var rdist := river_dist(x, z)
 	var bank := smoothstep(RIVER_HALF - 0.8, RIVER_HALF + 1.1, rdist)
@@ -245,16 +256,14 @@ func _build_terrain() -> void:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = idx
+	_terrain_arrays = arrays
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = TERRAIN_SHADER
 	for pair in [["grass_tex", "grass"], ["lush_tex", "grass_lush"], ["forest_tex", "forest_floor"],
 			["dirt_tex", "dirt_path"], ["sand_tex", "riverbank"], ["rock_tex", "cliff_rock"]]:
 		mat.set_shader_parameter(pair[0], load("res://assets/textures/terrain/%s.png" % pair[1]))
-	mesh.surface_set_material(0, mat)
-	ResourceSaver.save(mesh, OUT_DIR + "terrain_mesh.res", ResourceSaver.FLAG_COMPRESS)
-	mesh = load(OUT_DIR + "terrain_mesh.res")
+	_terrain_mat = mat
 
 	var terrain := StaticBody3D.new()
 	terrain.name = "Terrain"
@@ -262,7 +271,7 @@ func _build_terrain() -> void:
 	root.add_child(terrain)
 	var mi := MeshInstance3D.new()
 	mi.name = "TerrainMesh"
-	mi.mesh = mesh
+	_terrain_mi = mi
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.add_child(mi)
 	# HeightMapShape3D: unit sample spacing, so heights are stored /STEP and the
@@ -282,6 +291,69 @@ func _build_terrain() -> void:
 	cs.scale = Vector3.ONE * STEP
 	cs.position = Vector3((X0 + X1) * 0.5, 0.0, (Z0 + Z1) * 0.5)
 	terrain.add_child(cs)
+
+
+## Bakes ambient occlusion into the terrain (UV.x) from everything placed in the
+## region, so trees, rocks, resource nodes and buildings feel grounded, plus a
+## cavity term that darkens hollows, cliff feet and river banks.
+func _finalize_terrain() -> void:
+	var ao := PackedFloat32Array()
+	ao.resize(nx * nz)
+	ao.fill(0.0)
+	var occ: Array = []   # [Vector2 centre, Vector2 half-extents, strength, falloff]
+	for n in root.find_children("*", "PixelProp", true, false):
+		var pp := n as PixelProp
+		var sz := PixelProps.size_m(pp.prop_id)
+		var r := clampf(sz.x * 0.36, 0.25, 2.2)
+		var k := clampf(sz.y / 5.0, 0.18, 0.62)
+		var gp := pp.global_position
+		occ.append([Vector2(gp.x, gp.z), Vector2(r, r * 0.8), k, r * 0.9 + 0.3])
+	for n in root.find_children("*", "ResourceNode", true, false):
+		var gp: Vector3 = (n as Node3D).global_position
+		occ.append([Vector2(gp.x, gp.z), Vector2(0.55, 0.45), 0.32, 0.6])
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not (mi.mesh is BoxMesh) or mi == _terrain_mi:
+			continue
+		var bb := mi.global_transform * mi.mesh.get_aabb()
+		var c := bb.get_center()
+		if bb.position.y - height_at(c.x, c.z) > 0.7:
+			continue   # raised parts (bridge deck, roofs) only get sun shadows
+		occ.append([Vector2(c.x, c.z), Vector2(bb.size.x, bb.size.z) * 0.5, 0.55, 0.9])
+	for o in occ:
+		var c: Vector2 = o[0]
+		var he: Vector2 = o[1]
+		var k: float = o[2]
+		var fo: float = o[3]
+		var ix0 := maxi(int((c.x - he.x - fo - X0) / STEP), 0)
+		var ix1 := mini(int((c.x + he.x + fo - X0) / STEP) + 1, nx - 1)
+		var iz0 := maxi(int((c.y - he.y - fo - Z0) / STEP), 0)
+		var iz1 := mini(int((c.y + he.y + fo - Z0) / STEP) + 1, nz - 1)
+		for iz in range(iz0, iz1 + 1):
+			for ix in range(ix0, ix1 + 1):
+				var d := Vector2(absf(X0 + ix * STEP - c.x) - he.x, absf(Z0 + iz * STEP - c.y) - he.y)
+				var dist := Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
+				var w := 1.0 - smoothstep(0.0, fo, dist)
+				ao[iz * nx + ix] += k * w * w
+	# cavity: vertices lower than their surroundings are darker
+	for iz in range(2, nz - 2):
+		for ix in range(2, nx - 2):
+			var i := iz * nx + ix
+			var avg := 0.0
+			for o2 in [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]:
+				avg += heights[(iz + o2[1]) * nx + ix + o2[0]]
+			avg /= 8.0
+			ao[i] += clampf((avg - heights[i]) * 0.9, 0.0, 0.45)
+	var uvs := PackedVector2Array()
+	uvs.resize(nx * nz)
+	for i in nx * nz:
+		uvs[i] = Vector2(clampf(1.0 - ao[i], 0.25, 1.0), 0.0)
+	_terrain_arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _terrain_arrays)
+	mesh.surface_set_material(0, _terrain_mat)
+	ResourceSaver.save(mesh, OUT_DIR + "terrain_mesh.res", ResourceSaver.FLAG_COMPRESS)
+	_terrain_mi.mesh = load(OUT_DIR + "terrain_mesh.res")
 
 
 func _splat(x: float, z: float) -> Color:
@@ -765,8 +837,8 @@ func _place_decor() -> void:
 	grp.name = "Decor"
 	root.add_child(grp)
 	var kinds := {
-		"grass_a": 1400, "grass_b": 900, "grass_c": 700, "flowers_white": 160, "flowers_yellow": 160,
-		"flowers_purple": 110, "flowers_red": 80, "pebbles": 60,
+		"grass_a": 2400, "grass_b": 1600, "grass_c": 1200, "flowers_white": 200, "flowers_yellow": 200,
+		"flowers_purple": 140, "flowers_red": 100, "pebbles": 140,
 	}
 	var atlas := _build_decor_atlas(kinds.keys())
 	var chunk := 16.0

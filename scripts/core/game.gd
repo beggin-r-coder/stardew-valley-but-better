@@ -63,6 +63,7 @@ func _spawn_ambient_particles() -> void:
 
 
 func _build_ui() -> void:
+	add_child(ScreenGrade.new())
 	hud = HUD.new()
 	add_child(hud)
 	hud.bind(player, world_time, region.display_name)

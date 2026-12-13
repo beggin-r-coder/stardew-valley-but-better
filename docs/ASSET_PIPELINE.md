@@ -8,7 +8,7 @@ Requirements: Python 3.10+ with `numpy` and `Pillow`, and Godot 4.7.
 |---|---|---|
 | Player sprites (5 anims × 8 dirs) | `tools/art/character_gen.py` | `assets/characters/player/*.png`, `player_atlas.png`, `player_animations.json` |
 | Props, trees, resource nodes, structures, flames, item icons | `tools/art/env_gen.py` | `assets/environments/props/*.png` + `props.json`, `assets/ui/icons/*.png` |
-| Terrain / structure textures, UI skin, particle textures | `tools/art/texture_gen.py` | `assets/textures/**`, `assets/ui/skin/*`, `assets/particles/*` |
+| Terrain textures (RGB albedo + **height in alpha**), structure textures, UI skin, particle textures | `tools/art/texture_gen.py` | `assets/textures/**`, `assets/ui/skin/*`, `assets/particles/*` |
 | SFX, ambience loops, music | `tools/audio/audio_gen.py` | `assets/audio/**` (22 kHz mono WAV) |
 | UI theme | `tools/build/build_theme.gd` | `assets/ui/theme/main_theme.tres` |
 | Items / recipes / node data | `tools/build/build_data.gd` | `data/**.tres` |
@@ -69,7 +69,7 @@ The engine only depends on file names, sizes and manifests, so hand-drawn art ca
 
 **Audio**: replace the WAV or OGG under the same name. The event map is in `scripts/audio/sound.gd` (`EVENTS`).
 
-**Textures**: they must tile seamlessly and keep the 48 px/m density.
+**Textures**: they must tile seamlessly and keep the 48 px/m density. Terrain textures carry a height map in the alpha channel: 0–255, around 96 for the ground level, higher for raised detail. Keep the alpha when you repaint them, or fill it with a flat 96 to disable relief for that material.
 
 Once you hand-edit a generated asset, don't re-run its generator, or it will overwrite your work. Copy the generator output elsewhere first, or delete the corresponding `save(...)` line.
 
