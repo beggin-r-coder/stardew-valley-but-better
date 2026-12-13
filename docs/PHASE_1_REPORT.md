@@ -5,7 +5,7 @@
 Phase 1 is a playable HD-2D slice in Godot 4.7:
 
 - one handcrafted region, *The Verdant Wilds* (about 84 × 76 m);
-- an 8-direction pixel-art heroine generated from the DashPanda reference;
+- an 8-direction chibi pixel-art wayfarer generated from the DashPanda reference sheet;
 - gathering, a 24-slot inventory with a hotbar, data-driven crafting with stations and tool gating, placing a campfire;
 - a day/night cycle, atmosphere, versioned saves, menus over the live world, touch controls, quality presets, and debug and performance tools.
 
@@ -102,7 +102,7 @@ See [MOBILE_OPTIMIZATION.md](MOBILE_OPTIMIZATION.md):
 - **Audio was not listened to.** The container had no audio device (dummy driver). The sounds are synthesized and wired to the correct buses and events, but they need an ear-check and mixing pass.
 - **First-view shader compilation hitches** on llvmpipe; one frame dropped to about 1 fps on the first gameplay frame. A shader prewarm step during the main menu is recommended.
 - Cliff rock texturing can look streaky on the steepest plateau slopes (the projection is planar, not triplanar).
-- The hair renders as auburn / red-brown, slightly warmer than the reference's brown. It is a single ramp edit (`RAMPS["hair"]` in `character_gen.py`).
+- The character is generated, not hand-drawn. It matches the reference's design, but small details (exact spike shapes, eye size) are approximations. Hand-drawn frames can replace them (see ASSET_PIPELINE.md).
 - Equipped tools aren't drawn in the character's hands. The equipment layer hooks exist in `AnimationController`, but there is no tool art yet.
 - One save slot. Settings persist separately in `settings.cfg`.
 - Crafting timers run in the UI. The world keeps running while crafting, which is intentional but should be revisited.

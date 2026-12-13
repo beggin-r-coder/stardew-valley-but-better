@@ -2,8 +2,8 @@
 """
 DashPanda Games - procedural pixel-art character renderer ("PixelRig").
 
-Builds the player character ("the Wayfarer", derived from the supplied concept
-illustration) as a rigged 3D signed-distance-field model, poses it with a small
+Builds the player character ("the Wayfarer": a chibi traveller with spiky brown hair,
+red scarf and a bedroll/lantern pack, derived from the supplied reference sheet) as a rigged 3D signed-distance-field model, poses it with a small
 skeleton, and renders every animation frame in 8 directions straight to crisp
 pixel art:
 
@@ -43,6 +43,7 @@ ANCHOR_X = 48          # pixel column of the feet centre
 ANCHOR_Y = 90          # pixel row of the ground contact point
 ELEVATION_DEG = 24.0   # sprite camera elevation (downward look angle)
 PIXELS_PER_METER = 48  # global texel density shared with environment art
+CHAR_SCALE = 0.84      # model units per sprite pixel (<1 = bigger sprite)
 
 # Direction order used everywhere (screen-space, clockwise from east, y down)
 DIRECTIONS = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
@@ -54,7 +55,7 @@ DIRECTIONS = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
 OUTLINE = "#2a1a18"
 RAMPS = {
     "skin":    ["#a35d47", "#d99d73", "#edb383", "#faca98", "#fde0bc"],
-    "hair":    ["#3a1a1a", "#5c2723", "#7a382b", "#984838", "#b4603f"],
+    "hair":    ["#2a1414", "#4a2524", "#683631", "#86483d", "#a6604b"],
     "scarf":   ["#4a181c", "#78282b", "#983433", "#b2433b", "#c85a48"],
     "shirt":   ["#7a5a44", "#c39c74", "#dcb68c", "#f0caa0", "#f9deba"],
     "pants":   ["#2e1b19", "#45282a", "#583430", "#6c4236", "#7d4d3c"],
@@ -68,6 +69,7 @@ RAMPS = {
     "glass":   ["#c88a30", "#f0b048", "#f8c860", "#fedb83", "#fff2c4"],
     "leaf":    ["#232e15", "#3a4720", "#566828", "#76893a", "#97a94a"],
     "buckle":  ["#3a2a22", "#867664", "#ad9c86", "#cdbda5", "#e8dcc8"],
+    "brass":   ["#4a3014", "#8a6420", "#c8962c", "#e8bc42", "#fae07a"],
     # ---- environment materials (shared palette keeps the world cohesive) ----
     "foliage": ["#18261a", "#263f26", "#365a2e", "#4f7a36", "#76a046"],
     "foliage_b": ["#162620", "#213f34", "#2f5a40", "#46784a", "#6c9a52"],
@@ -95,9 +97,10 @@ RAMPS = {
 }
 EMISSIVE = {"glass", "fire"}
 EYE_DARK = "#2d1a1a"
-EYE_IRIS = "#5a2e24"
-EYE_LIGHT = "#8a5038"
+EYE_IRIS = "#4a2620"
+EYE_LIGHT = "#7a4434"
 EYE_SHINE = "#fff8ee"
+EYE_SCLERA = "#f6ebe0"
 BLUSH = "#f2a07e"
 MOUTH = "#b8604c"
 
@@ -307,6 +310,8 @@ def anim_pose(anim: str, i: int, n: int):
         ]
         k = keys[i % len(keys)]
         p["lean"], th, kn, p["arm_r"], p["elbow_r"], p["arm_l"], p["head_pitch"] = k
+        p["lean"] *= 0.6          # big chibi head: keep the crouch upright-ish
+        p["head_pitch"] *= 0.5
         p["thigh_l"] = p["thigh_r"] = th
         p["knee_l"] = p["knee_r"] = kn
         p["spread"] = 6.0
@@ -331,20 +336,23 @@ def anim_pose(anim: str, i: int, n: int):
 # ---------------------------------------------------------------------------
 # Rig + model construction
 # ---------------------------------------------------------------------------
-HIP_Y = 30.0
-THIGH = 11.0
-SHIN = 14.0
+HIP_Y = 25.0
+THIGH = 8.5
+SHIN = 10.0
+# chibi proportions (reference sheet): head + hair ~ 45% of height
+HEAD_C = np.array([0.0, 12.5, 0.6])   # head-space centre of the skull
+HEAD_R = 13.0
 
 
 def leg_bones(pose, side, root):
-    x = 4.7 * side
+    x = 4.6 * side
     sp = pose["spread"] * side
     th = pose["thigh_r"] if side < 0 else pose["thigh_l"]
     kn = pose["knee_r"] if side < 0 else pose["knee_l"]
     toe = pose["toe_r"] if side < 0 else pose["toe_l"]
     up = chain(root, T(x, 0, 0), Rz(sp), Rx(-th))
     lo = chain(up, T(0, -THIGH, 0), Rx(kn))
-    foot = chain(lo, T(0, -SHIN, 0), Rx(th - kn - toe * 0.0), Rx(-toe))
+    foot = chain(lo, T(0, -SHIN, 0), Rx(th - kn), Rx(-toe))
     return up, lo, foot
 
 
@@ -354,7 +362,7 @@ def build_bones(pose):
     lows = []
     for side in (-1, 1):
         _, _, foot = leg_bones(pose, side, root0)
-        for pt in ((0, -5.0, -2.6), (0, -5.0, 6.0)):
+        for pt in ((0, -4.6, -2.6), (0, -4.6, 5.6)):
             w = foot @ np.array([*pt, 1.0])
             lows.append(w[1])
     dy = -min(lows) + pose["lift"]
@@ -364,112 +372,132 @@ def build_bones(pose):
     bones["leg_u_l"], bones["leg_l_l"], bones["foot_l"] = leg_bones(pose, 1, root)
     torso = chain(root, Rx(pose["lean"]), Ry(-pose["twist"]))
     bones["torso"] = torso
-    head = chain(torso, T(0, 20.5, 0.4), Rx(pose["head_pitch"]), Ry(pose["head_yaw"] - pose["twist"] * 0.5),
+    head = chain(torso, T(0, 14.2, 0.4), Rx(pose["head_pitch"]), Ry(pose["head_yaw"] - pose["twist"] * 0.5),
                  Rz(pose["head_roll"]))
     bones["head"] = head
-    p0 = chain(head, T(0.5, 17.0, -5.2), Rx(-pose["pony_z"] * 0.5), Rz(pose["pony_x"] * 0.5))
-    p1 = chain(p0, T(0.3, 1.0, -6.0), Rx(-pose["pony_z"] * 0.8), Rz(pose["pony_x"] * 0.8))
-    p2 = chain(p1, T(-0.2, -6.5, -3.0), Rx(-pose["pony_z"]), Rz(pose["pony_x"]))
-    bones["pony0"], bones["pony1"], bones["pony2"] = p0, p1, p2
-    bones["scarf_tail"] = chain(torso, T(-3.0, 16.0, 4.6), Rx(-pose["scarf"] * 0.6 - pose["lean"] * 0.7),
-                                Rz(pose["scarf"] * 0.4))
-    bones["scarf_back"] = chain(torso, T(-4.4, 17.5, -2.6), Rx(-pose["scarf"] - pose["lean"] * 0.5),
-                                Rz(-8 + pose["scarf"] * 0.3))
+    # spiky hair bounces around the skull centre (secondary motion)
+    c = HEAD_C
+    bones["hair_b"] = chain(head, T(*c), Rx(-pose["pony_z"] * 0.35), Rz(pose["pony_x"] * 0.3), T(*(-c)))
+    bones["scarf_tail"] = chain(torso, T(-3.6, 13.0, 5.4), Rx(-pose["scarf"] * 0.6 - pose["lean"] * 0.7),
+                                Rz(pose["scarf"] * 0.4 - 6))
+    bones["scarf_back"] = chain(torso, T(-5.4, 13.6, -3.0), Rx(-pose["scarf"] - pose["lean"] * 0.5 - 8),
+                                Rz(-14 + pose["scarf"] * 0.3))
     for side, nm in ((-1, "r"), (1, "l")):
         sw = pose["arm_" + nm]
         el = pose["elbow_" + nm]
-        ab = pose["abd_" + nm]
-        au = chain(torso, T(9.0 * side, 14.6, 0.0), Rz(ab * side), Rx(-sw))
-        al = chain(au, T(0, -7.4, 0), Rx(-el))
+        ab = pose["abd_" + nm] + 4.0
+        au = chain(torso, T(8.6 * side, 11.0, 0.0), Rz(ab * side), Rx(-sw))
+        al = chain(au, T(0, -5.6, 0), Rx(-el))
         bones["arm_u_" + nm] = au
         bones["arm_l_" + nm] = al
     return bones
+
+
+def _spike(P, d, length, r0=4.8, base=0.72, bone="head", noise=0.15):
+    d = np.asarray(d, dtype=np.float64)
+    d /= np.linalg.norm(d)
+    a = HEAD_C + d * HEAD_R * base
+    b = HEAD_C + d * (HEAD_R + length)
+    P.append(Prim("cap", (tuple(a), tuple(b), (r0, 1.05)), "hair", bone, noise=noise, nfreq=0.9,
+                  pattern="hair", group="hair"))
 
 
 def build_model():
     """Primitive list in bone-local space. Coordinates are in pixels."""
     P = []
     add = P.append
-    # ---- legs (pants + boots) ----
+    # ---- legs: baggy trousers, cream socks, chunky laced boots ----
     for s in ("r", "l"):
-        add(Prim("cap", ((0, 1.0, 0), (0, -THIGH, 0.2), (5.0, 4.8)), "pants", "leg_u_" + s, pattern="folds"))
-        add(Prim("ell", ((0, -3.6, 0.3), (5.5, 6.2, 5.4)), "pants", "leg_l_" + s, pattern="folds", noise=0.25, nfreq=0.9))
-        add(Prim("cap", ((0, -SHIN, 0), (0, -7.0, 0.1), 3.5), "boot", "leg_l_" + s, group="boot" + s))
-        add(Prim("ell", ((0, -7.4, 0.1), (4.4, 1.8, 4.2)), "cuff", "leg_l_" + s, noise=0.25, nfreq=1.3))
-        add(Prim("ell", ((0, -2.4, 1.6), (3.7, 2.8, 5.2)), "boot", "foot_" + s, group="boot" + s, pattern="laces"))
-        add(Prim("box", ((0, -4.4, 1.7), (3.8, 0.9, 5.2), 0.8), "leather", "foot_" + s))
+        add(Prim("cap", ((0, 1.0, 0), (0, -THIGH, 0.2), (5.2, 5.4)), "pants", "leg_u_" + s, pattern="folds"))
+        add(Prim("ell", ((0, -2.4, 0.4), (5.9, 5.4, 5.7)), "pants", "leg_l_" + s, pattern="folds", noise=0.3, nfreq=0.9))
+        add(Prim("cap", ((0, -SHIN + 1.0, 0), (0, -5.6, 0.1), 3.3), "boot", "leg_l_" + s, group="boot" + s))
+        add(Prim("ell", ((0, -6.0, 0.1), (4.2, 1.9, 4.1)), "cuff", "leg_l_" + s, noise=0.2, nfreq=1.3))
+        add(Prim("ell", ((0, -2.3, 1.4), (3.9, 2.9, 5.3)), "boot", "foot_" + s, group="boot" + s, pattern="laces"))
+        add(Prim("box", ((0, -4.2, 1.5), (4.0, 0.8, 5.3), 0.7), "leather", "foot_" + s))
     # ---- hips / torso ----
-    add(Prim("ell", ((0, 0.5, -0.2), (8.8, 6.0, 6.4)), "pants", "root", pattern="folds"))
-    add(Prim("box", ((0, 9.0, 0.0), (7.4, 8.4, 4.9), 3.2), "shirt", "torso", pattern="shirt"))
-    add(Prim("ell", ((0, 12.5, 0.7), (7.6, 4.6, 4.9)), "shirt", "torso", pattern="shirt"))
-    add(Prim("ell", ((0, 2.2, 0.0), (8.3, 1.5, 5.6)), "strap", "torso", group="belt"))
-    add(Prim("box", ((1.2, 2.2, 5.5), (1.5, 1.2, 0.5), 0.3), "buckle", "torso"))
-    add(Prim("box", ((-3.4, -1.8, 5.4), (2.5, 2.7, 1.3), 0.7), "leather", "torso", group="pouch"))
-    add(Prim("box", ((-3.4, -0.2, 5.9), (2.6, 1.3, 1.1), 0.5), "strap", "torso", group="pouch"))
-    for sx in (-1, 1):  # backpack straps
-        add(Prim("cap", ((4.3 * sx, 16.4, 4.2), (4.4 * sx, 4.0, 5.1), 1.15), "strap", "torso", group="strapf"))
-        add(Prim("cap", ((4.3 * sx, 16.4, 4.2), (4.6 * sx, 16.6, -4.0), 1.15), "strap", "torso", group="strapf"))
-    # neck + scarf
-    add(Prim("cap", ((0, 15.0, 0.0), (0, 20.0, 0.6), 2.5), "skin", "torso"))
-    add(Prim("tor", ((0, 17.8, 0.5), 4.4, 2.7), "scarf", "torso", noise=0.35, nfreq=0.8, pattern="scarf"))
-    add(Prim("ell", ((1.2, 16.6, 4.4), (4.4, 3.0, 2.6)), "scarf", "torso", noise=0.35, nfreq=0.9, pattern="scarf"))
-    add(Prim("cap", ((0, 0, 0), (-1.0, -8.5, 1.0), (2.4, 1.9)), "scarf", "scarf_tail", noise=0.25, nfreq=1.0, pattern="scarf"))
-    add(Prim("cap", ((0, 0, 0), (-1.5, -11.0, -2.5), (2.4, 1.8)), "scarf", "scarf_back", noise=0.25, nfreq=1.0, pattern="scarf"))
-    # ---- arms ----
+    add(Prim("ell", ((0, 0.6, -0.2), (9.0, 5.6, 6.6)), "pants", "root", pattern="folds"))
+    add(Prim("box", ((0, 6.8, 0.0), (7.6, 6.4, 5.0), 3.4), "shirt", "torso", pattern="shirt"))
+    add(Prim("ell", ((0, 9.6, 0.6), (8.0, 4.0, 5.0)), "shirt", "torso", pattern="shirt"))
+    add(Prim("ell", ((0, 1.8, 0.0), (8.6, 1.6, 5.8)), "strap", "torso", group="belt"))
+    add(Prim("box", ((0.6, 1.8, 5.7), (1.7, 1.4, 0.5), 0.3), "buckle", "torso"))
+    # belt pouch (front, character's right) with brass clasp
+    add(Prim("box", ((-3.8, -1.6, 5.6), (2.8, 2.6, 1.5), 0.8), "leather", "torso", group="pouch"))
+    add(Prim("box", ((-3.8, -0.1, 6.2), (2.9, 1.2, 1.2), 0.5), "strap", "torso", group="pouch"))
+    add(Prim("box", ((-3.8, -0.6, 7.3), (0.7, 0.6, 0.3), 0.15), "brass", "torso", group="pouch"))
+    # cross-body satchel strap: right hip -> left shoulder, with a brass buckle
+    add(Prim("cap", ((-6.6, 2.4, 5.2), (6.4, 12.4, 4.4), 1.15), "strap", "torso", group="strapf"))
+    add(Prim("cap", ((6.4, 12.4, 4.4), (5.6, 13.2, -4.6), 1.15), "strap", "torso", group="strapf"))
+    add(Prim("box", ((2.4, 9.3, 5.6), (1.1, 0.8, 0.4), 0.2), "brass", "torso", group="strapf"))
+    # neck + big scarf
+    add(Prim("cap", ((0, 11.0, 0.0), (0, 15.0, 0.6), 2.6), "skin", "torso"))
+    add(Prim("tor", ((0, 13.4, 0.6), 4.9, 3.1), "scarf", "torso", noise=0.35, nfreq=0.8, pattern="scarf"))
+    add(Prim("ell", ((-1.2, 12.0, 4.8), (5.4, 3.2, 2.8)), "scarf", "torso", noise=0.35, nfreq=0.9, pattern="scarf"))
+    add(Prim("ell", ((-4.6, 12.8, 1.0), (3.8, 3.2, 4.8)), "scarf", "torso", noise=0.3, nfreq=0.9, pattern="scarf"))
+    add(Prim("cap", ((0, 0, 0), (-1.6, -9.0, 0.8), (3.0, 2.0)), "scarf", "scarf_tail", noise=0.3, nfreq=1.0, pattern="scarf"))
+    add(Prim("cap", ((0, 0, 0), (-2.5, -12.5, -3.0), (3.2, 2.0)), "scarf", "scarf_back", noise=0.3, nfreq=1.0, pattern="scarf"))
+    # ---- arms: puffy short sleeves, bare forearms, fingerless gloves ----
     for s in ("r", "l"):
-        add(Prim("cap", ((0, 0.5, 0), (0, -6.4, 0), (3.5, 3.1)), "shirt", "arm_u_" + s, pattern="shirt"))
-        add(Prim("ell", ((0, -6.8, 0), (3.6, 1.7, 3.6)), "cuff", "arm_u_" + s, noise=0.2, nfreq=1.4))
-        add(Prim("cap", ((0, 0, 0), (0, -4.6, 0.1), 2.2), "skin", "arm_l_" + s))
-        add(Prim("cap", ((0, -3.6, 0.1), (0, -6.8, 0.2), (2.6, 2.5)), "glove", "arm_l_" + s))
-        add(Prim("ell", ((0, -8.0, 0.4), (2.5, 2.1, 2.3)), "glove", "arm_l_" + s))
-        add(Prim("ell", ((0, -9.6, 0.6), (2.1, 1.4, 2.0)), "skin", "arm_l_" + s))
-    # ---- backpack ----
-    add(Prim("box", ((0.4, 7.4, -9.4), (7.0, 7.6, 3.9), 2.2), "leather", "torso", group="bag"))
-    add(Prim("box", ((0.4, 12.3, -9.1), (7.3, 3.0, 4.3), 1.4), "strap", "torso", group="flap"))
-    add(Prim("cylx", ((0.4, 17.2, -9.8), 3.8, 8.2), "roll", "torso", pattern="roll"))
-    for bx in (-4.6, 4.8):
-        add(Prim("cylx", ((0.4 + bx, 17.2, -9.8), 4.15, 0.6), "leather", "torso", group="rollstrap"))
-    add(Prim("box", ((8.9, 1.8, -9.4), (1.9, 2.7, 1.9), 0.5), "glass", "torso"))
-    add(Prim("box", ((8.9, 4.9, -9.4), (2.3, 0.7, 2.3), 0.3), "metal", "torso", group="lantern"))
-    add(Prim("box", ((8.9, -1.3, -9.4), (2.3, 0.7, 2.3), 0.3), "metal", "torso", group="lantern"))
-    add(Prim("cap", ((8.9, 5.6, -9.4), (8.2, 7.6, -9.4), 0.55), "metal", "torso", group="lantern"))
-    for a, b, r in (((-3, 15, -8.5), (-7.5, 23.0, -6.0), 1.35), ((-1.8, 15, -8.5), (-3.2, 24.0, -7.5), 1.3),
-                    ((-4.0, 15, -8.5), (-9.2, 19.5, -8.0), 1.2)):
+        add(Prim("ell", ((0, -1.6, 0), (4.2, 4.4, 4.2)), "shirt", "arm_u_" + s, pattern="shirt"))
+        add(Prim("ell", ((0, -4.8, 0), (3.9, 1.5, 3.9)), "cuff", "arm_u_" + s, noise=0.2, nfreq=1.4))
+        add(Prim("cap", ((0, -4.0, 0), (0, -5.6, 0.1), 2.3), "skin", "arm_u_" + s))
+        add(Prim("cap", ((0, 0, 0), (0, -2.6, 0.1), 2.3), "skin", "arm_l_" + s))
+        add(Prim("cap", ((0, -2.2, 0.1), (0, -4.6, 0.2), (2.7, 2.7)), "glove", "arm_l_" + s))
+        add(Prim("ell", ((0, -6.0, 0.4), (2.7, 2.3, 2.5)), "glove", "arm_l_" + s))
+        add(Prim("ell", ((0, -7.7, 0.7), (2.2, 1.5, 2.1)), "skin", "arm_l_" + s))
+    # ---- backpack (slung to the character's right side) ----
+    add(Prim("box", ((-0.6, 6.0, -9.2), (7.0, 7.0, 3.8), 2.2), "leather", "torso", group="bag"))
+    add(Prim("box", ((-0.6, 10.6, -8.9), (7.2, 2.8, 4.2), 1.3), "strap", "torso", group="flap"))
+    add(Prim("cylx", ((-3.0, 15.4, -9.6), 4.6, 6.8), "roll", "torso", pattern="roll"))
+    for bx in (-3.6, 3.4):
+        add(Prim("cylx", ((-3.0 + bx, 15.4, -9.6), 4.95, 0.6), "leather", "torso", group="rollstrap"))
+    # lantern hanging off the pack, character's right hip
+    lx, ly, lz = -10.6, 0.4, -6.4
+    add(Prim("box", ((lx, ly, lz), (2.1, 3.0, 2.1), 0.5), "glass", "torso"))
+    add(Prim("box", ((lx, ly + 3.4, lz), (2.6, 0.8, 2.6), 0.3), "metal", "torso", group="lantern"))
+    add(Prim("box", ((lx, ly - 3.4, lz), (2.6, 0.8, 2.6), 0.3), "metal", "torso", group="lantern"))
+    add(Prim("cap", ((lx, ly + 4.2, lz), (lx + 1.4, ly + 6.8, lz - 1.2), 0.6), "metal", "torso", group="lantern"))
+    for a, b, r in (((-7.0, 12.0, -9.0), (-12.5, 18.5, -7.5), 1.45), ((-6.0, 12.5, -9.5), (-9.4, 20.5, -8.8), 1.35),
+                    ((-7.5, 11.5, -9.0), (-13.8, 14.6, -9.0), 1.3)):
         add(Prim("cap", (a, b, r), "leaf", "torso", noise=0.3, nfreq=1.2))
-    # ---- head ----
-    add(Prim("ell", ((0, 8.4, 0.9), (9.1, 9.2, 8.5)), "skin", "head", group="face"))
-    add(Prim("ell", ((0, 3.6, 2.6), (5.6, 4.4, 5.6)), "skin", "head", group="face"))
+    # ---- head (big chibi head) ----
+    cx, cy, cz = HEAD_C
+    add(Prim("ell", ((0, cy - 1.0, cz + 0.6), (11.6, 11.2, 10.6)), "skin", "head", group="face"))
+    add(Prim("ell", ((0, cy - 6.0, cz + 2.6), (8.0, 5.6, 7.6)), "skin", "head", group="face"))
     for sx in (-1, 1):
-        add(Prim("ell", ((8.5 * sx, 7.4, 0.2), (1.5, 2.3, 1.7)), "skin", "head", group="ear"))
-    # hair cap with face window carved out
-    add(Prim("ell", ((0, 10.6, -0.7), (10.5, 10.4, 10.0)), "hair", "head", noise=0.9, nfreq=0.55,
-             sub=("ell", ((0, 4.4, 8.6), (8.0, 8.4, 7.2))), pattern="hair", group="hair"))
-    add(Prim("ell", ((0, 6.5, -4.2), (9.8, 9.0, 6.8)), "hair", "head", noise=1.0, nfreq=0.6, pattern="hair", group="hair"))
-    bangs = [(-6.4, -1.0, 9.6), (-3.4, -0.6, 10.4), (-0.4, 0.3, 9.8), (2.6, 0.6, 10.6), (5.4, 1.0, 9.4), (7.4, 1.4, 8.8)]
-    for x, dx, tip in bangs:
-        add(Prim("cap", ((x * 0.8, 16.0, 6.0), (x + dx, tip, 8.4 - abs(x) * 0.18), (2.6, 1.35)), "hair", "head",
-                 noise=0.3, nfreq=0.9, pattern="hair", group="hair"))
+        add(Prim("ell", ((11.0 * sx, cy - 2.4, cz - 0.4), (1.8, 2.6, 1.9)), "skin", "head", group="ear"))
+    # hair mass with a face window carved out
+    add(Prim("ell", ((0, cy + 2.0, cz - 1.0), (12.8, 11.6, 12.2)), "hair", "head", noise=0.9, nfreq=0.5,
+             sub=("ell", ((0, cy - 5.0, cz + 10.8), (10.0, 9.6, 8.4))), pattern="hair", group="hair"))
+    add(Prim("ell", ((0, cy - 1.5, cz - 4.6), (12.4, 11.0, 8.6)), "hair", "head", noise=1.0, nfreq=0.55,
+             pattern="hair", group="hair"))
+    # spikes: crown + cowlick, back, sides (attached to the bouncing hair bone)
+    hb = "hair_b"
+    for d, L, r0 in (((0.2, 1.0, -0.1), 8.0, 5.0), ((-0.5, 0.85, -0.1), 5.5, 4.8), ((0.6, 0.8, -0.2), 5.5, 4.8),
+                     ((-0.1, 0.7, -0.7), 5.5, 5.0), ((0.05, 0.2, -1.0), 5.0, 5.0), ((-0.65, 0.4, -0.65), 5.0, 4.6),
+                     ((0.65, 0.4, -0.65), 5.0, 4.6), ((-0.4, -0.3, -0.9), 3.5, 4.4), ((0.45, -0.3, -0.9), 3.5, 4.4),
+                     ((-0.95, 0.4, -0.05), 4.5, 4.4), ((0.95, 0.4, -0.05), 4.5, 4.4),
+                     ((-0.95, -0.15, -0.3), 3.0, 4.0), ((0.95, -0.15, -0.3), 3.0, 4.0)):
+        _spike(P, d, L, r0, bone=hb)
+    # bangs: messy tufts falling over the forehead, swept to one side
+    bangs = [(-8.6, -2.4, 6.4), (-5.2, -1.8, 5.2), (-1.8, 0.8, 4.4), (1.6, 2.0, 5.0), (4.8, 2.8, 6.0), (8.2, 3.0, 6.8)]
+    for x, dx, tip_up in bangs:
+        a = (x * 0.75, cy + 9.0, cz + 7.6)
+        b = (x + dx, cy - 6.4 + tip_up, cz + 11.0 - abs(x) * 0.22)
+        add(Prim("cap", (a, b, (3.4, 1.1)), "hair", "head", noise=0.2, nfreq=0.9, pattern="hair", group="hair"))
+    # side locks over the ears, down to the cheeks
     for sx in (-1, 1):
-        add(Prim("cap", ((8.4 * sx, 12.5, 2.2), (9.2 * sx, 1.6, 2.4), (2.1, 1.2)), "hair", "head",
-                 noise=0.5, nfreq=0.8, pattern="hair", group="hair"))
-        add(Prim("cap", ((7.4 * sx, 12.0, 5.2), (8.0 * sx, 3.0, 6.8), (1.9, 1.1)), "hair", "head",
-                 noise=0.4, nfreq=0.9, pattern="hair", group="hair"))
-    # ponytail
-    add(Prim("ell", ((0, 1.0, -1.6), (4.6, 4.4, 4.4)), "hair", "pony0", noise=0.9, nfreq=0.7, pattern="hair", group="hair"))
-    add(Prim("ell", ((0, 0.6, 0.0), (6.0, 5.2, 5.0)), "hair", "pony1", noise=1.3, nfreq=0.55, pattern="hair", group="hair"))
-    add(Prim("ell", ((-0.4, -3.4, -2.2), (5.6, 5.6, 5.0)), "hair", "pony1", noise=1.3, nfreq=0.6, pattern="hair", group="hair"))
-    add(Prim("ell", ((0, 0.0, 0.0), (4.6, 5.4, 4.2)), "hair", "pony2", noise=1.2, nfreq=0.65, pattern="hair", group="hair"))
-    add(Prim("cap", ((0, -2.0, 0.0), (0.8, -9.5, 2.2), (3.6, 1.2)), "hair", "pony2", noise=0.9, nfreq=0.75, pattern="hair", group="hair"))
-    add(Prim("tor", ((0, 0.4, 0.0), 3.0, 1.15), "scarf", "pony0", group="ribbon"))
-    add(Prim("ell", ((2.9, 1.8, 0.6), (2.4, 1.6, 1.2)), "scarf", "pony0", group="ribbon"))
-    add(Prim("ell", ((-2.7, 1.6, 0.8), (2.3, 1.5, 1.2)), "scarf", "pony0", group="ribbon"))
+        add(Prim("cap", ((10.8 * sx, cy + 4.0, cz + 2.0), (11.4 * sx, cy - 9.2, cz + 3.6), (2.6, 0.8)), "hair", "head",
+                 noise=0.4, nfreq=0.8, pattern="hair", group="hair"))
+        add(Prim("cap", ((9.4 * sx, cy + 4.6, cz + 5.6), (10.0 * sx, cy - 6.4, cz + 7.8), (2.2, 0.8)), "hair", "head",
+                 noise=0.35, nfreq=0.9, pattern="hair", group="hair"))
     return P
 
 
 MODEL = build_model()
 
-# facial features in head space: (pos, normal)
-EYES = [((3.7, 6.4, 8.3), "r"), ((-3.7, 6.4, 8.3), "l")]
+# facial features in head space: big anime eyes
+EYES = [((5.0, HEAD_C[1] - 4.2, HEAD_C[2] + 10.2), "r"), ((-5.0, HEAD_C[1] - 4.2, HEAD_C[2] + 10.2), "l")]
+MOUTH_POS = (0.8, HEAD_C[1] - 9.4, HEAD_C[2] + 9.6)
 
 # ---------------------------------------------------------------------------
 # Renderer
@@ -573,7 +601,7 @@ def render_frame(args):
     bones = build_bones(pose)
     yaw = rotation_for_dir(direction)
     tone, mat, grp, depth, (view, up, right) = raymarch(MODEL, bones, yaw, FRAME_W, FRAME_H, ANCHOR_X, ANCHOR_Y,
-                                                        ELEVATION_DEG)
+                                                        ELEVATION_DEG, scale=CHAR_SCALE)
     img = compose(tone, mat, grp, depth)
     paint_face(img, bones, yaw, view, up, right, depth - 70.0 + 70.0, mat)
     return (anim, frame, direction, img)
@@ -662,59 +690,68 @@ def compose(tone, mat, grp, depth):
 def project(pw, yaw, view, up, right):
     """character-space point -> (px, py, depth)."""
     w = Ry(yaw)[:3, :3] @ pw
-    sx = w @ right
-    sy = w @ up
+    sx = (w @ right) / CHAR_SCALE
+    sy = (w @ up) / CHAR_SCALE
     px = sx + ANCHOR_X - 0.5
     py = ANCHOR_Y - sy - 0.5
-    dep = (40.0 + 1.2 * max(FRAME_W, FRAME_H)) + (w @ view)
+    dep = ((40.0 + 1.2 * max(FRAME_W, FRAME_H) * CHAR_SCALE) + (w @ view)) / CHAR_SCALE
     return px, py, dep
 
 
 def paint_face(img, bones, yaw, view, up, right, depth, mat):
+    """Big anime eyes (dark upper lid + brown iris + sclera + shine), blush, mouth."""
     head = bones["head"]
     skin = MAT_ID["skin"]
     vdir_c = Ry(-yaw)[:3, :3] @ view
+
     def put(x, y, col):
         if 0 <= x < FRAME_W and 0 <= y < FRAME_H and img[y, x, 3] and mat[y, x] == skin:
             img[y, x, :3] = hex_rgb(col)
-    face_c = head @ np.array([0, 6.0, 0.8, 1.0])
+
+    face_c = head @ np.array([*HEAD_C, 1.0])
+    fcx, _, _ = project(face_c[:3], yaw, view, up, right)
     for pos, side in EYES:
         pw = head @ np.array([*pos, 1.0])
         n = pw[:3] - face_c[:3]
         n /= np.linalg.norm(n)
         facing = -(n @ vdir_c)
-        if facing < 0.22:
+        if facing < 0.2:
             continue
         px, py, dep = project(pw[:3], yaw, view, up, right)
         x, y = int(round(px)), int(round(py))
-        if not (0 <= x < FRAME_W and 0 <= y < FRAME_H):
+        if not (0 <= x < FRAME_W and 0 <= y < FRAME_H) or abs(depth[y, x] - dep) > 3.0:
             continue
-        if abs(depth[y, x] - dep) > 2.5:
-            continue
+        out = 1 if px >= fcx else -1          # screen direction away from the face centre
         narrow = facing < 0.55
-        # eye: lash row, iris rows, shine pixel
-        cols = [x] if narrow else [x - 1, x]
-        for cx in cols:
+        w = 2 if narrow else 4
+        xs = [x + i - (w - 1) // 2 for i in range(w)]
+        if out < 0:
+            xs = xs[::-1]                         # xs[-1] is always the outer column
+        for cx in xs:
+            put(cx, y - 3, EYE_DARK)
             put(cx, y - 2, EYE_DARK)
             put(cx, y - 1, EYE_DARK)
             put(cx, y, EYE_IRIS)
-            put(cx, y + 1, EYE_LIGHT)
+            put(cx, y + 1, EYE_IRIS)
+            put(cx, y + 2, EYE_LIGHT)
+        put(xs[0], y + 2, EYE_IRIS)
+        put(xs[-1] + out, y - 3, EYE_DARK)       # lash flick
         if not narrow:
-            # outer lash flick on the outer corner
-            ox = x + 1 if (side == "r") == (math.cos(math.radians(yaw)) >= 0) else x - 2
-            put(ox, y - 2, EYE_DARK)
-            put(cols[0], y - 1, EYE_SHINE) if side == "l" else put(cols[-1], y - 1, EYE_SHINE)
+            # sclera on the outer edge, two-pixel shine on the inner-top of the iris
+            for yy in (y - 1, y, y + 1):
+                put(xs[-1], yy, EYE_SCLERA)
+            put(xs[1], y - 2, EYE_SHINE)
+            put(xs[1], y - 1, EYE_SHINE)
         else:
-            put(x, y - 1, EYE_SHINE)
-        put(x + (1 if side == "r" else -1) * (0 if narrow else 1), y + 2, BLUSH)
-    # mouth
-    pm = head @ np.array([0.0, 2.4, 8.6, 1.0])
+            put(xs[0], y - 1, EYE_SHINE)
+        put(xs[-1] + out * (1 if narrow else 0), y + 4, BLUSH)
+    pm = head @ np.array([*MOUTH_POS, 1.0])
     n = pm[:3] - face_c[:3]
     n /= np.linalg.norm(n)
     if -(n @ vdir_c) > 0.3:
         px, py, dep = project(pm[:3], yaw, view, up, right)
         x, y = int(round(px)), int(round(py))
-        if 0 <= x < FRAME_W and 0 <= y < FRAME_H and abs(depth[y, x] - dep) < 2.5:
+        if 0 <= x < FRAME_W and 0 <= y < FRAME_H and abs(depth[y, x] - dep) < 3.0:
             put(x, y, MOUTH)
 
 

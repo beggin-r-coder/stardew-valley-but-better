@@ -16,12 +16,13 @@ Requirements: Python 3.10+ with `numpy` and `Pillow`, and Godot 4.7.
 
 ## The PixelRig renderer (`character_gen.py`, `env_gen.py`)
 
-We chose a scripted renderer over hand-drawing every frame in Aseprite. It makes the 8-direction × 5-animation set (200 frames) consistent and editable: change the ribbon colour once and every frame updates.
+We chose a scripted renderer over hand-drawing every frame in Aseprite. It makes the 8-direction × 5-animation set (240 frames) consistent and editable: change the scarf colour once and every frame updates.
 
 1. **Model.** The character is a rig of signed-distance primitives (ellipsoids, capsules, boxes, tori) attached to bones. Each primitive carries a material id from a palette ramp.
-2. **Pose.** `anim_pose()` sets keyframed joint angles per frame. The pelvis height is solved so the feet stay planted. The ponytail, scarf and lantern get secondary motion.
+2. **Pose.** `anim_pose()` sets keyframed joint angles per frame. The pelvis height is solved so the feet stay planted. The hair spikes and scarf get secondary motion.
 3. **Raymarch.** Each frame is raymarched orthographically at 24° elevation for 8 yaw angles, at native pixel resolution with no downscaling. This produces a tone band, material, group and depth per pixel.
 4. **Compose.** Ramp lookup and banded lighting are applied. Then the compositor removes isolated pixels, adds the exterior outline plus depth-aware interior lines, and paints the face (eyes, blush, mouth).
+   The whole model renders at `CHAR_SCALE` (0.84 model units per pixel), which sets the sprite's size in the frame.
 5. **Pack.** Frames are 96×96 with the foot anchor at (48, 90). The atlas rows go in animation-major × direction order (E, SE, S, SW, W, NW, N, NE). The JSON manifest lists the frames, fps, loop flag and `atlas_row`.
 
 Regenerate:

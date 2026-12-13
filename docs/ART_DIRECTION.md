@@ -4,7 +4,7 @@
 
 - Warm, hand-crafted pixel art in a real 3D space.
 - Soft light that changes through the day.
-- A readable silhouette for the heroine at all times.
+- A readable silhouette for the player character at all times.
 
 ## Camera and projection
 
@@ -17,7 +17,7 @@
 ## Texel density
 
 - **48 pixels per metre everywhere**: characters, props, terrain textures (128 px per 2.67 m tile), structure textures (96 px) and icons.
-- The player is about 1.6 m tall, which is about 78 px of the 96×96 frame.
+- The player is a chibi figure about 72 px tall in the 96×96 frame (about 1.5 m). The head and hair take up about 45% of that height.
 - Never mix densities. A new prop must be authored at 48 px/m.
 
 ## Palette and shading
@@ -32,17 +32,18 @@
 
 Taken from the DashPanda reference:
 
-- messy brown ponytail with a red ribbon
-- red scarf
-- cream shirt with rolled sleeves and fingerless gloves
-- brown puffy trousers and cuffed boots
-- backpack with bedroll, lantern and leaves
-- belt pouch
+- chibi proportions: a big head with spiky, messy brown hair (chunky tufts, a tall cowlick, bangs swept to one side)
+- big anime eyes: dark upper lid, brown iris, sclera on the outer edge, two-pixel shine
+- a big red scarf whose tails trail over the shoulder
+- cream shirt with puffy short sleeves, bare forearms and dark fingerless gloves
+- cross-body strap with a brass buckle, a belt with a square buckle, and a belt pouch with a brass clasp
+- baggy dark trousers, cream sock cuffs and chunky laced boots
+- a pack slung to the character's right, with a bedroll on top, leaves sticking out and a lantern hanging at the hip
 
 Animation:
 
 - 8 directions; idle 4 frames, walk 8, run 8, gather 6 and interact 4.
-- The ponytail and scarf follow secondary motion.
+- The hair spikes bounce around the skull, and the scarf tails trail behind (secondary motion).
 - The feet are planted by IK, so there is no foot sliding.
 
 See `docs/images/character_sheet.png`.
