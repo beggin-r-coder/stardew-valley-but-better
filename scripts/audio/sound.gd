@@ -1,0 +1,118 @@
+extends Node
+## Autoload: lightweight audio service. Named sound events map to one or more
+## streams (random variation + pitch jitter). Gameplay code only knows event names,
+## so final audio can be swapped by editing EVENTS or replacing the wav files.
+
+const EVENTS := {
+	&"footstep": {"files": ["sfx/footstep_grass_1", "sfx/footstep_grass_2", "sfx/footstep_grass_3", "sfx/footstep_grass_4"], "bus": "SFX", "db": -14.0, "pitch": 0.12},
+	&"chop": {"files": ["sfx/chop_wood_1", "sfx/chop_wood_2", "sfx/chop_wood_3"], "bus": "SFX", "db": -4.0, "pitch": 0.08},
+	&"stone": {"files": ["sfx/stone_hit_1", "sfx/stone_hit_2", "sfx/stone_hit_3"], "bus": "SFX", "db": -6.0, "pitch": 0.08},
+	&"rustle": {"files": ["sfx/rustle_1", "sfx/rustle_2", "sfx/rustle_3"], "bus": "SFX", "db": -6.0, "pitch": 0.15},
+	&"pickup": {"files": ["sfx/pickup"], "bus": "SFX", "db": -8.0, "pitch": 0.05},
+	&"craft": {"files": ["sfx/craft_complete"], "bus": "SFX", "db": -6.0, "pitch": 0.0},
+	&"ui_click": {"files": ["ui/ui_click"], "bus": "UI", "db": -10.0, "pitch": 0.06},
+	&"ui_open": {"files": ["ui/ui_open"], "bus": "UI", "db": -10.0, "pitch": 0.04},
+	&"ui_close": {"files": ["ui/ui_close"], "bus": "UI", "db": -10.0, "pitch": 0.04},
+	&"ui_error": {"files": ["ui/ui_error"], "bus": "UI", "db": -10.0, "pitch": 0.0},
+}
+const ROOT := "res://assets/audio/"
+const POOL_2D := 8
+const POOL_3D := 10
+
+var _streams: Dictionary = {}
+var _pool2d: Array[AudioStreamPlayer] = []
+var _pool3d: Array[AudioStreamPlayer3D] = []
+var _music: AudioStreamPlayer
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in POOL_2D:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_pool2d.append(p)
+	for i in POOL_3D:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.unit_size = 6.0
+		p3.max_distance = 30.0
+		add_child(p3)
+		_pool3d.append(p3)
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
+	add_child(_music)
+
+
+func _stream_for(event: StringName) -> AudioStream:
+	var e: Dictionary = EVENTS.get(event, {})
+	if e.is_empty():
+		return null
+	if not _streams.has(event):
+		var arr: Array = []
+		for f in e.files:
+			var s = load(ROOT + f + ".wav")
+			if s:
+				arr.append(s)
+		_streams[event] = arr
+	var list: Array = _streams[event]
+	return null if list.is_empty() else list[_rng.randi() % list.size()]
+
+
+func play(event: StringName, pitch_scale: float = 1.0) -> void:
+	var s := _stream_for(event)
+	if s == null:
+		return
+	var e: Dictionary = EVENTS[event]
+	var p := _free_player_2d()
+	p.stream = s
+	p.bus = e.bus
+	p.volume_db = e.db
+	p.pitch_scale = pitch_scale * (1.0 + _rng.randf_range(-e.pitch, e.pitch))
+	p.play()
+
+
+func play_at(event: StringName, position: Vector3, pitch_scale: float = 1.0) -> void:
+	var s := _stream_for(event)
+	if s == null:
+		return
+	var e: Dictionary = EVENTS[event]
+	var p := _free_player_3d()
+	p.stream = s
+	p.bus = e.bus
+	p.volume_db = e.db
+	p.global_position = position
+	p.pitch_scale = pitch_scale * (1.0 + _rng.randf_range(-e.pitch, e.pitch))
+	p.play()
+
+
+func play_music(path: String, fade: float = 2.0) -> void:
+	var s: AudioStream = load(path)
+	if s == null:
+		return
+	make_loop(s)
+	_music.stream = s
+	_music.volume_db = -40.0
+	_music.play()
+	create_tween().tween_property(_music, "volume_db", -6.0, fade)
+
+
+static func make_loop(s: AudioStream) -> void:
+	if s is AudioStreamWAV:
+		var w := s as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+
+
+func _free_player_2d() -> AudioStreamPlayer:
+	for p in _pool2d:
+		if not p.playing:
+			return p
+	return _pool2d[_rng.randi() % _pool2d.size()]
+
+
+func _free_player_3d() -> AudioStreamPlayer3D:
+	for p in _pool3d:
+		if not p.playing:
+			return p
+	return _pool3d[_rng.randi() % _pool3d.size()]

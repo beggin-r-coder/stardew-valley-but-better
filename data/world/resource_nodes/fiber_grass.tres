@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_svrhv"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="2_3amb3"]
+
+[resource]
+script = ExtResource("1_svrhv")
+id = &"fiber_grass"
+display_name = "Tall Grass"
+prompt_verb = "Cut"
+yield_item = ExtResource("2_3amb3")
+yield_min = 2
+yield_max = 3
+interaction_duration = 0.8
+respawn_seconds = 120.0
+full_prop = "fiber_grass"
+depleted_prop = "fiber_grass_depleted"
+particle_color = Color(0.72, 0.68, 0.35, 1)
+wind = 0.08

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_sdjta"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_wtxwa"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_a8lc6"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_1rnvs"]
+[ext_resource type="Resource" path="res://data/items/stone_pickaxe.tres" id="5_bki3m"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_wjp77"]
+
+[sub_resource type="Resource" id="Resource_b8smu"]
+script = ExtResource("1_sdjta")
+item = ExtResource("2_wtxwa")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_y0tyc"]
+script = ExtResource("1_sdjta")
+item = ExtResource("3_a8lc6")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_7ia8j"]
+script = ExtResource("1_sdjta")
+item = ExtResource("4_1rnvs")
+
+[resource]
+script = ExtResource("6_wjp77")
+id = &"stone_pickaxe"
+display_name = "Stone Pickaxe"
+ingredients = Array[ExtResource("1_sdjta")]([SubResource("Resource_b8smu"), SubResource("Resource_y0tyc"), SubResource("Resource_7ia8j")])
+output_item = ExtResource("5_bki3m")
+crafting_duration = 1.4
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 50

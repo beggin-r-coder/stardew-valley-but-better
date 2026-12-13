@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_nlwc7"]
+[ext_resource type="Resource" path="res://data/items/herb.tres" id="2_m53yv"]
+
+[resource]
+script = ExtResource("1_nlwc7")
+id = &"herb_plant"
+display_name = "Wild Herb"
+prompt_verb = "Pick"
+yield_item = ExtResource("2_m53yv")
+yield_max = 1
+interaction_duration = 0.7
+respawn_seconds = 200.0
+full_prop = "herb_plant"
+depleted_prop = "herb_plant_depleted"
+particle_color = Color(0.4, 0.7, 0.4, 1)

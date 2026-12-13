@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/berries.png" id="1_w0030"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_ge1nf"]
+
+[resource]
+script = ExtResource("2_ge1nf")
+id = &"berries"
+display_name = "Forest Berries"
+description = "Tart red berries. Restores health."
+icon = ExtResource("1_w0030")
+category = 1
+max_stack_size = 30
+tags = PackedStringArray("food", "consumable")
+restores_health = 25.0

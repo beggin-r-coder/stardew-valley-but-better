@@ -1,0 +1,63 @@
+{
+  "frame_width": 96,
+  "frame_height": 96,
+  "anchor": [
+    48,
+    90
+  ],
+  "pixels_per_meter": 48,
+  "sprite_elevation_deg": 24.0,
+  "directions": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "animations": {
+    "idle": {
+      "sheet": "player_idle.png",
+      "frames": 4,
+      "fps": 5,
+      "loop": true,
+      "atlas_row": 0
+    },
+    "walk": {
+      "sheet": "player_walk.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "atlas_row": 8
+    },
+    "run": {
+      "sheet": "player_run.png",
+      "frames": 8,
+      "fps": 14,
+      "loop": true,
+      "atlas_row": 16
+    },
+    "gather": {
+      "sheet": "player_gather.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 24
+    },
+    "interact": {
+      "sheet": "player_interact.png",
+      "frames": 4,
+      "fps": 9,
+      "loop": false,
+      "atlas_row": 32
+    }
+  },
+  "generator": "tools/art/character_gen.py",
+  "atlas": {
+    "file": "player_atlas.png",
+    "columns": 8,
+    "rows": 40
+  }
+}

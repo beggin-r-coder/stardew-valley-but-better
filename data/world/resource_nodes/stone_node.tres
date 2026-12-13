@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_obnc7"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="2_kkm4l"]
+
+[resource]
+script = ExtResource("1_obnc7")
+id = &"stone_node"
+display_name = "Stone Deposit"
+prompt_verb = "Mine"
+yield_item = ExtResource("2_kkm4l")
+bonus_tool = &"pickaxe"
+interaction_duration = 1.7
+max_harvests = 3
+respawn_seconds = 360.0
+full_prop = "stone_node"
+depleted_prop = "stone_node_depleted"
+gather_sound = &"stone"
+particle_color = Color(0.55, 0.55, 0.58, 1)
+blocks_movement = true
+collision_radius = 0.6
+collision_height = 0.8

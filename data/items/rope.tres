@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/rope.png" id="1_btc21"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_cvoun"]
+
+[resource]
+script = ExtResource("2_cvoun")
+id = &"rope"
+display_name = "Rope"
+description = "Braided plant fiber. Binds tool heads and bundles."
+icon = ExtResource("1_btc21")
+rarity = 1
+max_stack_size = 50
+tags = PackedStringArray("material", "refined")

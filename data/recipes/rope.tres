@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_ygr6b"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="2_gcdue"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="3_upgax"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_6gkpe"]
+
+[sub_resource type="Resource" id="Resource_johbj"]
+script = ExtResource("1_ygr6b")
+item = ExtResource("2_gcdue")
+quantity = 3
+
+[resource]
+script = ExtResource("4_6gkpe")
+id = &"rope"
+display_name = "Rope"
+ingredients = Array[ExtResource("1_ygr6b")]([SubResource("Resource_johbj")])
+output_item = ExtResource("3_upgax")
+unlock_requirements = PackedStringArray()
+sort_order = 20

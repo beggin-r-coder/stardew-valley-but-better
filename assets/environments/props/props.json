@@ -1,0 +1,531 @@
+{
+ "barrel": {
+  "file": "barrel.png",
+  "size": [
+   32,
+   47
+  ],
+  "anchor": [
+   16,
+   40
+  ],
+  "pixels_per_meter": 48
+ },
+ "boulder_a": {
+  "file": "boulder_a.png",
+  "size": [
+   102,
+   78
+  ],
+  "anchor": [
+   51,
+   66
+  ],
+  "pixels_per_meter": 48
+ },
+ "boulder_b": {
+  "file": "boulder_b.png",
+  "size": [
+   80,
+   54
+  ],
+  "anchor": [
+   40,
+   47
+  ],
+  "pixels_per_meter": 48
+ },
+ "branch_pile": {
+  "file": "branch_pile.png",
+  "size": [
+   60,
+   24
+  ],
+  "anchor": [
+   30,
+   17
+  ],
+  "pixels_per_meter": 48
+ },
+ "branch_pile_depleted": {
+  "file": "branch_pile_depleted.png",
+  "size": [
+   24,
+   15
+  ],
+  "anchor": [
+   12,
+   10
+  ],
+  "pixels_per_meter": 48
+ },
+ "bush_a": {
+  "file": "bush_a.png",
+  "size": [
+   80,
+   48
+  ],
+  "anchor": [
+   40,
+   39
+  ],
+  "pixels_per_meter": 48
+ },
+ "bush_b": {
+  "file": "bush_b.png",
+  "size": [
+   74,
+   45
+  ],
+  "anchor": [
+   37,
+   37
+  ],
+  "pixels_per_meter": 48
+ },
+ "bush_berry": {
+  "file": "bush_berry.png",
+  "size": [
+   80,
+   52
+  ],
+  "anchor": [
+   40,
+   41
+  ],
+  "pixels_per_meter": 48
+ },
+ "campfire": {
+  "file": "campfire.png",
+  "size": [
+   52,
+   25
+  ],
+  "anchor": [
+   26,
+   17
+  ],
+  "pixels_per_meter": 48
+ },
+ "campfire_flames": {
+  "file": "campfire_flames.png",
+  "size": [
+   36,
+   48
+  ],
+  "frames": 6,
+  "anchor": [
+   18,
+   44
+  ],
+  "pixels_per_meter": 48
+ },
+ "crate": {
+  "file": "crate.png",
+  "size": [
+   34,
+   40
+  ],
+  "anchor": [
+   17,
+   33
+  ],
+  "pixels_per_meter": 48
+ },
+ "fern": {
+  "file": "fern.png",
+  "size": [
+   58,
+   24
+  ],
+  "anchor": [
+   29,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "fiber_grass": {
+  "file": "fiber_grass.png",
+  "size": [
+   56,
+   60
+  ],
+  "anchor": [
+   28,
+   54
+  ],
+  "pixels_per_meter": 48
+ },
+ "fiber_grass_depleted": {
+  "file": "fiber_grass_depleted.png",
+  "size": [
+   56,
+   19
+  ],
+  "anchor": [
+   28,
+   13
+  ],
+  "pixels_per_meter": 48
+ },
+ "flowers_purple": {
+  "file": "flowers_purple.png",
+  "size": [
+   30,
+   23
+  ],
+  "anchor": [
+   15,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "flowers_red": {
+  "file": "flowers_red.png",
+  "size": [
+   30,
+   24
+  ],
+  "anchor": [
+   15,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "flowers_white": {
+  "file": "flowers_white.png",
+  "size": [
+   26,
+   26
+  ],
+  "anchor": [
+   13,
+   21
+  ],
+  "pixels_per_meter": 48
+ },
+ "flowers_yellow": {
+  "file": "flowers_yellow.png",
+  "size": [
+   28,
+   24
+  ],
+  "anchor": [
+   14,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_a": {
+  "file": "grass_a.png",
+  "size": [
+   26,
+   24
+  ],
+  "anchor": [
+   13,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_b": {
+  "file": "grass_b.png",
+  "size": [
+   22,
+   27
+  ],
+  "anchor": [
+   11,
+   22
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_c": {
+  "file": "grass_c.png",
+  "size": [
+   32,
+   26
+  ],
+  "anchor": [
+   16,
+   21
+  ],
+  "pixels_per_meter": 48
+ },
+ "herb_plant": {
+  "file": "herb_plant.png",
+  "size": [
+   46,
+   32
+  ],
+  "anchor": [
+   23,
+   29
+  ],
+  "pixels_per_meter": 48
+ },
+ "herb_plant_depleted": {
+  "file": "herb_plant_depleted.png",
+  "size": [
+   22,
+   12
+  ],
+  "anchor": [
+   11,
+   10
+  ],
+  "pixels_per_meter": 48
+ },
+ "lantern_post": {
+  "file": "lantern_post.png",
+  "size": [
+   40,
+   79
+  ],
+  "anchor": [
+   20,
+   76
+  ],
+  "pixels_per_meter": 48
+ },
+ "log_large": {
+  "file": "log_large.png",
+  "size": [
+   98,
+   49
+  ],
+  "anchor": [
+   49,
+   40
+  ],
+  "pixels_per_meter": 48
+ },
+ "log_large_depleted": {
+  "file": "log_large_depleted.png",
+  "size": [
+   68,
+   28
+  ],
+  "anchor": [
+   34,
+   17
+  ],
+  "pixels_per_meter": 48
+ },
+ "mushrooms": {
+  "file": "mushrooms.png",
+  "size": [
+   30,
+   22
+  ],
+  "anchor": [
+   15,
+   15
+  ],
+  "pixels_per_meter": 48
+ },
+ "pebbles": {
+  "file": "pebbles.png",
+  "size": [
+   46,
+   21
+  ],
+  "anchor": [
+   23,
+   14
+  ],
+  "pixels_per_meter": 48
+ },
+ "reeds": {
+  "file": "reeds.png",
+  "size": [
+   32,
+   46
+  ],
+  "anchor": [
+   16,
+   41
+  ],
+  "pixels_per_meter": 48
+ },
+ "ruin_pillar": {
+  "file": "ruin_pillar.png",
+  "size": [
+   44,
+   124
+  ],
+  "anchor": [
+   22,
+   114
+  ],
+  "pixels_per_meter": 48
+ },
+ "ruin_pillar_broken": {
+  "file": "ruin_pillar_broken.png",
+  "size": [
+   44,
+   79
+  ],
+  "anchor": [
+   22,
+   69
+  ],
+  "pixels_per_meter": 48
+ },
+ "signpost": {
+  "file": "signpost.png",
+  "size": [
+   64,
+   61
+  ],
+  "anchor": [
+   32,
+   58
+  ],
+  "pixels_per_meter": 48
+ },
+ "stone_node": {
+  "file": "stone_node.png",
+  "size": [
+   70,
+   54
+  ],
+  "anchor": [
+   35,
+   43
+  ],
+  "pixels_per_meter": 48
+ },
+ "stone_node_depleted": {
+  "file": "stone_node_depleted.png",
+  "size": [
+   48,
+   16
+  ],
+  "anchor": [
+   24,
+   9
+  ],
+  "pixels_per_meter": 48
+ },
+ "tent": {
+  "file": "tent.png",
+  "size": [
+   76,
+   71
+  ],
+  "anchor": [
+   38,
+   54
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_autumn": {
+  "file": "tree_autumn.png",
+  "size": [
+   180,
+   230
+  ],
+  "anchor": [
+   90,
+   214
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_oak_a": {
+  "file": "tree_oak_a.png",
+  "size": [
+   172,
+   236
+  ],
+  "anchor": [
+   86,
+   220
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_oak_b": {
+  "file": "tree_oak_b.png",
+  "size": [
+   160,
+   218
+  ],
+  "anchor": [
+   80,
+   202
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_oak_c": {
+  "file": "tree_oak_c.png",
+  "size": [
+   186,
+   247
+  ],
+  "anchor": [
+   93,
+   231
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_pine_a": {
+  "file": "tree_pine_a.png",
+  "size": [
+   130,
+   231
+  ],
+  "anchor": [
+   65,
+   218
+  ],
+  "pixels_per_meter": 48
+ },
+ "tree_pine_b": {
+  "file": "tree_pine_b.png",
+  "size": [
+   132,
+   197
+  ],
+  "anchor": [
+   66,
+   184
+  ],
+  "pixels_per_meter": 48
+ },
+ "workbench": {
+  "file": "workbench.png",
+  "size": [
+   78,
+   53
+  ],
+  "anchor": [
+   39,
+   42
+  ],
+  "pixels_per_meter": 48
+ },
+ "young_tree": {
+  "file": "young_tree.png",
+  "size": [
+   174,
+   190
+  ],
+  "anchor": [
+   87,
+   174
+  ],
+  "pixels_per_meter": 48
+ },
+ "young_tree_depleted": {
+  "file": "young_tree_depleted.png",
+  "size": [
+   38,
+   34
+  ],
+  "anchor": [
+   19,
+   22
+  ],
+  "pixels_per_meter": 48
+ }
+}

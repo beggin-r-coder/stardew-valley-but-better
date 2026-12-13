@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_cxv2v"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_cha0c"]
+
+[resource]
+script = ExtResource("1_cxv2v")
+id = &"young_tree"
+display_name = "Young Tree"
+prompt_verb = "Chop"
+yield_item = ExtResource("2_cha0c")
+yield_min = 2
+yield_max = 3
+required_tool = &"axe"
+interaction_duration = 1.8
+max_harvests = 3
+respawn_seconds = 420.0
+full_prop = "young_tree"
+depleted_prop = "young_tree_depleted"
+gather_sound = &"chop"
+particle_color = Color(0.4, 0.55, 0.3, 1)
+blocks_movement = true
+collision_radius = 0.28
+collision_height = 2.4
+wind = 0.05
+occlude = true

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_v7ixn"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_jugpg"]
+
+[resource]
+script = ExtResource("1_v7ixn")
+id = &"log_large"
+display_name = "Old Log"
+prompt_verb = "Chop"
+yield_item = ExtResource("2_jugpg")
+yield_min = 3
+yield_max = 4
+required_tool = &"axe"
+interaction_duration = 1.6
+max_harvests = 2
+respawn_seconds = 300.0
+full_prop = "log_large"
+depleted_prop = "log_large_depleted"
+gather_sound = &"chop"
+particle_color = Color(0.62, 0.45, 0.28, 1)
+blocks_movement = true
+collision_radius = 0.75
+collision_height = 0.6

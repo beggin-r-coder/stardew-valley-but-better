@@ -1,0 +1,127 @@
+extends Node
+## Autoload: user settings + graphics quality presets, persisted in user://settings.cfg.
+## Global effects (frame cap, render scale, audio volumes) are applied here; scene
+## components (sun, environment, vegetation, particles) listen to `changed` and apply
+## their own part, keeping this script free of scene-tree dependencies.
+
+signal changed
+
+enum Quality { LOW, MEDIUM, HIGH, ULTRA }
+
+const PATH := "user://settings.cfg"
+const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
+
+const PRESETS := {
+	Quality.LOW: {"render_scale": 0.75, "shadow_quality": 0, "vegetation_density": 0.45,
+		"particle_quality": 0.35, "lighting_effects": false, "dynamic_lighting": false, "fps_limit": 30},
+	Quality.MEDIUM: {"render_scale": 0.9, "shadow_quality": 1, "vegetation_density": 0.75,
+		"particle_quality": 0.7, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 60},
+	Quality.HIGH: {"render_scale": 1.0, "shadow_quality": 2, "vegetation_density": 1.0,
+		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 60},
+	Quality.ULTRA: {"render_scale": 1.0, "shadow_quality": 3, "vegetation_density": 1.0,
+		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 0},
+}
+
+var quality: int = Quality.HIGH
+var render_scale: float = 1.0
+var shadow_quality: int = 2          # 0 off, 1 low, 2 high, 3 ultra
+var vegetation_density: float = 1.0  # 0..1
+var particle_quality: float = 1.0    # 0..1
+var lighting_effects: bool = true    # glow / fog / extra local lights
+var dynamic_lighting: bool = true    # false = static lighting (low-end), day/night frozen
+var fps_limit: int = 60
+var volumes := {"Master": 0.9, "Music": 0.55, "Ambience": 0.8, "SFX": 0.9, "UI": 0.8}
+var force_touch_controls: bool = false
+var show_perf_overlay: bool = false
+var camera_zoom: float = 1.0
+var joystick_deadzone: float = 0.18
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if is_mobile():
+		_apply_preset_values(Quality.MEDIUM)
+		quality = Quality.MEDIUM
+	load_settings()
+	apply()
+
+
+static func is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+
+func uses_touch_controls() -> bool:
+	return force_touch_controls or is_mobile() or DisplayServer.is_touchscreen_available() and OS.has_feature("web")
+
+
+func set_quality(q: int) -> void:
+	quality = clampi(q, 0, 3)
+	_apply_preset_values(quality)
+	apply()
+	save_settings()
+
+
+func _apply_preset_values(q: int) -> void:
+	var p: Dictionary = PRESETS[q]
+	render_scale = p.render_scale
+	shadow_quality = p.shadow_quality
+	vegetation_density = p.vegetation_density
+	particle_quality = p.particle_quality
+	lighting_effects = p.lighting_effects
+	dynamic_lighting = p.dynamic_lighting
+	fps_limit = p.fps_limit
+
+
+func set_value(key: String, value: Variant) -> void:
+	if key == "volumes":
+		volumes = value
+	else:
+		set(key, value)
+	apply()
+	save_settings()
+
+
+func apply() -> void:
+	Engine.max_fps = fps_limit
+	var vp := get_tree().root.get_viewport() if is_inside_tree() else null
+	if vp:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = clampf(render_scale, 0.5, 1.0)
+	for bus_name in volumes.keys():
+		var idx := AudioServer.get_bus_index(bus_name)
+		if idx >= 0:
+			var v: float = clampf(volumes[bus_name], 0.0, 1.0)
+			AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.0001)))
+			AudioServer.set_bus_mute(idx, v <= 0.001)
+	changed.emit()
+
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	for k in _keys():
+		cf.set_value("settings", k, get(k))
+	cf.save(PATH)
+
+
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(PATH) != OK:
+		return
+	for k in _keys():
+		if cf.has_section_key("settings", k):
+			var v = cf.get_value("settings", k)
+			if typeof(v) == typeof(get(k)) or (typeof(v) in [TYPE_INT, TYPE_FLOAT] and typeof(get(k)) in [TYPE_INT, TYPE_FLOAT]):
+				set(k, v)
+
+
+func to_dict() -> Dictionary:
+	var d := {}
+	for k in _keys():
+		d[k] = get(k)
+	return d
+
+
+func _keys() -> PackedStringArray:
+	return PackedStringArray(["quality", "render_scale", "shadow_quality", "vegetation_density", "particle_quality",
+		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_perf_overlay",
+		"camera_zoom", "joystick_deadzone"])

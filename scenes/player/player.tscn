@@ -1,0 +1,84 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Shader" path="res://assets/shaders/pixel_sprite.gdshader" id="2_sprite"]
+[ext_resource type="Shader" path="res://assets/shaders/blob_shadow.gdshader" id="3_shadow"]
+[ext_resource type="Script" path="res://scripts/interaction/interaction_detector.gd" id="4_detect"]
+[ext_resource type="Script" path="res://scripts/player/animation_controller.gd" id="5_anim"]
+[ext_resource type="Script" path="res://scripts/player/movement_controller.gd" id="6_move"]
+[ext_resource type="Script" path="res://scripts/player/player_stats.gd" id="7_stats"]
+[ext_resource type="Script" path="res://scripts/player/player_state_machine.gd" id="8_fsm"]
+[ext_resource type="Script" path="res://scripts/player/player_audio.gd" id="9_audio"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.28
+height = 1.45
+
+[sub_resource type="ShaderMaterial" id="body_mat"]
+render_priority = 0
+shader = ExtResource("2_sprite")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/alpha_cut = 0.5
+shader_parameter/light_wrap = 0.65
+shader_parameter/ambient_boost = 0.25
+shader_parameter/wind_strength = 0.0
+shader_parameter/occlusion_fade = 0.0
+
+[sub_resource type="QuadMesh" id="shadow_quad"]
+size = Vector2(0.95, 0.5)
+orientation = 1
+
+[sub_resource type="ShaderMaterial" id="shadow_mat"]
+render_priority = -1
+shader = ExtResource("3_shadow")
+
+[node name="Player" type="CharacterBody3D" groups=["player", "persistent_player"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
+shape = SubResource("capsule")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="Body" type="Sprite3D" parent="VisualRoot"]
+material_override = SubResource("body_mat")
+cast_shadow = 1
+pixel_size = 0.0208
+centered = false
+
+[node name="Shadow" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("shadow_quad")
+surface_material_override/0 = SubResource("shadow_mat")
+
+[node name="EquipmentVisuals" type="Node3D" parent="VisualRoot"]
+
+[node name="InteractionDetector" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+script = ExtResource("4_detect")
+radius = 1.55
+
+[node name="AnimationController" type="Node" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("5_anim")
+sprite = NodePath("../VisualRoot/Body")
+
+[node name="MovementController" type="Node" parent="."]
+script = ExtResource("6_move")
+
+[node name="Stats" type="Node" parent="."]
+script = ExtResource("7_stats")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("8_fsm")
+
+[node name="AudioController" type="Node" parent="." node_paths=PackedStringArray("animation", "body")]
+script = ExtResource("9_audio")
+animation = NodePath("../AnimationController")
+body = NodePath("..")
+
+[node name="CameraTarget" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

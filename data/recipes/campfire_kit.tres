@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_vp7sf"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_64003"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_wtwwu"]
+[ext_resource type="Resource" path="res://data/items/campfire_kit.tres" id="4_ulfa8"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_jvaj5"]
+
+[sub_resource type="Resource" id="Resource_g5d1u"]
+script = ExtResource("1_vp7sf")
+item = ExtResource("2_64003")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_1ye66"]
+script = ExtResource("1_vp7sf")
+item = ExtResource("3_wtwwu")
+quantity = 4
+
+[resource]
+script = ExtResource("5_jvaj5")
+id = &"campfire_kit"
+display_name = "Campfire"
+ingredients = Array[ExtResource("1_vp7sf")]([SubResource("Resource_g5d1u"), SubResource("Resource_1ye66")])
+output_item = ExtResource("4_ulfa8")
+crafting_duration = 1.0
+unlock_requirements = PackedStringArray()
+sort_order = 30

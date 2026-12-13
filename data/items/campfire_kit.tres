@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/campfire_kit.png" id="1_l58e8"]
+[ext_resource type="PackedScene" path="res://scenes/world/structures/campfire.tscn" id="2_odkd7"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_od86u"]
+
+[resource]
+script = ExtResource("3_od86u")
+id = &"campfire_kit"
+display_name = "Campfire Kit"
+description = "Stones and kindling. Use it from the hotbar to build a campfire."
+icon = ExtResource("1_l58e8")
+category = 3
+max_stack_size = 5
+tags = PackedStringArray("placeable", "light")
+placeable_scene = ExtResource("2_odkd7")

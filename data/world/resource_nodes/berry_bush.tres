@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="1_qafwt"]
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="2_gqbqq"]
+[ext_resource type="Resource" path="res://data/items/berries.tres" id="3_7p8ac"]
+
+[resource]
+script = ExtResource("2_gqbqq")
+id = &"berry_bush"
+display_name = "Berry Bush"
+prompt_verb = "Forage"
+yield_item = ExtResource("3_7p8ac")
+yield_min = 2
+yield_max = 3
+bonus_item = ExtResource("1_qafwt")
+bonus_chance = 0.35
+respawn_seconds = 240.0
+full_prop = "bush_berry"
+depleted_prop = "bush_a"
+particle_color = Color(0.75, 0.25, 0.3, 1)
+blocks_movement = true
+collision_radius = 0.45

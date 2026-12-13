@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_vybx5"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_fyvlr"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_ayy4m"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_gv8u8"]
+
+[sub_resource type="Resource" id="Resource_66t21"]
+script = ExtResource("1_vybx5")
+item = ExtResource("2_fyvlr")
+quantity = 2
+
+[resource]
+script = ExtResource("4_gv8u8")
+id = &"planks"
+display_name = "Wooden Planks"
+ingredients = Array[ExtResource("1_vybx5")]([SubResource("Resource_66t21")])
+output_item = ExtResource("3_ayy4m")
+output_quantity = 3
+crafting_duration = 0.8
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 10
