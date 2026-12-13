@@ -66,10 +66,10 @@ These are actual runs on this branch.
 
 **Unit tests** (`godot --headless --path . res://tests/run_tests.tscn`): **66 assertions passed, 0 failed** across 22 test functions. They cover:
 
-- inventory add, stack, split, remove and atomic add, full inventory, move/swap/merge, hotbar follow;
-- crafting success, missing ingredients, no space, wrong station, atomic rollback;
-- serialization round trip and clamping of bad data;
-- save backup rotation, corrupted primary falling back to backup, validation, too-new version;
+- inventory add and stack, overflow into new slots, full inventory, atomic add, removal across stacks (and insufficient removal as a no-op), move/swap/merge, hotbar auto-assign and follow, tools;
+- crafting success, missing ingredients, no space (ingredients kept), station requirement, consuming ingredients to free a slot for the output;
+- inventory serialization round trip, ignoring unknown and bad values;
+- save round trip with backup rotation, corrupted save rejected or recovered, save validation;
 - direction hysteresis;
 - world-time wrap and phases.
 
