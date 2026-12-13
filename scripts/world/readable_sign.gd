@@ -17,6 +17,7 @@ func _ready() -> void:
 	var s := SphereShape3D.new()
 	s.radius = 0.9
 	cs.shape = s
+	cs.set_meta(&"generated", true)
 	cs.position.y = 0.4
 	add_child(cs)
 

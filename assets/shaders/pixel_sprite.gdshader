@@ -24,6 +24,7 @@ uniform float occlusion_fade = 0.0;  // 1 = enable player reveal cut-out
 uniform float occlusion_radius = 1.25;
 uniform float emission_energy = 0.0; // >0 for glowing sprites (flames, lanterns)
 uniform float hit_flash = 0.0;       // brief white flash on interaction
+uniform bool use_instance_uv = false; // MultiMesh atlas: INSTANCE_CUSTOM = uv rect
 
 varying vec3 v_world;
 
@@ -36,6 +37,9 @@ float bayer4(vec2 p) {
 }
 
 void vertex() {
+	if (use_instance_uv) {
+		UV = INSTANCE_CUSTOM.xy + UV * INSTANCE_CUSTOM.zw;
+	}
 	vec3 v = VERTEX;
 	vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float h = max(v.y - wind_start, 0.0);
