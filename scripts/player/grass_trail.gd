@@ -103,8 +103,4 @@ func _scatter(pos: Vector3, speed: float, d: float) -> void:
 	g.set_color(0, Color(0.62, 0.85, 0.32))
 	g.set_color(1, Color(0.36, 0.58, 0.2, 0.0))
 	p.color_ramp = g
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.get_tree().current_scene.add_child(p)
-	p.global_position = pos + Vector3(0, 0.15, 0)
-	p.emitting = true
-	p.finished.connect(p.queue_free)
+	Effects.spawn(body, p, pos + Vector3(0, 0.15, 0))

@@ -377,12 +377,7 @@ def young_tree(seed, depleted=False):
 
 
 PROPS = {
-    "tree_oak_a": (lambda: broadleaf(11, 210, 1.0, "foliage"), 0),
-    "tree_oak_b": (lambda: broadleaf(23, 190, 0.9, "foliage_b"), 25),
-    "tree_oak_c": (lambda: broadleaf(37, 230, 1.1, "foliage"), -30),
-    "tree_autumn": (lambda: broadleaf(41, 200, 1.0, "foliage_c"), 10),
-    "tree_pine_a": (lambda: pine(5, 240), 0),
-    "tree_pine_b": (lambda: pine(9, 200), 20),
+    # trees (and the young_tree resource) now come from tree_gen.py
     "bush_a": (lambda: bush(3), 0),
     "bush_b": (lambda: bush(8, mat="foliage"), 30),
     "bush_berry": (lambda: bush(13, berries=True), 0),
@@ -390,8 +385,6 @@ PROPS = {
     "branch_pile_depleted": (lambda: grass_tuft(77, tall=0.5), 0),
     "log_large": (lambda: felled_log(2), -20),
     "log_large_depleted": (lambda: felled_log(2, True), -20),
-    "young_tree": (lambda: young_tree(61), 0),
-    "young_tree_depleted": (lambda: young_tree(61, True), 0),
     "stone_node": (lambda: stone_node(6), 15),
     "stone_node_depleted": (lambda: stone_node(6, True), 15),
     "fiber_grass": (lambda: fiber_grass(7), 0),

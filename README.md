@@ -47,7 +47,7 @@ See [WEB_BUILD.md](docs/WEB_BUILD.md).
 ## Tests
 
 ```bash
-# Unit tests: inventory, crafting, save/load, direction hysteresis, world time
+# Unit tests: inventory, crafting, save/load, direction hysteresis, world time, trees, ground surface map, wind
 godot --headless --path . res://tests/run_tests.tscn
 ```
 
@@ -59,6 +59,11 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/smoke/smoke_ru
 ```bash
 # Interactive grass: screenshots of wind, walking through a meadow, and footprints springing back
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/grass_capture.tscn -- --out=/tmp/grass
+```
+
+```bash
+# Trees, ground and effects: dust on the path, splashes in the shallows, a wind gust shedding leaves
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/nature_capture.tscn -- --out=/tmp/nature
 ```
 
 ```bash

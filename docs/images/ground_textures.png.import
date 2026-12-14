@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0jxnf647wgbt"
-path="res://.godot/imported/tree_oak_a.png-c449a61cb043371044d3ed03983f24e5.ctex"
+uid="uid://cqj3k688xglvn"
+path="res://.godot/imported/ground_textures.png-8dab8ff2b3aa7739a2423ece81d7ddd9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/props/tree_oak_a.png"
-dest_files=["res://.godot/imported/tree_oak_a.png-c449a61cb043371044d3ed03983f24e5.ctex"]
+source_file="res://docs/images/ground_textures.png"
+dest_files=["res://.godot/imported/ground_textures.png-8dab8ff2b3aa7739a2423ece81d7ddd9.ctex"]
 
 [params]
 

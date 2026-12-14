@@ -12,6 +12,7 @@ render_mode cull_disabled, specular_disabled, depth_draw_opaque;
 
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
+global uniform float wind_gust;
 global uniform float sprite_stretch;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
@@ -26,9 +27,13 @@ uniform float occlusion_fade = 0.0;  // 1 = enable player reveal cut-out
 uniform float occlusion_radius = 1.25;
 uniform float emission_energy = 0.0; // >0 for glowing sprites (flames, lanterns)
 uniform float hit_flash = 0.0;       // brief white flash on interaction
+uniform float sway_px = 0.0;         // pixel-art trees: crown lean in texels (columns shift, quad stays put)
+uniform float sway_flutter = 0.6;    // per-band leaf shimmer (texels) on top of the lean
 uniform bool use_instance_uv = false; // MultiMesh atlas: INSTANCE_CUSTOM = uv rect
 
 varying vec3 v_world;
+varying flat float v_lean;
+varying flat float v_phase;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -48,6 +53,11 @@ void vertex() {
 	float t = TIME * wind_time_scale;
 	float sway = sin(t * 1.6 + origin.x * 0.7 + origin.z * 0.45) * 0.6 + sin(t * 2.9 + origin.x * 1.3) * 0.25;
 	v.x += sway * wind_strength * h * h * 0.35;
+	// same gust front as grass_sprite.gdshader so trees and meadow move together
+	float wave = sin(dot(origin.xz, vec2(0.21, 0.09)) - t * 1.35) * 0.5 + 0.5;
+	v_phase = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
+	float flutter = sin(t * 3.7 + v_phase) * 0.28 + sin(t * 6.1 + v_phase * 1.7) * 0.12;
+	v_lean = sway_px * ((0.2 + wave * wave + flutter) * (1.0 + wind_gust * 0.9) + wind_gust * 0.9);
 	v.y *= sprite_stretch;
 	VERTEX = v;
 	NORMAL = normalize(vec3(0.0, 0.55, 1.0));
@@ -55,7 +65,17 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(albedo_tex, UV);
+	vec2 uv = UV;
+	if (sway_px > 0.0) {
+		// shift whole texel columns: the crown leans, the trunk base stays planted, pixels stay crisp
+		vec2 ts = vec2(textureSize(albedo_tex, 0));
+		float row = floor(uv.y * ts.y);
+		float hf = clamp(1.0 - uv.y * 1.25, 0.0, 1.0);
+		float band = floor(row / 7.0);
+		float shimmer = sin(TIME * wind_time_scale * 4.3 + band * 1.9 + v_phase) * sway_flutter * hf;
+		uv.x -= round(v_lean * hf * hf + shimmer) / ts.x;
+	}
+	vec4 c = texture(albedo_tex, uv);
 	if (c.a < alpha_cut) {
 		discard;
 	}

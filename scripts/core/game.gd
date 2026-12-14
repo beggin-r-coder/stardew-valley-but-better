@@ -82,11 +82,24 @@ func _on_web_page_hidden(_args: Array) -> void:
 
 # ================================================================== setup
 func _spawn_ambient_particles() -> void:
-	for k in [AmbientParticles.Kind.DUST, AmbientParticles.Kind.LEAVES, AmbientParticles.Kind.FIREFLIES]:
+	for k in [AmbientParticles.Kind.DUST, AmbientParticles.Kind.FIREFLIES]:
 		var p := AmbientParticles.new()
 		p.kind = k
 		p.follow = game_camera
 		world.add_child(p)
+	# wind gusts, leaves shed by nearby trees, river glints and ripples
+	var wind := WindSystem.new()
+	wind.name = "Wind"
+	wind.follow = game_camera
+	world.add_child(wind)
+	var leaves := LeafFall.new()
+	leaves.name = "LeafFall"
+	leaves.follow = game_camera
+	world.add_child(leaves)
+	var river := RiverFX.new()
+	river.name = "RiverFX"
+	river.follow = game_camera
+	world.add_child(river)
 
 
 func _build_ui() -> void:

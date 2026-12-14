@@ -5,7 +5,7 @@ extends Node3D
 ## optional simple collider. Visual children are generated at load time, so scenes
 ## only store the prop id + settings and art can be regenerated freely.
 
-@export var prop_id := "tree_oak_a":
+@export var prop_id := "tree_oak_round":
 	set(v):
 		prop_id = v
 		_rebuild()

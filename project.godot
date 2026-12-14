@@ -200,6 +200,10 @@ wind_time_scale={
 "type": "float",
 "value": 1.0
 }
+wind_gust={
+"type": "float",
+"value": 0.0
+}
 grass_trail_0={
 "type": "vec4",
 "value": Vector4(0, 0, 100, 0)

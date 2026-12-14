@@ -56,6 +56,7 @@ All screenshots were captured by the smoke test from the running game.
 | ![](screenshots/08_camp_night.png) Camp at night | ![](screenshots/09_bridge_noon.png) River and bridge |
 | ![](screenshots/10_ruins.png) Ruins | ![](screenshots/11_cottage.png) Cottage and crafting shelter |
 | ![](screenshots/12_lookout.png) Forest edge near the lookout | ![](screenshots/14_touch_controls.png) Touch controls (forced on desktop) and a placed campfire |
+| ![](screenshots/18_woods_gust.png) Pixel-art woods and forest floor during a wind gust | ![](screenshots/19_footstep_dust_and_splash.png) Footstep dust on the path, splash and ripples in the shallows |
 | ![](screenshots/13b_settings.png) Settings | ![](screenshots/15_sign_dialog.png) Readable sign |
 
 Character sheet: [images/character_sheet.png](images/character_sheet.png)

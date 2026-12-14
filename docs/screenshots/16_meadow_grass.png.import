@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb1yyv3oq2hby"
-path="res://.godot/imported/tree_oak_b.png-85e6f45c0c6c6c47976d439e7b158660.ctex"
+uid="uid://b3jr7f53o3ms4"
+path="res://.godot/imported/16_meadow_grass.png-c53c193c01b86675f06e505410c71f96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/props/tree_oak_b.png"
-dest_files=["res://.godot/imported/tree_oak_b.png-85e6f45c0c6c6c47976d439e7b158660.ctex"]
+source_file="res://docs/screenshots/16_meadow_grass.png"
+dest_files=["res://.godot/imported/16_meadow_grass.png-c53c193c01b86675f06e505410c71f96.ctex"]
 
 [params]
 

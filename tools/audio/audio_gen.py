@@ -74,6 +74,38 @@ def footstep(seed):
     return x
 
 
+def footstep_dirt(seed):
+    """Packed earth / gravel: duller thud plus a short gritty crunch tail."""
+    global RNG
+    RNG = np.random.default_rng(seed + 40)
+    d = 0.16
+    n = int(SR * d)
+    x = onepole_lp(noise(d), 600 + seed * 70) * env(n, 0.003, 0.025) * 1.1
+    grit = highpass(noise(d), 2400) * env(n, 0.004, 0.05)
+    grit *= (RNG.random(n) < 0.18) * 1.0 + 0.25   # crackly grains
+    return x + grit * 0.35
+
+
+def splash(seed):
+    """Shallow-water step: bubbly low slosh + bright droplets."""
+    global RNG
+    RNG = np.random.default_rng(seed + 70)
+    d = 0.42
+    tt = t(d)
+    n = len(tt)
+    slosh = onepole_lp(noise(d), 1100) * env(n, 0.012, 0.11)
+    bub = np.zeros(n)
+    for _ in range(6):
+        st = int(RNG.uniform(0.0, 0.22) * SR)
+        f0 = RNG.uniform(500, 1300)
+        L = int(SR * 0.05)
+        if st + L < n:
+            k = np.arange(L) / SR
+            bub[st:st + L] += np.sin(2 * np.pi * f0 * k * (1 + k * 14)) * np.exp(-k / 0.014) * RNG.uniform(0.2, 0.45)
+    spray = highpass(noise(d), 3500) * env(n, 0.002, 0.06) * 0.35
+    return slosh * 0.9 + bub + spray
+
+
 def chop(seed):
     global RNG
     RNG = np.random.default_rng(seed)
@@ -244,6 +276,11 @@ def main():
     write("river_loop", river_loop(), "ambience")
     write("forest_loop", forest_loop(), "ambience")
     write("verdant_theme", music_loop(), "music")
+    # appended last so the RNG stream (and output) of the earlier sounds is unchanged
+    for i in range(4):
+        write(f"footstep_dirt_{i + 1}", footstep_dirt(i + 1))
+    for i in range(3):
+        write(f"splash_{i + 1}", splash(i + 1))
     print("audio written to", os.path.abspath(OUT))
 
 

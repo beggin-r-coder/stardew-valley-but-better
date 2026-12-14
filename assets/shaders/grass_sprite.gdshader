@@ -20,6 +20,7 @@ render_mode cull_disabled, specular_disabled, depth_draw_opaque;
 
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
+global uniform float wind_gust;      // 0..1 gust event (WindSystem)
 global uniform float sprite_stretch;
 global uniform vec4 grass_trail_0;
 global uniform vec4 grass_trail_1;
@@ -55,7 +56,7 @@ void vertex() {
 	float wave = sin(dot(v_base.xz, vec2(0.21, 0.09)) - t * 1.35) * 0.5 + 0.5;
 	float gust = wave * wave;
 	float flutter = sin(t * 3.7 + phase) * 0.28 + sin(t * 6.1 + phase * 1.7) * 0.12;
-	v_wind = wind_px * (0.25 + gust + flutter);
+	v_wind = wind_px * (0.25 + gust + flutter) * (1.0 + wind_gust * 1.1) + wind_gust * wind_px * 0.8;
 	vec3 v = VERTEX;
 	v.y *= sprite_stretch;
 	VERTEX = v;

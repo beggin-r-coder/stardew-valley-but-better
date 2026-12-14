@@ -50,11 +50,16 @@ See `docs/images/character_sheet.png`.
 
 ## Ground and depth
 
-- **Every terrain material has a distinct structure:**
-  - meadow grass: blade clumps, clover and flowers;
-  - lush grass: taller and denser blades;
-  - forest floor: leaf litter, twigs, moss cushions and mushrooms;
-  - dirt path: packed earth, cracks and embedded stones;
+- **Every terrain material has a distinct structure** (meadow, lush and dirt follow the team's
+  ground reference sheets):
+  - meadow grass: a soft, low-contrast mottled base with evenly scattered "w" tufts (lit tips,
+    a dark root and a 1 px shadow), single blade flecks, clover, flower specks and the odd bare
+    dirt patch with a shadowed upper rim;
+  - lush grass: denser and bigger tufts on a deeper green;
+  - forest floor: ragged turf islands over dark soil (lit upper lip, shadow below), stones,
+    pebbles, a little leaf litter and twigs;
+  - dirt path: red-brown earth with darker hollows (lit rim above each), light grit, pebbles,
+    embedded stones and the occasional two-leaf seedling;
   - riverbank: ripples, damp patches and pebbles;
   - cliff rock: blocky ledges, cracks and moss on top edges.
 - **Real relief.**
@@ -91,6 +96,45 @@ Ground cover follows hand-drawn pixel-art tufts (reference sheets supplied by th
   - footprints: the last four footprints release with a damped spring, so trampled grass
     whips back past upright and settles within about a second.
 - Walking through dense grass also kicks up a few blade bits and a soft rustle.
+
+## Trees
+
+Trees follow the team's tree reference sheet and are drawn texel by texel (`tools/art/tree_gen.py`):
+
+- **Species.** Round oak, big oak, tall oval oak, two-tier tree, willow, tall and small pine,
+  wide oak, branchy tree, cypress, autumn oak, plus the choppable young tree and its stump.
+- **Canopies are clusters of scalloped puffs.** Each puff is lit from the upper left through a
+  6-tone ramp with noise breaking up the bands, has a dark underside rim, and gets a dark lip
+  where it overlaps the puff behind it. The whole tree has a 1 px dark outline.
+- **Conifers** are stacked jagged tiers; the **willow** has a dome with curtains of hanging
+  strand groups (lumpy tips, a lighter inner curtain in front).
+- **Bark** is lit on the left with vertical streaks, branches taper, and the trunk flares into
+  roots with a tuft of grass at the base.
+- **Placement.** A broadleaf mix in the open woods; mostly pines and cypress to the north-west
+  and on the plateau; willows along the river banks; autumn oaks used sparingly.
+- **Wind.** Like the grass, trees never bend the quad. The sprite shader shifts whole texel
+  columns, weighted by height (the trunk base stays planted), with a slight per-band shimmer in
+  the crown. The sway uses the same rolling gust front as the grass, so a gust visibly crosses
+  meadow and woods together.
+
+## Environment effects
+
+All particles are tiny pixel sprites (`assets/particles/`) and scale with the particle quality setting.
+
+- **Footsteps** (`GroundFX`, synced to the walk/run contact frames):
+  - dirt path and banks: a dust puff drifting back from the stride, bigger with grit when running;
+  - forest floor: a darker puff and the odd leaf;
+  - short grass: a faint puff when running (dense grass scatters blade bits instead).
+  The footstep sound follows the ground: grass, dirt or splash.
+- **Water.** Both river banks have an ankle-deep shelf the player can wade into. Each step
+  splashes droplets and foam and leaves a ripple ring on the surface; standing still makes slow
+  rings and moving leaves a wake. Sun glints and the occasional ripple ring also appear on the
+  river near the camera, and the glints fade out at night.
+- **Wind and leaves.** Every 14–32 s a gust sweeps through: grass and tree crowns lean
+  further, thin wind streaks blow across the screen, and nearby broadleaf trees shed a flurry of
+  leaves. Leaves also fall gently between gusts. They tumble (flip in pixel steps) and drift with
+  the gust front. They are coloured per species (orange from the autumn oak, pale from the
+  willow, green and yellow-green from the oaks) and have a dark rim so they read against foliage.
 
 ## World colour script
 

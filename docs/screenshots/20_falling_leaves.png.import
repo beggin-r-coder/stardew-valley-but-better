@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4ur61b6js1ks"
-path="res://.godot/imported/tree_oak_c.png-2ab379d33c3ed6d6897696f8095ebbfd.ctex"
+uid="uid://bc6tq3o4e5mi6"
+path="res://.godot/imported/20_falling_leaves.png-ec19e523de1162ccf99affbf0458ce07.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/props/tree_oak_c.png"
-dest_files=["res://.godot/imported/tree_oak_c.png-2ab379d33c3ed6d6897696f8095ebbfd.ctex"]
+source_file="res://docs/screenshots/20_falling_leaves.png"
+dest_files=["res://.godot/imported/20_falling_leaves.png-ec19e523de1162ccf99affbf0458ce07.ctex"]
 
 [params]
 

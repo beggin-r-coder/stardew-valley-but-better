@@ -29,6 +29,8 @@ const Z0 := -38.0
 const Z1 := 38.0
 const STEP := 0.5
 const WATER_Y := -0.55
+## how far into the river (m from the bank line) the player can wade on the shallow shelf
+const WADE_DEPTH := 1.4
 const RIVER_HALF := 3.0
 const BRIDGE_Z := -2.0
 const PLATEAU_C := Vector2(-23.0, -21.0)
@@ -72,6 +74,7 @@ func _ready() -> void:
 	_place_resources()
 	_place_forest()
 	_place_decor()
+	_bake_surface()
 	_build_audio()
 	_build_markers()
 	_finalize_terrain()
@@ -192,8 +195,11 @@ func height_fn(x: float, z: float) -> float:
 	h += relief * flat * (1.0 - pf * 0.6)
 	# river channel
 	var rdist := river_dist(x, z)
-	var bank := smoothstep(RIVER_HALF - 0.8, RIVER_HALF + 1.1, rdist)
-	h = lerpf(-1.35, h, bank)
+	# deep middle -> ankle-deep shelf along both banks (wadeable) -> grassy bank
+	var shelf := smoothstep(RIVER_HALF - 2.1, RIVER_HALF - 1.3, rdist)
+	var bed := lerpf(-1.35, WATER_Y - 0.17, shelf)
+	var bank := smoothstep(RIVER_HALF - 0.15, RIVER_HALF + 1.1, rdist)
+	h = lerpf(bed, h, bank)
 	return h
 
 
@@ -430,7 +436,7 @@ func _build_water() -> void:
 		var zc := z + 0.5
 		if absf(zc - BRIDGE_Z) > 1.25:
 			for side in [-1.0, 1.0]:
-				var cx: float = river_x(zc) + side * (RIVER_HALF - 0.2)
+				var cx: float = river_x(zc) + side * (RIVER_HALF - WADE_DEPTH)
 				var dx := river_x(z + 1.0) - river_x(z)
 				var cs := CollisionShape3D.new()
 				var box := BoxShape3D.new()
@@ -778,7 +784,9 @@ func _place_forest() -> void:
 	var grp := Node3D.new()
 	grp.name = "Vegetation"
 	root.add_child(grp)
-	var trees := ["tree_oak_a", "tree_oak_b", "tree_oak_c", "tree_oak_a", "tree_oak_b", "tree_autumn", "tree_pine_a", "tree_pine_b"]
+	var trees := ["tree_oak_round", "tree_oak_big", "tree_oak_tall", "tree_oak_round", "tree_oak_wide", "tree_tiered",
+		"tree_branchy", "tree_oak_big", "tree_autumn", "tree_cypress", "tree_pine_tall", "tree_pine_small"]
+	var conifers := ["tree_pine_tall", "tree_pine_small", "tree_pine_tall", "tree_cypress", "tree_oak_tall"]
 	var attempts := 0
 	var count := 0
 	while attempts < 9000 and count < 210:
@@ -793,13 +801,30 @@ func _place_forest() -> void:
 		if not _free_spot(p, 1.25, 2.4, 2.2):
 			continue
 		var id: String = trees[rng.randi() % trees.size()]
-		if p.y < -24 or p.x < -28:
-			id = ["tree_pine_a", "tree_pine_b", "tree_oak_c"][rng.randi() % 3]
+		if (p.y < -24 or p.x < -28 or on_plateau > 0.5) and rng.randf() < 0.75:
+			id = conifers[rng.randi() % conifers.size()]
+		elif river_dist(p.x, p.y) < RIVER_HALF + 5.0 and rng.randf() < 0.6:
+			id = "tree_willow"  # willows lean over the river banks
 		var t := _prop(grp, id, Vector3(p.x, 0, p.y), 0.035, true, 0.34, true, 3.0)
 		var sc := rng.randf_range(0.82, 1.12)
 		t.scale = Vector3(sc, sc, sc)
 		placed.append([p, 1.25])
 		count += 1
+	# a few willows along the banks, crowns overhanging the water
+	var willows := 0
+	attempts = 0
+	while attempts < 1500 and willows < 9:
+		attempts += 1
+		var z := rng.randf_range(Z0 + 4, Z1 - 4)
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var p := Vector2(river_x(z) + side * (RIVER_HALF + rng.randf_range(2.0, 3.2)), z)
+		if not _free_spot(p, 2.0, 2.2, 1.9):
+			continue
+		var w := _prop(grp, "tree_willow", Vector3(p.x, 0, p.y), 0.035, true, 0.34, true, 3.0)
+		var ws := rng.randf_range(0.9, 1.1)
+		w.scale = Vector3(ws, ws, ws)
+		placed.append([p, 2.0])
+		willows += 1
 	# understory
 	var small := [["bush_a", 0.45, true], ["bush_b", 0.45, true], ["fern", 0.0, false], ["mushrooms", 0.0, false],
 		["boulder_a", 0.95, true], ["boulder_b", 0.7, true], ["pebbles", 0.0, false], ["reeds", 0.0, false]]
@@ -915,6 +940,35 @@ func _place_decor() -> void:
 			img.set_pixel(x, z, Color(minf(density[z * mw + x], 1.0), 0, 0))
 	img.set_meta("bounds", Rect2(X0, Z0, X1 - X0, Z1 - Z0))
 	ResourceSaver.save(img, OUT_DIR + "grass_density.res", ResourceSaver.FLAG_COMPRESS)
+
+
+## Ground-type map for footstep effects (2 cells per metre, RGBA8):
+## r = dirt path, g = forest floor, b = sandy bank, a = water (terrain under the
+## river surface, i.e. wadeable shallows). Meta: bounds, water_y, river centre line.
+func _bake_surface() -> void:
+	var mw := int((X1 - X0) * 2.0)
+	var mh := int((Z1 - Z0) * 2.0)
+	var img := Image.create(mw, mh, false, Image.FORMAT_RGBA8)
+	for iz in mh:
+		for ix in mw:
+			var x := X0 + (ix + 0.5) * 0.5
+			var z := Z0 + (iz + 0.5) * 0.5
+			var c := _splat(x, z)
+			var wet := 0.0
+			if river_dist(x, z) < RIVER_HALF + 1.0:
+				wet = clampf((WATER_Y - height_at(x, z)) / 0.08, 0.0, 1.0)
+			img.set_pixel(ix, iz, Color(c.r, c.g, c.b, wet))
+	var river := PackedVector2Array()
+	var z := Z0 - 2.0
+	while z <= Z1 + 2.0:
+		river.append(Vector2(river_x(z), z))
+		z += 1.0
+	img.set_meta("bounds", Rect2(X0, Z0, X1 - X0, Z1 - Z0))
+	img.set_meta("water_y", WATER_Y)
+	img.set_meta("river", river)
+	img.set_meta("river_half", RIVER_HALF)
+	img.set_meta("bridge_z", BRIDGE_Z)
+	ResourceSaver.save(img, OUT_DIR + "ground_surface.res", ResourceSaver.FLAG_COMPRESS)
 
 
 func _in_building(p: Vector2) -> bool:

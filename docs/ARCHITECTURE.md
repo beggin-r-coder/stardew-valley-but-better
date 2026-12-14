@@ -25,7 +25,10 @@ Game (scripts/core/game.gd, PROCESS_MODE_ALWAYS)
 │   │   └── Placed (runtime: campfires the player placed)
 │   ├── Player (player.tscn)
 │   ├── GameCamera (orthographic rig)
-│   └── AmbientParticles ×3 (dust, leaves, fireflies)
+│   ├── AmbientParticles ×2 (dust motes, fireflies)
+│   ├── Wind (WindSystem: gust events, `wind_gust` shader global, wind streaks)
+│   ├── LeafFall (leaves shed from nearby broadleaf crowns, drift with the wind)
+│   └── RiverFX (sun glints and ripple rings on the river near the camera)
 ├── HUD (CanvasLayer 10)
 ├── TouchControls (CanvasLayer 5)
 ├── Menus (CanvasLayer 20): InventoryPanel, CraftingPanel, MainMenu, PauseMenu, SettingsPanel
@@ -43,12 +46,12 @@ Autoloads:
 
 | Folder | Responsibility |
 |---|---|
-| `scripts/player/` | `Player`, `MovementController` (camera-relative 8-dir, accel/decel), `PlayerStats` (health, stamina, exhaustion), `AnimationController` + `SpriteAnimationLibrary` (8-dir atlas, mirroring, hysteresis), FSM `states/` (Idle, Walk, Run, Gather, Interact, Disabled), `PlayerAudio`, `GrassTrail` (feeds the player position and the last 4 footprints to the grass shader through the `grass_trail_0..3` shader globals; kicks up blade bits and rustles in dense grass using the baked `grass_density.res`) |
+| `scripts/player/` | `Player`, `MovementController` (camera-relative 8-dir, accel/decel), `PlayerStats` (health, stamina, exhaustion), `AnimationController` + `SpriteAnimationLibrary` (8-dir atlas, mirroring, hysteresis), FSM `states/` (Idle, Walk, Run, Gather, Interact, Disabled), `PlayerAudio`, `GrassTrail` (feeds the player position and the last 4 footprints to the grass shader through the `grass_trail_0..3` shader globals; kicks up blade bits and rustles in dense grass using the baked `grass_density.res`), `GroundFX` (footfall effects and footstep sound per surface: dust on dirt, splashes and ripples in the shallows, from the baked `ground_surface.res`) |
 | `scripts/interaction/` | `Interactable` base (TIMED / INSTANT, prompt, block reasons, single completion), `InteractionDetector` (distance + facing score) |
 | `scripts/inventory/` | `ItemDefinition`, `ItemStack`, `Inventory` (24 slots, 6-slot hotbar mapped to slot indices, swap/merge, snapshot/commit, to/load dict) |
 | `scripts/crafting/` | `CraftingRecipe`, `RecipeIngredient`, `CraftingService` (static check/craft, result codes) |
 | `scripts/saving/` | `SaveService` (versioned JSON, tmp → verify → .bak rotation → rename, backup fallback, migrate hook) |
-| `scripts/world/` | Resource nodes, pixel props, campfire, stations, signs, day/night, time, decor, ambience, region root |
+| `scripts/world/` | Resource nodes, pixel props, campfire, stations, signs, day/night, time, decor, ambience, region root; `Effects` (particle helpers), `WindSystem`, `LeafFall`, `RiverFX`, `AmbientParticles` |
 | `scripts/camera/` | `GameCamera`: fixed yaw, pitch 40°, integer pixel scale, texel snap, dead zone, look-ahead, zoom levels, bounds |
 | `scripts/ui/` | HUD, panels, menus, touch controls, perf overlay, debug panel. UI is built in code on top of `assets/ui/theme/main_theme.tres` |
 | `scripts/core/` | `Game` flow (menu → playing ↔ paused), save orchestration, autosave, placement, `Registry`, `Settings` |

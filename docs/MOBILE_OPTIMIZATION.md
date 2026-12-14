@@ -10,12 +10,12 @@ Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unle
 
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
-| Main menu (live world) | 71 | 218 | 56.1k | 2184 |
-| Spawn clearing | 76 | 240 | 57.1k | 2187 |
-| Abandoned camp, night | 117 | 254 | 56.8k | 2202 |
-| Cottage | 115 | 250 | 57.5k | 2202 |
-| Low preset (camp) | 68 | 201 | 54.1k | 2202 |
-| Ultra preset (camp) | 93 | 226 | 55.3k | 2202 |
+| Main menu (live world) | 71 | 218 | 56.2k | 2224 |
+| Spawn clearing | 80 | 244 | 57.1k | 2227 |
+| Abandoned camp, night | 123 | 259 | 56.9k | 2242 |
+| Cottage | 119 | 252 | 57.4k | 2242 |
+| Low preset (camp) | 70 | 201 | 54.1k | 2242 |
+| Ultra preset (camp) | 97 | 228 | 55.3k | 2242 |
 
 These include the interactive grass (about 9,600 tufts region-wide, one draw per 16 m chunk).
 Each grass pixel costs one texture fetch plus a little ALU for the bend; the quads are 16 texels
@@ -23,6 +23,12 @@ wider than the sprites to leave room for bending, and those pixels are discarded
 Grass is **fill-rate work** on phones: `vegetation_density` (Low 0.45, Medium 0.75) is the main
 lever if a device struggles. On llvmpipe the Low preset dropped from the 30 fps cap to about 21 fps
 after the grass went in, but that is a CPU rasterizer and says nothing about real GPUs.
+
+The environment effects (trees, wind, leaves, river, footsteps) added about 4–6 draw calls. The
+wind streaks, leaf fall, river glints and ripples are four always-present emitters, and each
+footstep spawns one or two short one-shot emitters that free themselves. Tree sway is a texture
+offset in the existing sprite shader, so it costs no extra draws. The new trees are larger
+sprites than the old ones, so they cover more pixels (fill rate) but add no geometry.
 
 The terrain relief costs 4 extra texture fetches per terrain pixel for the height-map normal. Cloud shadows are a few ALU operations per lit pixel. Both are cheap on mobile GPUs, but they are fill-rate work: watch them on low-end devices. Turning off "Lighting effects" disables the clouds and the screen grade.
 
@@ -41,7 +47,7 @@ The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible o
   - materials are cached per prop id (`PixelProps`) for batching;
   - shadows from sprite cards are on only for trees, structures and the player.
 - **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth. The atlas is 1024–4096 depending on preset. Point lights (campfire, lanterns) never cast shadows.
-- **Particles**: `CPUParticles3D` with small counts that scale with `particle_quality`. The ambient emitters follow the camera, so a small budget covers the whole screen.
+- **Particles**: `CPUParticles3D` with small counts that scale with `particle_quality` (0 turns footstep effects off). The ambient emitters follow the camera or use emission points refreshed around it (leaf fall from nearby crowns, river glints), so a small budget covers the whole screen. One-shot effects go through `Effects.spawn`, which places the emitter before it starts emitting.
 - **Collision**: a heightmap terrain plus simple primitives (cylinders and boxes).
 - **Physics**: 60 Hz with interpolation.
 - **Interaction detection**: refreshes every 0.08 s instead of every frame.

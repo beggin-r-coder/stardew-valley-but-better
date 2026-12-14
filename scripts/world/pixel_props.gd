@@ -39,6 +39,11 @@ static func texture(id: String) -> Texture2D:
 
 
 static func material_for(id: String, wind := 0.0, occlusion := false, emission := 0.0) -> ShaderMaterial:
+	var sway := float(info(id).get("sway_px", 0.0))
+	if sway > 0.0 and wind > 0.0:
+		wind = 0.0  # texel-column sway replaces the quad shear for pixel-art trees
+	else:
+		sway = 0.0
 	var key := "%s|%.2f|%s|%.2f" % [id, wind, occlusion, emission]
 	if _materials.has(key):
 		return _materials[key]
@@ -49,6 +54,7 @@ static func material_for(id: String, wind := 0.0, occlusion := false, emission :
 	m.set_shader_parameter("occlusion_fade", 1.0 if occlusion else 0.0)
 	m.set_shader_parameter("emission_energy", emission)
 	m.set_shader_parameter("light_wrap", 0.6)
+	m.set_shader_parameter("sway_px", sway)
 	_materials[key] = m
 	return m
 

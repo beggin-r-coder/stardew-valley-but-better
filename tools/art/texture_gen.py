@@ -185,36 +185,133 @@ def _base(S, seed, r, thresholds, cells=((3, 0.55), (6, 0.3), (12, 0.15))):
     return quantise(f, r, thresholds).astype(np.int32), f
 
 
+def hexs(*h):
+    return np.array([cg.hex_rgb(x) for x in h], dtype=np.int32)
+
+
+# Ground palettes (shadow -> highlight). Tuned to sit between the shared ramps and
+# the soft, saturated meadow look of the art direction references.
+G_MEADOW = hexs("#2c4d22", "#3d6a2b", "#4f8434", "#5f9a3c", "#78b448", "#9ccc5c")
+G_LUSH = hexs("#24441f", "#33602a", "#447a32", "#53903a", "#6aa846", "#8cc256")
+SOIL_RED = hexs("#4a2818", "#683822", "#7e472a", "#935634", "#a86a40", "#c0844e")
+SOIL_DARK = hexs("#2c1c12", "#3e2818", "#523420", "#66432a", "#7c5634", "#94693e")
+
+
+def _mottle(c, S, seed, pal, lo, hi, cells=((5, 0.45), (10, 0.35), (20, 0.2))):
+    """Soft two/three tone base: low contrast so motifs carry the texture."""
+    f = fbm(S, seed, cells)
+    c.rgb[:] = pal[lo]
+    c.rgb[f > 0.42] = pal[lo + 1] if hi > lo else pal[lo]
+    c.rgb[f > 0.62] = pal[hi]
+    c.h[:] = 84 + f * 22
+    return f
+
+
+def tuft(c, x, y, pal, size=1, h=30.0):
+    """The reference 'w' tuft: 3-5 short blades fanning from one root, lit tips,
+    dark root pixel and a 1px drop shadow under it."""
+    blades = [(-2, 2, -1), (0, 3, 0), (2, 2, 1)] if size == 1 else \
+             [(-3, 2, -1), (-1, 4, 0), (1, 3, 0), (3, 2, 1)] if size == 2 else \
+             [(-1, 2, -1), (1, 2, 1)]
+    for bx, L, lean in blades:
+        for k in range(L + size - 1):
+            t = k / max(L + size - 2, 1)
+            xx = x + bx // 2 + (lean if t > 0.55 else 0) + (bx if k > 0 and abs(bx) > 1 and t > 0.3 else 0) // 2
+            tone = 2 if t < 0.2 else (3 if t < 0.5 else (4 if t < 0.85 else 5))
+            c.px(xx, y - k, pal[tone], 96 + h * (0.3 + 0.7 * t))
+    for dx in (-2, -1, 0, 1, 2):
+        c.px(x + dx, y + 1, pal[1] if abs(dx) < 2 else pal[2], 80, hmode="set")
+    c.darken(x + 2, y + 1, 0.85)
+
+
+def sprout(c, x, y, pal):
+    """Tiny two-leaf seedling (dirt reference)."""
+    c.px(x, y, pal[2], 110)
+    c.px(x, y - 1, pal[3], 116)
+    c.px(x - 1, y - 2, pal[4], 120)
+    c.px(x + 1, y - 2, pal[5], 120)
+    c.darken(x + 1, y + 1, 0.7)
+
+
+def stone(c, x, y, rx, ry, h=36):
+    c.blob(x, y, rx, ry, ramp("stone")[1:], h=h, shadow=0.66)
+
+
+def _scatter(S, n, rng, min_d=4.0):
+    """Blue-noise-ish (wrapping) points so motifs spread evenly like hand placement."""
+    pts = []
+    tries = 0
+    while len(pts) < n and tries < n * 40:
+        tries += 1
+        p = rng.integers(0, S, 2)
+        ok = True
+        for q in pts:
+            dx = abs(int(p[0]) - int(q[0]))
+            dy = abs(int(p[1]) - int(q[1]))
+            dx = min(dx, S - dx)
+            dy = min(dy, S - dy)
+            if dx * dx + dy * dy < min_d * min_d:
+                ok = False
+                break
+        if ok:
+            pts.append((int(p[0]), int(p[1])))
+    return pts
+
+
+def dirt_patch(c, cx, cy, r, rng, soil=SOIL_RED):
+    """Irregular bare-earth patch with a dark rim on its upper edge (sunken look)."""
+    S = c.S
+    n = tile_noise(S, 16, int(rng.integers(0, 9999)))
+    cells = []
+    for dy in range(-int(r) - 2, int(r) + 3):
+        for dx in range(-int(r * 1.4) - 2, int(r * 1.4) + 3):
+            q = (dx / (r * 1.4)) ** 2 + (dy / r) ** 2
+            if q + (n[(cy + dy) % S, (cx + dx) % S] - 0.5) * 0.9 < 1.0:
+                cells.append((dx, dy))
+    cs = set(cells)
+    for dx, dy in cells:
+        tone = 3 if n[(cy + dy) % S, (cx + dx) % S] > 0.5 else 2
+        if (dx, dy - 1) not in cs:
+            tone = 1          # rim in shadow (patch sits a little lower than the turf)
+        elif (dx, dy + 1) not in cs:
+            tone = 4
+        c.px(cx + dx, cy + dy, soil[tone], 70, hmode="set")
+    for _ in range(max(1, int(r))):
+        dx, dy = cells[rng.integers(0, len(cells))]
+        c.px(cx + dx, cy + dy, ramp("stone")[3], 92, hmode="set")
+
+
 def tex_grass(S=128, seed=1, base="grass", lush=False):
-    r = ramp(base)
+    """Meadow turf: soft mottled base + evenly scattered 'w' tufts (reference sheet A/B).
+    Non-lush turf also gets the odd bare dirt patch, clover and flower specks."""
+    pal = G_LUSH if lush else G_MEADOW
     c = Canvas(S, 0)
-    # low-contrast base (two close tones, fine cells): the clumps carry the texture
-    c.rgb[:], f = _base(S, seed, r[2:4], [0.5], cells=((6, 0.4), (12, 0.35), (24, 0.25)))
-    dark = fbm(S, seed + 4, ((8, 0.5), (16, 0.5))) < 0.34
-    c.rgb[dark] = r[1]
-    c.h[:] = 80 + f * 30
     rng = np.random.default_rng(seed)
-    # soil gaps between clumps
-    for _ in range(40 if lush else 70):
-        x, y = rng.integers(0, S, 2)
-        c.px(x, y, ramp("bark")[2] if rng.random() < 0.5 else r[0], 60, hmode="set")
-    # blade clumps: fan of 3-6 blades from a shared root
-    n_clumps = 330 if lush else 220
-    for _ in range(n_clumps):
-        x, y = rng.integers(0, S, 2)
-        nb = rng.integers(3, 7)
-        Lb = (4, 7) if lush else (2, 5)
-        for k in range(nb):
-            c.blade(x + k - nb // 2, y + rng.integers(0, 2), int(rng.integers(*Lb)), (k - nb / 2) * 0.5, r,
-                    h=40 if lush else 28)
+    _mottle(c, S, seed, pal, 2, 3)
+    # darker drifts so large areas don't look flat from the high camera
+    drift = fbm(S, seed + 9, ((4, 0.6), (8, 0.4))) < 0.3
+    c.rgb[drift] = pal[2] if lush else (pal[2] * 0.93).astype(np.int32)
     if not lush:
-        # clover patches: small round leaves
-        for _ in range(9):
+        for _ in range(2):
+            x, y = rng.integers(0, S, 2)
+            dirt_patch(c, int(x), int(y), float(rng.uniform(3.5, 6.0)), rng)
+    pts = _scatter(S, 150 if lush else 110, rng, 6.5 if lush else 7.5)
+    for x, y in pts:
+        size = 2 if (lush and rng.random() < 0.55) else rng.choice([0, 1, 1, 2])
+        tuft(c, x, y, pal, size=size, h=38 if lush else 28)
+    # single blade flecks between tufts
+    for _ in range(260 if lush else 180):
+        x, y = rng.integers(0, S, 2)
+        c.px(x, y, pal[4], 104)
+        if rng.random() < 0.5:
+            c.px(x, y - 1, pal[5], 110)
+    if not lush:
+        for _ in range(7):
             cx, cy = rng.integers(0, S, 2)
-            for _ in range(5):
-                c.blob(cx + rng.integers(-3, 4), cy + rng.integers(-2, 3), 1.2, 1.0, ramp("herb"), h=22)
-        flowers = [np.array(cg.hex_rgb(h)) for h in ("#eeeaf0", "#f6d85a", "#d2a4dc")]
-        for _ in range(12):
+            for _ in range(4):
+                c.blob(int(cx + rng.integers(-3, 4)), int(cy + rng.integers(-2, 3)), 1.2, 1.0, ramp("herb"), h=22)
+        flowers = [np.array(cg.hex_rgb(h)) for h in ("#f2eef4", "#f6d85a", "#e8a0c8")]
+        for _ in range(10):
             x, y = rng.integers(0, S, 2)
             c.px(x, y, flowers[rng.integers(0, 3)], 140)
             c.darken(x + 1, y + 1, 0.75)
@@ -222,69 +319,74 @@ def tex_grass(S=128, seed=1, base="grass", lush=False):
 
 
 def tex_forest(S=128, seed=2):
-    soil = ramp("bark")
-    moss = ramp("moss")
+    """Grass/dirt mix with stones (reference C): ragged turf islands over dark soil,
+    stones and pebbles, a little leaf litter."""
     c = Canvas(S, 0)
-    c.rgb[:], f = _base(S, seed, np.array([soil[1], soil[2], soil[0]]), [0.62, 0.86],
-                        cells=((6, 0.5), (12, 0.3), (24, 0.2)))
-    c.h[:] = 70 + f * 25
     rng = np.random.default_rng(seed)
-    # small moss cushions
-    m = fbm(S, seed + 11, ((8, 0.6), (16, 0.4)))
-    mask = m > 0.66
-    c.rgb[mask] = quantise(m[mask], moss[1:3], [0.7])
-    c.h[mask] += 18
-    # fallen leaves (muted autumn hues), twigs, needles
-    leaf_ramps = [ramp("foliage_c"), ramp("wood"), ramp("mushcap"), ramp("foliage_b")]
-    for _ in range(260):
+    f = _mottle(c, S, seed, SOIL_DARK, 2, 3, cells=((6, 0.5), (12, 0.3), (24, 0.2)))
+    c.h[:] = 72 + f * 20
+    m = fbm(S, seed + 11, ((4, 0.45), (8, 0.35), (16, 0.2)))
+    turf = m > 0.52
+    edge = turf & ~(np.roll(turf, 1, 0))      # upper edge of turf islands: lit lip
+    under = ~turf & np.roll(turf, 1, 0)       # soil just below turf: shadow
+    c.rgb[turf] = G_MEADOW[2]
+    c.rgb[turf & (m > 0.58)] = G_MEADOW[3]
+    c.rgb[edge] = G_MEADOW[4]
+    c.rgb[under] = SOIL_DARK[0]
+    c.h[turf] += 16
+    for x, y in _scatter(S, 70, rng, 7.0):
+        if turf[y % S, x % S]:
+            tuft(c, x, y, G_MEADOW, size=rng.choice([0, 1, 1, 2]), h=26)
+    for _ in range(9):
         x, y = rng.integers(0, S, 2)
-        lr = leaf_ramps[rng.choice([0, 0, 1, 1, 1, 2, 3])]
-        if rng.random() < 0.5:
-            c.blob(x, y, 1.6, 1.0, lr, h=20, shadow=0.68)
-        else:
-            c.blob(x, y, 1.0, 1.6, lr, h=20, shadow=0.68)
+        rx = rng.uniform(1.8, 3.4)
+        stone(c, int(x), int(y), rx, rx * rng.uniform(0.6, 0.8), h=44)
+    for _ in range(40):
+        x, y = rng.integers(0, S, 2)
+        if not turf[y, x]:
+            c.px(x, y, ramp("stone")[3] if rng.random() < 0.6 else ramp("stone")[2], 100)
+            c.darken(x + 1, y + 1, 0.7)
+    leaf_ramps = [ramp("foliage_c"), ramp("wood")]
+    for _ in range(36):
+        x, y = rng.integers(0, S, 2)
+        c.blob(int(x), int(y), 1.4, 0.9, leaf_ramps[rng.integers(0, 2)], h=18, shadow=0.7)
     tw = ramp("wood")
-    for _ in range(22):
+    for _ in range(8):
         x, y = rng.integers(0, S, 2)
-        L = rng.integers(5, 11)
         dx = rng.choice([-1, 1])
-        for k in range(L):
-            xx, yy = x + k * dx, y + k // 2
-            c.px(xx, yy, tw[3] if k % 3 else tw[2], 125)
-            c.darken(xx, yy + 1, 0.65)
-    # tiny mushrooms
-    for _ in range(4):
-        x, y = rng.integers(0, S, 2)
-        c.blob(x, y, 1.5, 1.0, ramp("mushcap"), h=30)
-        c.px(x, y + 2, ramp("mushstem")[2], 110)
+        for k in range(int(rng.integers(4, 9))):
+            c.px(x + k * dx, y + k // 3, tw[3] if k % 3 else tw[2], 120)
+            c.darken(x + k * dx, y + k // 3 + 1, 0.65)
     return c.out()
 
 
 def tex_dirt(S=128, seed=3):
-    r = ramp("wood")
+    """Red-brown path earth (reference D): darker blotches with lit rims, light grit,
+    pebbles and the occasional seedling."""
     c = Canvas(S, 0)
-    c.rgb[:], f = _base(S, seed, np.array([r[2], r[3], ramp("woodcut")[1]]), [0.4, 0.66])
-    c.h[:] = 90 + f * 20
     rng = np.random.default_rng(seed)
-    # packed-earth cracks (random walks), recessed
-    for _ in range(14):
+    f = _mottle(c, S, seed, SOIL_RED, 3, 4, cells=((6, 0.5), (12, 0.3), (24, 0.2)))
+    c.h[:] = 90 + f * 16
+    blot = fbm(S, seed + 5, ((8, 0.55), (16, 0.45)))
+    dark = blot < 0.36
+    c.rgb[dark] = SOIL_RED[2]
+    c.rgb[blot < 0.27] = SOIL_RED[1]
+    rim = ~dark & np.roll(dark, -1, 0)      # lit lip above each hollow
+    c.rgb[rim] = SOIL_RED[5]
+    c.h[dark] -= 14
+    for _ in range(320):
         x, y = rng.integers(0, S, 2)
-        for _ in range(rng.integers(6, 16)):
-            c.px(x, y, r[1], 60, hmode="set")
-            if rng.random() < 0.3:
-                c.px(x + 1, y, r[1], 66, hmode="set")
-            x += rng.integers(-1, 2)
-            y += rng.choice([0, 1, 1])
-    # embedded stones with shadows
-    st = ramp("stone")
-    for _ in range(30):
-        x, y = rng.integers(0, S, 2)
-        rx = rng.uniform(1.0, 2.6)
-        c.blob(x, y, rx, rx * rng.uniform(0.55, 0.85), st, h=40)
-    # fine grit
-    for _ in range(180):
-        x, y = rng.integers(0, S, 2)
-        c.px(x, y, r[1] if rng.random() < 0.6 else ramp("woodcut")[2], None)
+        if not dark[y, x]:
+            c.px(x, y, SOIL_RED[5] if rng.random() < 0.55 else SOIL_RED[2], None)
+    for x, y in _scatter(S, 26, rng, 14.0):
+        if rng.random() < 0.55:
+            rx = rng.uniform(1.0, 2.2)
+            stone(c, x, y, rx, rx * rng.uniform(0.6, 0.85), h=34)
+        else:
+            for _ in range(3):
+                c.px(x + int(rng.integers(-2, 3)), y + int(rng.integers(-2, 3)), ramp("stone")[3], 100)
+    for x, y in _scatter(S, 9, rng, 22.0):
+        sprout(c, x, y, G_MEADOW)
     return c.out()
 
 
@@ -554,10 +656,18 @@ def particle_textures(out_dir):
     W = np.array([255, 255, 255, 255])
     dust = blank()
     dust[3:5, 3:5] = W
+    # leaf: light body, shaded lower half and a dark rim so it reads against foliage
     leaf = blank()
-    for (y, x) in ((2, 4), (3, 3), (3, 4), (3, 5), (4, 2), (4, 3), (4, 4), (4, 5), (5, 3), (5, 4), (6, 2)):
-        leaf[y, x] = W
-    leaf[3, 5] = leaf[4, 5] = np.array([200, 200, 200, 255])
+    body = {(2, 4), (3, 3), (3, 4), (3, 5), (4, 2), (4, 3), (4, 4), (4, 5), (5, 3), (5, 4)}
+    for (y, x) in body:
+        leaf[y, x] = W if y < 4 else np.array([205, 205, 205, 255])
+    rim = np.array([92, 92, 92, 255])
+    for (y, x) in body:
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            q = (y + dy, x + dx)
+            if q not in body and 0 <= q[0] < 8 and 0 <= q[1] < 8 and leaf[q][3] == 0:
+                leaf[q] = rim
+    leaf[6, 2] = rim  # stem
     glow = blank()
     glow[2:6, 3:5] = W
     glow[3:5, 2:6] = W
@@ -565,6 +675,39 @@ def particle_textures(out_dir):
     chip = blank()
     chip[3:6, 2:6] = W
     chip[5, 2:6] = np.array([170, 170, 170, 255])
+    # soft dust puff: round pixel cloud, lit top-left, dithered rim
+    puff = np.zeros((12, 12, 4), dtype=np.uint8)
+    for y in range(12):
+        for x in range(12):
+            d = math.hypot(x - 5.5, y - 5.8) / 5.2
+            if d < 1.0:
+                v = 255 if (x + y < 11 and d < 0.75) else (214 if d < 0.85 else 170)
+                a = 235 if d < 0.7 else (170 if (x + y) % 2 == 0 else 0)
+                puff[y, x] = (v, v, v, a)
+    # water droplet: 2x3 bead with a highlight and a darker rim so it reads on pale water
+    drop = blank()
+    for (y, x) in ((2, 3), (2, 4), (3, 2), (3, 5), (4, 2), (4, 5), (5, 3), (5, 4)):
+        drop[y, x] = np.array([120, 150, 170, 255])
+    drop[3:5, 3:5] = W
+    drop[3, 3] = np.array([255, 255, 255, 255])
+    drop[4, 4] = np.array([205, 225, 235, 255])
+    # ripple ring (drawn flat on the water surface by particle_flat.gdshader)
+    ring = np.zeros((16, 16, 4), dtype=np.uint8)
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if 5.6 < d < 7.4:
+                ring[y, x] = (255, 255, 255, 255 if d > 6.4 else 150)
+    # wind streak: a thin wisp line with tapered ends
+    wind = np.zeros((4, 24, 4), dtype=np.uint8)
+    for x in range(24):
+        a = int(255 * math.sin(math.pi * x / 23) ** 0.7)
+        y = 2 if x < 8 else (1 if x < 18 else 2)
+        wind[y, x] = (255, 255, 255, a)
+        if 6 < x < 15:
+            wind[y + 1 if x < 10 else y, x] = (255, 255, 255, a // 2)
+    for name, img in (("puff", puff), ("drop", drop), ("ring", ring), ("wind", wind)):
+        save(img, os.path.join(out_dir, f"particle_{name}.png"))
     for name, img in (("dust", dust), ("leaf", leaf), ("glow", glow), ("chip", chip)):
         save(img, os.path.join(out_dir, f"particle_{name}.png"))
 

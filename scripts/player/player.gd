@@ -46,6 +46,9 @@ func _ready() -> void:
 	var grass := GrassTrail.new()
 	grass.name = "GrassTrail"
 	add_child(grass)
+	var ground := GroundFX.new()
+	ground.name = "GroundFX"
+	add_child(ground)
 
 
 func _physics_process(delta: float) -> void:

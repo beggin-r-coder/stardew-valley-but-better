@@ -18,7 +18,7 @@ func _ready() -> void:
 		"test_craft_frees_slot_for_output", "test_inventory_serialization_roundtrip",
 		"test_serialization_ignores_unknown_and_bad_values", "test_save_roundtrip_and_backup",
 		"test_save_rejects_corrupt", "test_save_validation", "test_direction_hysteresis",
-		"test_world_time_phases",
+		"test_world_time_phases", "test_tree_manifest", "test_ground_surface_map", "test_wind_strength",
 	]
 	for t in tests:
 		_current = t
@@ -273,3 +273,62 @@ func test_world_time_phases() -> void:
 	check(WorldTime.phase_for(14.0) == &"afternoon", "14h afternoon")
 	check(WorldTime.phase_for(20.0) == &"dusk", "20h dusk")
 	check(WorldTime.phase_for(23.0) == &"night", "23h night")
+
+
+func test_tree_manifest() -> void:
+	var ids := ["tree_oak_round", "tree_oak_big", "tree_oak_tall", "tree_tiered", "tree_willow", "tree_pine_tall",
+		"tree_pine_small", "tree_oak_wide", "tree_branchy", "tree_cypress", "tree_autumn", "young_tree"]
+	for id in ids:
+		check(PixelProps.has(id), "manifest has %s" % id)
+		check(float(PixelProps.info(id).get("sway_px", 0.0)) > 0.0, "%s sways" % id)
+		check(PixelProps.texture(id) != null, "%s texture loads" % id)
+	check(not PixelProps.has("tree_oak_a"), "old tree ids are gone")
+	# swaying trees use texel-column sway, not the quad shear
+	var m := PixelProps.material_for("tree_willow", 0.035, true)
+	check(is_equal_approx(float(m.get_shader_parameter("wind_strength")), 0.0), "willow: no quad shear")
+	check(float(m.get_shader_parameter("sway_px")) > 0.0, "willow: texel sway set")
+	var rock := PixelProps.material_for("boulder_a", 0.02)
+	check(is_equal_approx(float(rock.get_shader_parameter("sway_px")), 0.0), "non-tree props keep shear wind")
+
+
+func test_ground_surface_map() -> void:
+	var fx := GroundFX.new()
+	add_child(fx)
+	var img := load(GroundFX.SURFACE_PATH) as Image
+	check(img != null, "ground_surface.res loads")
+	if img == null:
+		fx.queue_free()
+		return
+	var b: Rect2 = img.get_meta("bounds")
+	var wy := float(img.get_meta("water_y"))
+	var river: PackedVector2Array = img.get_meta("river")
+	check(river.size() > 10, "river centre line baked")
+	# the river centre is wadeable water (only when the feet are below the surface)
+	var c := river[river.size() / 2 + 6]
+	var at := Vector3(c.x + 1.8, wy - 0.15, c.y)
+	check(fx.sample(at).a > 0.5, "shelf next to the river centre is water")
+	check(fx.surface_at(at) == &"water", "feet below water level -> water")
+	check(fx.surface_at(Vector3(at.x, wy + 0.5, at.z)) != &"water", "feet above water level -> not water")
+	# far outside the map: plain grass, nothing sampled
+	check(fx.surface_at(Vector3(b.end.x + 50, 0, 0)) == &"grass", "outside map -> grass")
+	var paths := 0
+	for z in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			if img.get_pixel(x, z).r > 0.5:
+				paths += 1
+	check(paths > 20, "dirt path cells baked (%d)" % paths)
+	fx.queue_free()
+
+
+func test_wind_strength() -> void:
+	WindSystem.gust = 0.0
+	var lo := 10.0
+	var hi := -10.0
+	for i in 40:
+		var w := WindSystem.strength_at(Vector3(i * 1.7, 0, i * -0.9))
+		lo = minf(lo, w)
+		hi = maxf(hi, w)
+	check(lo >= 0.2 - 0.001 and hi <= 1.2 + 0.001, "calm wind within [0.2, 1.2] (%.2f..%.2f)" % [lo, hi])
+	WindSystem.gust = 1.0
+	check(WindSystem.strength_at(Vector3.ZERO) >= 1.4 - 0.001, "gust raises the wind")
+	WindSystem.gust = 0.0

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://babhdw2jiwebc"
-path="res://.godot/imported/tree_pine_b.png-8f4847893c6aadad5ed54a2fcce2e974.ctex"
+uid="uid://e0tjcabe60xg"
+path="res://.godot/imported/particle_puff.png-dea5fa1ed61cd50a370f896ed5248209.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/props/tree_pine_b.png"
-dest_files=["res://.godot/imported/tree_pine_b.png-8f4847893c6aadad5ed54a2fcce2e974.ctex"]
+source_file="res://assets/particles/particle_puff.png"
+dest_files=["res://.godot/imported/particle_puff.png-dea5fa1ed61cd50a370f896ed5248209.ctex"]
 
 [params]
 
