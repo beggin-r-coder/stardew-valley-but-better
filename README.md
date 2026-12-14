@@ -57,6 +57,11 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/smoke/smoke_ru
 ```
 
 ```bash
+# Interactive grass: screenshots of wind, walking through a meadow, and footprints springing back
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/grass_capture.tscn -- --out=/tmp/grass
+```
+
+```bash
 # Static check of every script
 bash tools/build/check_scripts.sh
 ```

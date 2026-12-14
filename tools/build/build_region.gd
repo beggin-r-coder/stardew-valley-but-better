@@ -20,6 +20,8 @@ const TERRAIN_SHADER := preload("res://assets/shaders/terrain.gdshader")
 const WATER_SHADER := preload("res://assets/shaders/water.gdshader")
 const STRUCT_SHADER := preload("res://assets/shaders/structure.gdshader")
 const SPRITE_SHADER := preload("res://assets/shaders/pixel_sprite.gdshader")
+const GRASS_SHADER := preload("res://assets/shaders/grass_sprite.gdshader")
+const DECOR_PAD := 8  # texels of bend room each side of a grass sprite
 
 const X0 := -40.0
 const X1 := 44.0
@@ -832,22 +834,39 @@ func _place_forest() -> void:
 
 func _place_decor() -> void:
 	# All decoration kinds share one atlas texture, so each 16 m chunk is a single
-	# MultiMesh draw call (per-instance atlas rect in INSTANCE_CUSTOM).
+	# MultiMesh draw call (per-instance atlas rect in INSTANCE_CUSTOM). Grass and
+	# flowers bend in grass_sprite.gdshader (wind + player); pebbles stay rigid.
 	var grp := Node3D.new()
 	grp.name = "Decor"
 	root.add_child(grp)
+	# id: [count, clump preference]  (0 = anywhere, 1 = only in dense meadow patches)
 	var kinds := {
-		"grass_a": 2400, "grass_b": 1600, "grass_c": 1200, "flowers_white": 200, "flowers_yellow": 200,
-		"flowers_purple": 140, "flowers_red": 100, "pebbles": 140,
+		"grass_sprout": [1400, 0.0], "grass_short": [1700, 0.2], "grass_fan": [1400, 0.4],
+		"grass_tall": [700, 0.75], "grass_wide": [700, 0.5], "grass_lush": [700, 0.7],
+		"grass_wisp": [450, 0.6], "grass_clover": [380, 0.2], "grass_clover_big": [220, 0.3],
+		"grass_stones": [110, 0.3], "flower_white": [170, 0.5], "flower_yellow": [170, 0.5],
+		"flower_red": [90, 0.6], "flower_pink": [90, 0.6], "meadow_1": [110, 0.85], "meadow_2": [90, 0.9],
+		"pebbles": [120, 0.0],
 	}
+	var clump := FastNoiseLite.new()
+	clump.seed = 4242
+	clump.frequency = 0.09
+	clump.fractal_octaves = 2
 	var atlas := _build_decor_atlas(kinds.keys())
 	var chunk := 16.0
 	var buckets := {}
+	# coarse grass density map (2 cells per metre) for footstep effects at runtime
+	var mw := int((X1 - X0) * 2.0)
+	var mh := int((Z1 - Z0) * 2.0)
+	var density := PackedFloat32Array()
+	density.resize(mw * mh)
+	var blockers: Array = placed.filter(func(q: Array) -> bool: return float(q[1]) > 0.25)
 	for id in kinds:
-		var target: int = kinds[id]
+		var target: int = kinds[id][0]
+		var pref: float = kinds[id][1]
 		var n := 0
 		var tries := 0
-		while n < target and tries < target * 8:
+		while n < target and tries < target * 12:
 			tries += 1
 			var p := Vector2(rng.randf_range(X0 + 1, X1 - 1), rng.randf_range(Z0 + 1, Z1 - 1))
 			if river_dist(p.x, p.y) < RIVER_HALF + 0.9 or path_dist(p) < 1.0:
@@ -855,20 +874,33 @@ func _place_decor() -> void:
 			var pf := plateau_factor(p.x, p.y)
 			if pf > 0.05 and pf < 0.98:
 				continue
-			if id.begins_with("flowers") and _forest_mask(p.x, p.y) > 0.65 and rng.randf() < 0.8:
+			if slope_at(p.x, p.y) > 0.9:
+				continue
+			# meadows: dense clumps of tall grass and flowers, sparse short grass between
+			var c := clampf(clump.get_noise_2d(p.x, p.y) * 0.5 + 0.5, 0.0, 1.0)
+			if rng.randf() > lerpf(0.55 + 0.45 * c, smoothstep(0.45, 0.7, c), pref):
+				continue
+			if (id.begins_with("flower") or id.begins_with("meadow")) and _forest_mask(p.x, p.y) > 0.65 and rng.randf() < 0.8:
+				continue
+			if _in_building(p) or _blocked(p, blockers):
 				continue
 			var key := Vector2i(int(floor(p.x / chunk)), int(floor(p.y / chunk)))
 			if not buckets.has(key):
 				buckets[key] = []
 			buckets[key].append([id, p])
+			if id != "pebbles":
+				var mx := clampi(int((p.x - X0) * 2.0), 0, mw - 1)
+				var mz := clampi(int((p.y - Z0) * 2.0), 0, mh - 1)
+				for oz in range(-1, 2):
+					for ox in range(-1, 2):
+						var ix := clampi(mx + ox, 0, mw - 1)
+						var iz := clampi(mz + oz, 0, mh - 1)
+						density[iz * mw + ix] += 0.34 if (ox == 0 and oz == 0) else 0.12
 			n += 1
 	var mat := ShaderMaterial.new()
-	mat.shader = SPRITE_SHADER
+	mat.shader = GRASS_SHADER
 	mat.set_shader_parameter("albedo_tex", atlas.texture)
-	mat.set_shader_parameter("use_instance_uv", true)
-	mat.set_shader_parameter("wind_strength", 0.9)
-	mat.set_shader_parameter("wind_start", 0.15)
-	mat.set_shader_parameter("light_wrap", 0.7)
+	mat.set_shader_parameter("pad_px", float(DECOR_PAD))
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	quad.center_offset = Vector3(0, 0.5, 0)
@@ -877,6 +909,27 @@ func _place_decor() -> void:
 	quad = load(OUT_DIR + "decor_quad.res")
 	for key in buckets:
 		_make_decor_chunk(grp, buckets[key], key, atlas.rects, quad)
+	var img := Image.create(mw, mh, false, Image.FORMAT_L8)
+	for z in mh:
+		for x in mw:
+			img.set_pixel(x, z, Color(minf(density[z * mw + x], 1.0), 0, 0))
+	img.set_meta("bounds", Rect2(X0, Z0, X1 - X0, Z1 - Z0))
+	ResourceSaver.save(img, OUT_DIR + "grass_density.res", ResourceSaver.FLAG_COMPRESS)
+
+
+func _in_building(p: Vector2) -> bool:
+	# footprints of built structures (grass must not poke through floors)
+	for r in [Rect2(20.8, 7.0, 9.2, 5.0), Rect2(-18.0, 16.5, 2.0, 2.0), Rect2(-21.0, 13.6, 3.0, 2.6)]:
+		if r.has_point(p):
+			return true
+	return false
+
+
+func _blocked(p: Vector2, blockers: Array) -> bool:
+	for q in blockers:
+		if p.distance_squared_to(q[0]) < pow(float(q[1]) * 0.8, 2.0):
+			return true
+	return false
 
 
 func _build_decor_atlas(ids: Array) -> Dictionary:
@@ -902,6 +955,7 @@ func _build_decor_atlas(ids: Array) -> Dictionary:
 			"uv": Rect2(float(x) / w, 0.0, float(img.get_width()) / w, float(img.get_height()) / h),
 			"size_m": Vector2(img.get_width(), img.get_height()) / ppm,
 			"anchor_m": Vector2(float(info.anchor[0]), float(info.anchor[1])) / ppm,
+			"ppm": ppm,
 		}
 		x += img.get_width() + 2
 	var tex := ImageTexture.create_from_image(atlas)
@@ -914,6 +968,7 @@ func _make_decor_chunk(parent: Node, items: Array, key: Vector2i, rects: Diction
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true
 	mm.mesh = quad
 	mm.instance_count = items.size()
 	for i in items.size():
@@ -922,14 +977,22 @@ func _make_decor_chunk(parent: Node, items: Array, key: Vector2i, rects: Diction
 		var r: Dictionary = rects[id]
 		var sz: Vector2 = r.size_m
 		var an: Vector2 = r.anchor_m
-		var s := rng.randf_range(0.8, 1.15)
+		var s := rng.randf_range(0.95, 1.3) if id != "pebbles" else rng.randf_range(0.8, 1.1)
 		var flip := -1.0 if rng.randf() < 0.5 else 1.0
-		var b := Basis.IDENTITY.scaled(Vector3(sz.x * s * flip, sz.y * s, 1.0))
+		var padded: float = sz.x + 2.0 * DECOR_PAD / float(r.ppm)
+		var b := Basis.IDENTITY.scaled(Vector3(padded * s * flip, sz.y * s, 1.0))
 		# quad is bottom-centred; shift so the sprite's ground anchor sits on the terrain
 		var off := Vector3((sz.x * 0.5 - an.x) * s * flip, -(sz.y - an.y) * s, 0.0)
 		mm.set_instance_transform(i, Transform3D(b, Vector3(p.x, height_at(p.x, p.y) - 0.02, p.y) + off))
 		var uv: Rect2 = r.uv
 		mm.set_instance_custom_data(i, Color(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
+		# tint varies a little per tuft; alpha = sway phase (>= 2: rigid, for pebbles)
+		var tint := Color(1, 1, 1)
+		if id != "pebbles":
+			var v := rng.randf_range(-1.0, 1.0)
+			tint = Color(1.0 + 0.06 * v, 1.0 + 0.03 * v, 1.0 - 0.04 * v) * rng.randf_range(0.92, 1.06)
+		tint.a = rng.randf() + (2.0 if id == "pebbles" else 0.0)
+		mm.set_instance_color(i, tint)
 	var mm_path := OUT_DIR + "decor_%d_%d.res" % [key.x, key.y]
 	ResourceSaver.save(mm, mm_path, ResourceSaver.FLAG_COMPRESS)
 	var mmi := DecorField.new()

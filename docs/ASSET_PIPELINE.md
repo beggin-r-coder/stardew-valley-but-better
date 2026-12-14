@@ -8,6 +8,7 @@ Requirements: Python 3.10+ with `numpy` and `Pillow`, and Godot 4.7.
 |---|---|---|
 | Player sprites (5 anims × 8 dirs) | `tools/art/character_gen.py` | `assets/characters/player/*.png`, `player_atlas.png`, `player_animations.json` |
 | Props, trees, resource nodes, structures, flames, item icons | `tools/art/env_gen.py` | `assets/environments/props/*.png` + `props.json`, `assets/ui/icons/*.png` |
+| Grass tufts, flowers, clover, meadow patches (drawn directly on the pixel grid) | `tools/art/grass_gen.py` | `assets/environments/props/grass_*.png`, `flower_*.png`, `meadow_*.png` + `props.json` |
 | Terrain textures (RGB albedo + **height in alpha**), structure textures, UI skin, particle textures | `tools/art/texture_gen.py` | `assets/textures/**`, `assets/ui/skin/*`, `assets/particles/*` |
 | SFX, ambience loops, music | `tools/audio/audio_gen.py` | `assets/audio/**` (22 kHz mono WAV) |
 | UI theme | `tools/build/build_theme.gd` | `assets/ui/theme/main_theme.tres` |
@@ -37,6 +38,18 @@ python3 tools/art/env_gen.py          # props + icons, about 75 s
 
 ```bash
 python3 tools/art/texture_gen.py
+```
+
+```bash
+python3 tools/art/grass_gen.py --sheet /tmp/grass_sheet.png   # grass sprites + an 8x preview sheet
+```
+
+The region builder **must run with a display** (use `xvfb-run` on a headless machine). Under
+`--headless` Godot's dummy renderer keeps no MultiMesh instance data, so the decor chunks would
+be saved empty and no grass would appear:
+
+```bash
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tools/build/build_region.tscn
 ```
 
 ```bash

@@ -43,6 +43,9 @@ func _ready() -> void:
 	machine.register(&"disabled", DisabledState.new(), self)
 	machine.change(&"idle")
 	detector.focus_changed.connect(func(t: Interactable) -> void: focus_changed.emit(t))
+	var grass := GrassTrail.new()
+	grass.name = "GrassTrail"
+	add_child(grass)
 
 
 func _physics_process(delta: float) -> void:

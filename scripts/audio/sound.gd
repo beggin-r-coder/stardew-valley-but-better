@@ -71,7 +71,7 @@ func play(event: StringName, pitch_scale: float = 1.0) -> void:
 	p.play()
 
 
-func play_at(event: StringName, position: Vector3, pitch_scale: float = 1.0) -> void:
+func play_at(event: StringName, position: Vector3, pitch_scale: float = 1.0, db_offset: float = 0.0) -> void:
 	var s := _stream_for(event)
 	if s == null:
 		return
@@ -79,7 +79,7 @@ func play_at(event: StringName, position: Vector3, pitch_scale: float = 1.0) -> 
 	var p := _free_player_3d()
 	p.stream = s
 	p.bus = e.bus
-	p.volume_db = e.db
+	p.volume_db = e.db + db_offset
 	p.global_position = position
 	p.pitch_scale = pitch_scale * (1.0 + _rng.randf_range(-e.pitch, e.pitch))
 	p.play()

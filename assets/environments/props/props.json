@@ -168,6 +168,54 @@
   ],
   "pixels_per_meter": 48
  },
+ "flower_pink": {
+  "file": "flower_pink.png",
+  "size": [
+   20,
+   23
+  ],
+  "anchor": [
+   10,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "flower_red": {
+  "file": "flower_red.png",
+  "size": [
+   18,
+   19
+  ],
+  "anchor": [
+   9,
+   16
+  ],
+  "pixels_per_meter": 48
+ },
+ "flower_white": {
+  "file": "flower_white.png",
+  "size": [
+   18,
+   23
+  ],
+  "anchor": [
+   9,
+   20
+  ],
+  "pixels_per_meter": 48
+ },
+ "flower_yellow": {
+  "file": "flower_yellow.png",
+  "size": [
+   20,
+   20
+  ],
+  "anchor": [
+   10,
+   17
+  ],
+  "pixels_per_meter": 48
+ },
  "flowers_purple": {
   "file": "flowers_purple.png",
   "size": [
@@ -252,6 +300,126 @@
   ],
   "pixels_per_meter": 48
  },
+ "grass_clover": {
+  "file": "grass_clover.png",
+  "size": [
+   22,
+   13
+  ],
+  "anchor": [
+   11,
+   10
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_clover_big": {
+  "file": "grass_clover_big.png",
+  "size": [
+   26,
+   13
+  ],
+  "anchor": [
+   13,
+   10
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_fan": {
+  "file": "grass_fan.png",
+  "size": [
+   26,
+   21
+  ],
+  "anchor": [
+   13,
+   18
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_lush": {
+  "file": "grass_lush.png",
+  "size": [
+   32,
+   19
+  ],
+  "anchor": [
+   16,
+   16
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_short": {
+  "file": "grass_short.png",
+  "size": [
+   16,
+   16
+  ],
+  "anchor": [
+   8,
+   13
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_sprout": {
+  "file": "grass_sprout.png",
+  "size": [
+   16,
+   12
+  ],
+  "anchor": [
+   8,
+   9
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_stones": {
+  "file": "grass_stones.png",
+  "size": [
+   26,
+   19
+  ],
+  "anchor": [
+   13,
+   16
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_tall": {
+  "file": "grass_tall.png",
+  "size": [
+   32,
+   24
+  ],
+  "anchor": [
+   16,
+   21
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_wide": {
+  "file": "grass_wide.png",
+  "size": [
+   24,
+   16
+  ],
+  "anchor": [
+   12,
+   13
+  ],
+  "pixels_per_meter": 48
+ },
+ "grass_wisp": {
+  "file": "grass_wisp.png",
+  "size": [
+   30,
+   21
+  ],
+  "anchor": [
+   15,
+   18
+  ],
+  "pixels_per_meter": 48
+ },
  "herb_plant": {
   "file": "herb_plant.png",
   "size": [
@@ -309,6 +477,30 @@
   "anchor": [
    34,
    17
+  ],
+  "pixels_per_meter": 48
+ },
+ "meadow_1": {
+  "file": "meadow_1.png",
+  "size": [
+   50,
+   21
+  ],
+  "anchor": [
+   25,
+   18
+  ],
+  "pixels_per_meter": 48
+ },
+ "meadow_2": {
+  "file": "meadow_2.png",
+  "size": [
+   66,
+   24
+  ],
+  "anchor": [
+   33,
+   21
   ],
   "pixels_per_meter": 48
  },

@@ -10,12 +10,19 @@ Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unle
 
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
-| Main menu (live world) | 67 | 214 | 52.8k | 2183 |
-| Spawn clearing | 72 | 236 | 54.6k | 2186 |
-| Abandoned camp, night | 113 | 250 | 53.5k | 2201 |
-| Cottage | 111 | 246 | 55.0k | 2201 |
-| Low preset (camp) | 63 | 196 | 53.2k | 2201 |
-| Ultra preset (camp) | 89 | 222 | 53.3k | 2201 |
+| Main menu (live world) | 71 | 218 | 56.1k | 2184 |
+| Spawn clearing | 76 | 240 | 57.1k | 2187 |
+| Abandoned camp, night | 117 | 254 | 56.8k | 2202 |
+| Cottage | 115 | 250 | 57.5k | 2202 |
+| Low preset (camp) | 68 | 201 | 54.1k | 2202 |
+| Ultra preset (camp) | 93 | 226 | 55.3k | 2202 |
+
+These include the interactive grass (about 9,600 tufts region-wide, one draw per 16 m chunk).
+Each grass pixel costs one texture fetch plus a little ALU for the bend; the quads are 16 texels
+wider than the sprites to leave room for bending, and those pixels are discarded early.
+Grass is **fill-rate work** on phones: `vegetation_density` (Low 0.45, Medium 0.75) is the main
+lever if a device struggles. On llvmpipe the Low preset dropped from the 30 fps cap to about 21 fps
+after the grass went in, but that is a CPU rasterizer and says nothing about real GPUs.
 
 The terrain relief costs 4 extra texture fetches per terrain pixel for the height-map normal. Cloud shadows are a few ALU operations per lit pixel. Both are cheap on mobile GPUs, but they are fill-rate work: watch them on low-end devices. Turning off "Lighting effects" disables the clouds and the screen grade.
 

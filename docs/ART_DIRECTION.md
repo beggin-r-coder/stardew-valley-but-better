@@ -67,6 +67,31 @@ See `docs/images/character_sheet.png`.
 - **Life in the light.** Cloud shadows drift across terrain, sprites and buildings by day. They are texel-snapped, so their edges stay pixel edges.
 - **Aerial haze.** A faint haze toward the top of the screen, tinted with the sky colour, plus a soft vignette. In a top-down orthographic view, "up the screen" means "farther away", so this restores a sense of distance.
 
+## Grass and flowers
+
+Ground cover follows hand-drawn pixel-art tufts (reference sheets supplied by the team):
+
+- **Shape.** Chunky blades, 3–4 px wide at the root, tapering to a 1 px tip, fanned out from
+  one root; outer blades lean far out and curl.
+- **Shading.** A 5-step green ramp. Back blades are darker, front blades lighter, and each blade
+  has a lit edge on the side facing the sun and a brighter tip.
+- **Outline.** A 1 px dark-green outline wraps every tuft. Overlapping blades are separated by a
+  softer dark line.
+- **Variety.** 16 sprites: sprouts, short, fan, tall, wide, lush and wispy tufts, two clover
+  clumps, a tuft with pebbles, white/yellow/red/pink flowers, and two wide meadow patches with
+  stones, flowers and a dirt lip. Each instance also gets a small tint and size variation and may
+  be mirrored.
+- **Placement.** Grass gathers in meadows (noise-driven clumps of tall grass, flowers and
+  patches) with sparser short grass between. It keeps off paths, water, building floors and the
+  bases of trees and rocks.
+- **Motion stays pixel art.** Wind and the player never warp the quad. The shader shifts whole
+  texel columns, more towards the tips, so blades lean in clean pixel steps:
+  - wind: gust fronts roll across the field, plus a small per-tuft flutter;
+  - player: blades part to either side of the feet and flatten under them;
+  - footprints: the last four footprints release with a damped spring, so trampled grass
+    whips back past upright and settles within about a second.
+- Walking through dense grass also kicks up a few blade bits and a soft rustle.
+
 ## World colour script
 
 | Time | Sun | Ambient | Mood |

@@ -43,7 +43,7 @@ Autoloads:
 
 | Folder | Responsibility |
 |---|---|
-| `scripts/player/` | `Player`, `MovementController` (camera-relative 8-dir, accel/decel), `PlayerStats` (health, stamina, exhaustion), `AnimationController` + `SpriteAnimationLibrary` (8-dir atlas, mirroring, hysteresis), FSM `states/` (Idle, Walk, Run, Gather, Interact, Disabled), `PlayerAudio` |
+| `scripts/player/` | `Player`, `MovementController` (camera-relative 8-dir, accel/decel), `PlayerStats` (health, stamina, exhaustion), `AnimationController` + `SpriteAnimationLibrary` (8-dir atlas, mirroring, hysteresis), FSM `states/` (Idle, Walk, Run, Gather, Interact, Disabled), `PlayerAudio`, `GrassTrail` (feeds the player position and the last 4 footprints to the grass shader through the `grass_trail_0..3` shader globals; kicks up blade bits and rustles in dense grass using the baked `grass_density.res`) |
 | `scripts/interaction/` | `Interactable` base (TIMED / INSTANT, prompt, block reasons, single completion), `InteractionDetector` (distance + facing score) |
 | `scripts/inventory/` | `ItemDefinition`, `ItemStack`, `Inventory` (24 slots, 6-slot hotbar mapped to slot indices, swap/merge, snapshot/commit, to/load dict) |
 | `scripts/crafting/` | `CraftingRecipe`, `RecipeIngredient`, `CraftingService` (static check/craft, result codes) |
