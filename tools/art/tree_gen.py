@@ -25,8 +25,14 @@ import random
 import numpy as np
 from PIL import Image
 
-PPM = 48
-SWAY_PAD = 6
+# Trees are drawn at 48 texels/m, then rebuilt on a CHUNK x CHUNK grid (each block takes
+# its most common colour / owner / material) and outlined at that coarser size. The result
+# is shipped at PPM / CHUNK texels per metre: same on-screen size, chunkier pixels and
+# flatter colour bands that match the character and props.
+DRAW_PPM = 48
+CHUNK = 2
+PPM = DRAW_PPM // CHUNK
+SWAY_PAD = 3
 
 LEAF = {
     "oak": [(34, 60, 26), (50, 88, 34), (72, 118, 40), (102, 150, 46), (140, 184, 60), (180, 210, 88)],
@@ -63,8 +69,8 @@ class Tree:
         self.rgb = np.zeros((h, w, 3), np.uint8)
         self.own = np.full((h, w), -1, np.int32)
         self.mat = np.zeros((h, w), np.uint8)
-        self.n_small = value_noise(w, h, 4, nrng)
-        self.n_big = value_noise(w, h, 9, nrng)
+        self.n_small = value_noise(w, h, 4 * CHUNK, nrng)
+        self.n_big = value_noise(w, h, 9 * CHUNK, nrng)
         self.pal = LEAF[leaf]
         self.ox, self.oy = w // 2, h - 4     # root of the trunk (pixel coords)
         self.next_id = 0
@@ -101,7 +107,7 @@ class Tree:
                 s = -0.62 * nx - 0.78 * ny                  # light from upper left
                 s += 0.12 * (1 - d / max(edge, 1))          # rounded
                 s -= 0.22 * (qx - self.ox - ccx) / max(crx, 1)  # whole canopy lit from the left
-                s += 0.55 * (self.n_small[py, qx] - 0.5) + 0.25 * (self.n_big[py, qx] - 0.5)
+                s += 0.3 * (self.n_small[py, qx] - 0.5) + 0.3 * (self.n_big[py, qx] - 0.5)
                 s += bias
                 if d > edge - 1.3 and ny > 0.2:
                     s -= 0.45                               # dark underside rim
@@ -213,7 +219,7 @@ class Tree:
                 if not (0 <= X < self.w and 0 <= Y < self.h):
                     continue
                 s = -0.6 * x / max(half_w, 1) + 0.5 * (y - y_base) / max(H, 1) - 0.1
-                s += 0.5 * (self.n_small[Y, X] - 0.5) + 0.2 * (self.n_big[Y, X] - 0.5)
+                s += 0.28 * (self.n_small[Y, X] - 0.5) + 0.25 * (self.n_big[Y, X] - 0.5)
                 if y < edge + 2.2:
                     s -= 0.5
                 c = pal[5] if s > 0.62 else pal[4] if s > 0.3 else pal[3] if s > -0.05 else pal[2] if s > -0.42 else pal[1]
@@ -232,7 +238,7 @@ class Tree:
         x = -x_half
         while x <= x_half:
             oid = self.nid()
-            gw = self.rng.choice([4, 5, 5, 6])
+            gw = self.rng.choice([6, 7, 8]) if CHUNK > 1 else self.rng.choice([4, 5, 5, 6])
             top = top_fn(x + gw / 2)
             L = length_fn(x + gw / 2) * self.rng.uniform(0.75, 1.1)
             sway = self.rng.uniform(-1.5, 1.5)
@@ -252,15 +258,42 @@ class Tree:
                         sv = -0.55 * u - 0.35 * (x / max(x_half, 1)) + 0.6 * (self.n_small[Y, X] - 0.5) - 0.3 * t
                         if dx >= gw - 1:
                             sv -= 0.5
-                        if (i + dx * 3) % 7 == 0:
+                        if CHUNK == 1 and (i + dx * 3) % 7 == 0:
                             sv += 0.35
                         c = pal[4] if sv > 0.35 else pal[3] if sv > -0.05 else pal[2] if sv > -0.45 else pal[1]
                         self.rgb[Y, X] = c
                         self.own[Y, X] = oid
                         self.mat[Y, X] = 1
-            x += gw + self.rng.choice([0, 1, 1])
+            x += gw + (self.rng.choice([1, 2, 2]) if CHUNK > 1 else self.rng.choice([0, 1, 1]))
 
     # -------------------------------------------------------------- finish
+    def downsample(self, k):
+        """Rebuild the tree on a k x k grid: a block is filled if at least half of it is,
+        and takes the most common owner, material and colour of its filled pixels."""
+        h, w = self.own.shape
+        H, W = h // k, w // k
+        rgb = np.zeros((H, W, 3), self.rgb.dtype)
+        own = np.full((H, W), -1, self.own.dtype)
+        mat = np.zeros((H, W), self.mat.dtype)
+        for Y in range(H):
+            for X in range(W):
+                bo = self.own[Y * k:(Y + 1) * k, X * k:(X + 1) * k].ravel()
+                filled = bo >= 0
+                if filled.sum() * 2 < k * k:
+                    continue
+                bm = self.mat[Y * k:(Y + 1) * k, X * k:(X + 1) * k].ravel()[filled]
+                bc = self.rgb[Y * k:(Y + 1) * k, X * k:(X + 1) * k].reshape(-1, 3)[filled]
+                fo = bo[filled]
+                vals, cnt = np.unique(fo, return_counts=True)
+                own[Y, X] = vals[np.argmax(cnt)]
+                vals, cnt = np.unique(bm, return_counts=True)
+                mat[Y, X] = vals[np.argmax(cnt)]
+                cols, cnt = np.unique(bc, axis=0, return_counts=True)
+                rgb[Y, X] = cols[np.argmax(cnt)]
+        self.rgb, self.own, self.mat = rgb, own, mat
+        self.h, self.w = H, W
+        self.ox, self.oy = self.ox // k, self.oy // k
+
     def finish(self):
         filled = self.own >= 0
         h, w = filled.shape
@@ -482,19 +515,21 @@ def main():
         if a.only and name not in a.only.split(","):
             continue
         t = fn()
+        if CHUNK > 1:
+            t.downsample(CHUNK)
         img, ax, ay = crop(t.finish(), t.ox, t.oy)
         Image.fromarray(img, "RGBA").save(os.path.join(a.out, f"{name}.png"))
         entry = {"file": f"{name}.png", "size": [int(img.shape[1]), int(img.shape[0])],
                  "anchor": [int(ax), int(ay)], "pixels_per_meter": PPM}
         if sway > 0:
-            entry["sway_px"] = sway
+            entry["sway_px"] = round(max(sway / CHUNK, 0.8), 2)  # texels of the shipped sprite
         manifest[name] = entry
         tiles.append(img)
         print(name, img.shape[1], "x", img.shape[0])
     with open(manifest_path, "w") as fh:
         json.dump(dict(sorted(manifest.items())), fh, indent=1)
     if a.sheet and tiles:
-        s = 2
+        s = 2 * CHUNK
         cw = max(t.shape[1] for t in tiles) * s
         chh = max(t.shape[0] for t in tiles) * s
         cols = 5

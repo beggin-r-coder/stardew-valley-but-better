@@ -18,7 +18,11 @@
 
 - **48 pixels per metre everywhere**: characters, props, terrain textures (128 px per 2.67 m tile), structure textures (96 px) and icons.
 - The player is a chibi figure about 72 px tall in the 96×96 frame (about 1.5 m). The head and hair take up about 45% of that height.
-- Never mix densities. A new prop must be authored at 48 px/m.
+- Never mix densities within a sprite. A new prop must be authored at 48 px/m.
+- **Exception: trees ship at 24 px/m** (each texel is 2×2 screen-density pixels). Big canopies
+  at 48 px/m read as too smooth and "HD" next to the chibi; the chunkier grid with flatter
+  shading keeps them in the same chunky pixel-art feel. They are still drawn at 48 px/m and
+  then rebuilt at half resolution (see Trees).
 
 ## Palette and shading
 
@@ -104,8 +108,11 @@ Trees follow the team's tree reference sheet and are drawn texel by texel (`tool
 - **Species.** Round oak, big oak, tall oval oak, two-tier tree, willow, tall and small pine,
   wide oak, branchy tree, cypress, autumn oak, plus the choppable young tree and its stump.
 - **Canopies are clusters of scalloped puffs.** Each puff is lit from the upper left through a
-  6-tone ramp with noise breaking up the bands, has a dark underside rim, and gets a dark lip
-  where it overlaps the puff behind it. The whole tree has a 1 px dark outline.
+  6-tone ramp with low, coarse noise (so the bands stay flat), has a dark underside rim, and
+  gets a dark lip where it overlaps the puff behind it. The whole tree has a 1 px dark outline.
+- **Chunky pixels.** Every tree is drawn at 48 px/m and then rebuilt at 24 px/m
+  (`CHUNK = 2`): each 2×2 block takes its most common colour and material, and the outline
+  and lips are redrawn on the coarse grid, so edges stay crisp at one big texel.
 - **Conifers** are stacked jagged tiers; the **willow** has a dome with curtains of hanging
   strand groups (lumpy tips, a lighter inner curtain in front).
 - **Bark** is lit on the left with vertical streaks, branches taper, and the trunk flares into

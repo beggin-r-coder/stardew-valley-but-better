@@ -7,7 +7,7 @@ Requirements: Python 3.10+ with `numpy` and `Pillow`, and Godot 4.7.
 | Asset | Tool | Output |
 |---|---|---|
 | Player sprites (5 anims × 8 dirs) | `tools/art/character_gen.py` | `assets/characters/player/*.png`, `player_atlas.png`, `player_animations.json` |
-| Trees (12 species + young tree and stump), drawn directly on the pixel grid | `tools/art/tree_gen.py` | `assets/environments/props/tree_*.png`, `young_tree*.png` + `props.json` (with `sway_px`) |
+| Trees (12 species + young tree and stump), drawn on the pixel grid, shipped at 24 px/m (chunky) | `tools/art/tree_gen.py` | `assets/environments/props/tree_*.png`, `young_tree*.png` + `props.json` (with `sway_px`) |
 | Props, resource nodes, structures, flames, item icons | `tools/art/env_gen.py` | `assets/environments/props/*.png` + `props.json`, `assets/ui/icons/*.png` |
 | Grass tufts, flowers, clover, meadow patches (drawn directly on the pixel grid) | `tools/art/grass_gen.py` | `assets/environments/props/grass_*.png`, `flower_*.png`, `meadow_*.png` + `props.json` |
 | Terrain textures (RGB albedo + **height in alpha**), structure textures, UI skin, particle textures | `tools/art/texture_gen.py` | `assets/textures/**`, `assets/ui/skin/*`, `assets/particles/*` |
@@ -85,7 +85,7 @@ The engine only depends on file names, sizes and manifests, so hand-drawn art ca
 **Props**
 
 1. Overwrite `assets/environments/props/<id>.png`.
-2. Edit `props.json` → `size`, `anchor` (ground point in pixels) and `pixels_per_meter` (keep 48).
+2. Edit `props.json` → `size`, `anchor` (ground point in pixels) and `pixels_per_meter` (keep 48; trees use 24, set by `tree_gen.py`).
 
 **Icons**: 32×32 PNG in `assets/ui/icons/`, referenced by the item `.tres`.
 

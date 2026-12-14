@@ -615,145 +615,145 @@
  "tree_autumn": {
   "file": "tree_autumn.png",
   "size": [
-   164,
-   192
+   82,
+   97
   ],
   "anchor": [
-   82,
-   189
+   41,
+   95
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.6
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_branchy": {
   "file": "tree_branchy.png",
   "size": [
-   186,
-   236
+   94,
+   119
   ],
   "anchor": [
-   93,
-   233
+   47,
+   117
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.6
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_cypress": {
   "file": "tree_cypress.png",
   "size": [
-   80,
-   203
+   40,
+   102
   ],
   "anchor": [
-   40,
-   200
+   20,
+   100
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 0.9
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_oak_big": {
   "file": "tree_oak_big.png",
   "size": [
-   206,
-   235
+   104,
+   119
   ],
   "anchor": [
-   103,
-   232
+   52,
+   117
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.4
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_oak_round": {
   "file": "tree_oak_round.png",
   "size": [
-   160,
-   205
+   80,
+   104
   ],
   "anchor": [
-   80,
-   202
+   40,
+   102
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.6
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_oak_tall": {
   "file": "tree_oak_tall.png",
   "size": [
-   122,
-   243
+   64,
+   123
   ],
   "anchor": [
-   61,
-   240
+   32,
+   121
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.7
+  "pixels_per_meter": 24,
+  "sway_px": 0.85
  },
  "tree_oak_wide": {
   "file": "tree_oak_wide.png",
   "size": [
-   210,
-   187
+   108,
+   94
   ],
   "anchor": [
-   105,
-   184
+   54,
+   92
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.4
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_pine_small": {
   "file": "tree_pine_small.png",
   "size": [
-   104,
-   190
+   52,
+   96
   ],
   "anchor": [
-   52,
-   187
+   26,
+   94
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.1
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_pine_tall": {
   "file": "tree_pine_tall.png",
   "size": [
-   134,
-   236
+   66,
+   119
   ],
   "anchor": [
-   67,
-   233
+   33,
+   117
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.0
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_tiered": {
   "file": "tree_tiered.png",
   "size": [
-   168,
-   208
+   86,
+   105
   ],
   "anchor": [
-   84,
-   205
+   43,
+   103
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.5
+  "pixels_per_meter": 24,
+  "sway_px": 0.8
  },
  "tree_willow": {
   "file": "tree_willow.png",
   "size": [
-   180,
-   215
+   96,
+   105
   ],
   "anchor": [
-   90,
-   212
+   48,
+   103
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 2.0
+  "pixels_per_meter": 24,
+  "sway_px": 1.0
  },
  "workbench": {
   "file": "workbench.png",
@@ -770,26 +770,26 @@
  "young_tree": {
   "file": "young_tree.png",
   "size": [
-   98,
-   138
+   52,
+   70
   ],
   "anchor": [
-   49,
-   135
+   26,
+   68
   ],
-  "pixels_per_meter": 48,
-  "sway_px": 1.8
+  "pixels_per_meter": 24,
+  "sway_px": 0.9
  },
  "young_tree_depleted": {
   "file": "young_tree_depleted.png",
   "size": [
-   60,
-   23
+   30,
+   13
   ],
   "anchor": [
-   30,
-   20
+   15,
+   11
   ],
-  "pixels_per_meter": 48
+  "pixels_per_meter": 24
  }
 }
