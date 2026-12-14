@@ -1,7 +1,7 @@
 class_name DebugPanel
 extends CanvasLayer
 ## Developer tools (F3). Only created in debug/development builds - game.gd never
-## instantiates it when OS.is_debug_build() is false, so release exports ship without it.
+## instantiates it in a release export, except a web test build opened with `?debug`.
 
 var game: Node  ## the Game node (scripts/core/game.gd)
 var _panel: PanelContainer

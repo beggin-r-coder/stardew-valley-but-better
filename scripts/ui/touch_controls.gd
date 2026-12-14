@@ -100,6 +100,10 @@ func _input(event: InputEvent) -> void:
 	if not is_active():
 		return
 	var ev := event
+	# Mouse events synthesised from real touches (emulate_mouse_from_touch) would be
+	# handled twice; only genuine mouse input stands in for a finger.
+	if ev is InputEventMouse and ev.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if ev is InputEventMouseButton and not Settings.is_mobile():
 		if ev.button_index != MOUSE_BUTTON_LEFT:
 			return

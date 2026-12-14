@@ -39,7 +39,8 @@ var joystick_deadzone: float = 0.18
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if is_mobile():
+	if is_mobile() or is_web():
+		# Phones and browsers (WebGL2) default to Medium; players can raise it in Settings.
 		_apply_preset_values(Quality.MEDIUM)
 		quality = Quality.MEDIUM
 	load_settings()
@@ -50,8 +51,31 @@ static func is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 
 
+## True when running as an HTML5 export (GitHub Pages test build).
+static func is_web() -> bool:
+	return OS.has_feature("web")
+
+
+## True for the web build opened in a phone or tablet browser.
+static func is_web_mobile() -> bool:
+	return OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+## Web test builds: `?debug` in the page URL enables the F3 debug panel in a release export.
+static func web_debug_requested() -> bool:
+	if not is_web():
+		return false
+	return bool(JavaScriptBridge.eval("new URLSearchParams(location.search).has('debug')", true))
+
+
+## Platforms where the app cannot (or should not) quit itself.
+static func can_quit() -> bool:
+	return not (is_mobile() or is_web())
+
+
 func uses_touch_controls() -> bool:
-	return force_touch_controls or is_mobile() or DisplayServer.is_touchscreen_available() and OS.has_feature("web")
+	return force_touch_controls or is_mobile() or is_web_mobile() \
+		or (is_web() and DisplayServer.is_touchscreen_available())
 
 
 func set_quality(q: int) -> void:

@@ -19,6 +19,17 @@ Command line:
 godot --path .
 ```
 
+## Play in the browser (test build)
+
+A Web (HTML5) build is published to GitHub Pages by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push:
+**https://beggin-r-coder.github.io/stardew-valley-but-better/**
+(enable it once under *Settings → Pages → Source: GitHub Actions*).
+Use it for quick playtests on desktop or phone; add `?debug` to the URL for the F3 debug panel.
+See [WEB_BUILD.md](docs/WEB_BUILD.md).
+
+![Web build](docs/screenshots/web_01_loader.png)
+
 ## Controls
 
 | Action | Keyboard / mouse | Controller | Touch |
@@ -31,7 +42,7 @@ godot --path .
 | Crafting | C (at the workbench: recipes for that station) | – | Interact with the workbench |
 | Hotbar | 1–6, mouse wheel = zoom | LB / RB | Tap hotbar slot |
 | Pause | Esc | Start | Pause button |
-| Debug tools / perf overlay | F3 / F4 (debug builds) | – | – |
+| Debug tools / perf overlay | F3 (debug builds, or web with `?debug`) / F4 | – | – |
 
 ## Tests
 
@@ -58,6 +69,7 @@ bash tools/build/check_scripts.sh
 | [ART_DIRECTION.md](docs/ART_DIRECTION.md) | Visual rules: camera, texel density, palette, lighting |
 | [ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) | How every asset was made, how to regenerate it or replace it with hand-drawn art |
 | [MOBILE_OPTIMIZATION.md](docs/MOBILE_OPTIMIZATION.md) | Budgets, quality presets, Android export notes |
+| [WEB_BUILD.md](docs/WEB_BUILD.md) | Browser test build: GitHub Pages workflow, HTML shell, local export, limitations |
 | [PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) | What was built, test results, measurements, limitations, Phase 2 plan |
 
 ## Asset origin

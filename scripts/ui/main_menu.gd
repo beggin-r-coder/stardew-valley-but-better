@@ -62,7 +62,7 @@ func _ready() -> void:
 	var st := UIKit.button("Settings", 260)
 	st.pressed.connect(func() -> void: settings_pressed.emit())
 	_box.add_child(st)
-	if not Settings.is_mobile():
+	if Settings.can_quit():
 		var q := UIKit.button("Quit", 260)
 		q.pressed.connect(func() -> void: quit_pressed.emit())
 		_box.add_child(q)

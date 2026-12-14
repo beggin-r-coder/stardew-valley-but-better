@@ -1,0 +1,80 @@
+# Builds the Web (HTML5) export with Godot and publishes it to GitHub Pages.
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+name: Web build (GitHub Pages)
+
+on:
+  push:
+    branches: [claude/cool-clarke-8nhbne, main]
+    paths-ignore: ["docs/**", "documentation/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and web template
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-web-nothreads
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          tpl=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$tpl"
+          python3 tools/build/fetch_web_template.py "$GODOT_VERSION" web_nothreads_release.zip "$tpl/web_nothreads_release.zip"
+
+      - name: Import project
+        run: timeout 600 ~/godot/godot --headless --path . --import || true
+
+      - name: Export Web build
+        run: |
+          mkdir -p build/web
+          touch build/.gdignore
+          timeout 900 ~/godot/godot --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.pck && test -s build/web/index.wasm
+
+      - name: Add shell assets and build info
+        run: |
+          cp web/static/* build/web/
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          printf 'window.BUILD_INFO={version:"%s",commit:"%s",date:"%s"};\n' \
+            "$version" "$GITHUB_SHA" "$(date -u +%Y-%m-%d)" > build/web/build-info.js
+          touch build/web/.nojekyll
+          ls -la build/web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -34,6 +34,7 @@ var _autosave_t := 0.0
 var _menu_t := 0.0
 var _menu_points: Array[Vector3] = []
 var _settings_return := ""
+var _web_hide_cb: JavaScriptObject   # kept alive: the browser holds only a weak handle
 
 
 func _ready() -> void:
@@ -51,6 +52,32 @@ func _ready() -> void:
 	_connect_world()
 	Sound.play_music(MUSIC, 3.0)
 	_enter_menu(true)
+	_hook_web_page_events()
+
+
+## Web build: save when the tab is hidden or closed, and tell the HTML shell we are up.
+func _hook_web_page_events() -> void:
+	if not Settings.is_web():
+		return
+	_web_hide_cb = JavaScriptBridge.create_callback(_on_web_page_hidden)
+	var doc := JavaScriptBridge.get_interface("document")
+	var win := JavaScriptBridge.get_interface("window")
+	if doc:
+		doc.addEventListener("visibilitychange", _web_hide_cb)
+	if win:
+		win.addEventListener("pagehide", _web_hide_cb)
+		if win.verdantShell:
+			win.verdantShell.gameReady()
+
+
+func _on_web_page_hidden(_args: Array) -> void:
+	var doc := JavaScriptBridge.get_interface("document")
+	if doc and str(doc.visibilityState) != "hidden":
+		return
+	if mode != Mode.MENU:
+		save_game()
+		if mode == Mode.PLAYING:
+			_pause()
 
 
 # ================================================================== setup
@@ -101,7 +128,7 @@ func _build_ui() -> void:
 	settings_panel.closed.connect(_on_settings_closed)
 	perf_overlay = PerfOverlay.new()
 	add_child(perf_overlay)
-	if OS.is_debug_build():
+	if OS.is_debug_build() or Settings.web_debug_requested():
 		debug_panel = DebugPanel.new()
 		debug_panel.game = self
 		add_child(debug_panel)
@@ -414,8 +441,9 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			_quit()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			# Android may kill a backgrounded app without warning: save immediately.
-			if mode != Mode.MENU and Settings.is_mobile():
+			# Android may kill a backgrounded app and a browser tab can be closed at
+			# any time: save immediately.
+			if mode != Mode.MENU and (Settings.is_mobile() or Settings.is_web()):
 				save_game()
 				if mode == Mode.PLAYING:
 					_pause()
