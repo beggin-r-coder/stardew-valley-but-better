@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Pixel-art trees drawn directly on the pixel grid (1 art px = 1 texel, 48 px/m).
+"""Pixel-art trees in the style of the team's tree reference sheet.
 
-Style (from the team's reference sheet):
-  * canopies are stacks of round, scallop-edged leaf "puffs"; each puff is lit
-    from the upper left (highlight, light, mid, dark, darkest) with a clustered
-    leaf texture, lower puffs overlap the ones above them
-  * a 1 px dark outline wraps the silhouette; puffs are separated by their dark
-    undersides, never by black lines
-  * thick tapering trunks with a root flare, lit left / dark right, bark streaks,
-    visible forks between canopy tiers, a little grass at the roots
-  * conifers are stacked jagged tiers; the willow hangs curtains of strands
+Drawn at 48 px/m, then rebuilt on a CHUNK x CHUNK grid and shipped at 16 px/m (big pixels).
+
+Style:
+  * canopies are stacks of leaf clumps in flat cel tones: a mid body, a big bright
+    upper-left patch, a darker lower band, a deep-shadow rim and leaf highlight dabs;
+    a clump behind shows its shadow right above the lit top of the clump in front
+  * muted olive palette; the outline is the darkest green, never black
+  * thick trunks that fork into the canopy, wide root flare, grass at the roots
+  * conifers are tiers with big saw-tooth edges; the willow hangs wide, splayed fingers
 
 Every sprite gets SWAY_PAD transparent texels left and right so the sprite
 shader can lean the canopy by whole texels in the wind (see pixel_sprite.gdshader).
@@ -30,19 +30,24 @@ from PIL import Image
 # is shipped at PPM / CHUNK texels per metre: same on-screen size, chunkier pixels and
 # flatter colour bands that match the character and props.
 DRAW_PPM = 48
-CHUNK = 2
+CHUNK = 3
 PPM = DRAW_PPM // CHUNK
 SWAY_PAD = 3
+# The reference palette is authored as final on-screen colour; the scene lighting brightens
+# sprites ~1.4x, so trees ask the sprite shader to scale their albedo down (props.json).
+ALBEDO = 0.66
 
+# [outline, deep shadow, shade, mid, light, highlight]; olive greens sampled from the
+# reference sheet (muted, yellow-leaning lights, blue-leaning shadows).
 LEAF = {
-    "oak": [(34, 60, 26), (50, 88, 34), (72, 118, 40), (102, 150, 46), (140, 184, 60), (180, 210, 88)],
-    "deep": [(30, 54, 28), (44, 80, 34), (62, 106, 40), (88, 136, 46), (122, 170, 58), (160, 198, 80)],
-    "pine": [(26, 50, 30), (38, 72, 38), (54, 98, 46), (78, 128, 54), (112, 160, 66), (148, 190, 84)],
-    "willow": [(40, 66, 26), (62, 100, 34), (92, 136, 40), (126, 170, 52), (164, 200, 74), (200, 222, 110)],
-    "autumn": [(70, 36, 20), (116, 58, 26), (170, 88, 32), (212, 128, 44), (236, 170, 66), (250, 212, 112)],
+    "oak": [(24, 48, 32), (32, 62, 38), (54, 92, 42), (88, 130, 44), (148, 182, 48), (176, 202, 72)],
+    "deep": [(20, 42, 30), (28, 56, 36), (46, 82, 40), (76, 116, 42), (128, 164, 46), (158, 188, 62)],
+    "pine": [(18, 42, 32), (26, 58, 38), (50, 90, 42), (88, 128, 42), (128, 164, 48), (156, 186, 64)],
+    "willow": [(24, 48, 32), (34, 70, 40), (66, 108, 42), (102, 142, 43), (156, 188, 48), (184, 208, 80)],
+    "autumn": [(60, 30, 22), (96, 46, 26), (148, 74, 32), (196, 112, 40), (226, 156, 58), (242, 196, 96)],
 }
-BARK = [(48, 30, 20), (84, 52, 32), (116, 76, 44), (150, 104, 62), (182, 134, 84)]
-GRASS = [(36, 66, 28), (70, 116, 40), (110, 160, 52), (150, 194, 70)]
+BARK = [(44, 30, 24), (84, 58, 42), (120, 82, 51), (152, 98, 61), (178, 116, 68)]
+GRASS = [(34, 62, 32), (70, 112, 42), (112, 150, 46), (150, 182, 56)]
 
 
 # ------------------------------------------------------------------ noise helpers
@@ -71,6 +76,7 @@ class Tree:
         self.mat = np.zeros((h, w), np.uint8)
         self.n_small = value_noise(w, h, 4 * CHUNK, nrng)
         self.n_big = value_noise(w, h, 9 * CHUNK, nrng)
+        self.n_dab = value_noise(w, h, 2 * CHUNK, nrng)      # leaf-sized highlight dabs
         self.pal = LEAF[leaf]
         self.ox, self.oy = w // 2, h - 4     # root of the trunk (pixel coords)
         self.next_id = 0
@@ -85,43 +91,48 @@ class Tree:
 
     # -------------------------------------------------------------- foliage
     def puff(self, cx, cy, r, bias=0.0, canopy=None, pal=None):
-        """One scallop-edged leaf clump centred at tree coords (cx, cy)."""
+        """One leaf clump centred at tree coords (cx, cy), shaded in flat cel tones like the
+        reference: a mid-green body, a lighter top-left patch with a stepped edge, a darker
+        lower band, a deep-shadow underside rim and a few leaf-sized highlight dabs."""
         pal = pal or self.pal
         oid = self.nid()
-        lobes = max(7, int(r / 2.1))
+        lobes = self.rng.randint(5, 7)
         ph = self.rng.uniform(0, 6.28)
         ph2 = self.rng.uniform(0, 6.28)
         X, Y = self.px(cx, cy)
-        R = int(r * 1.2) + 2
+        R = int(r * 1.25) + 2
         ccx, crx = canopy if canopy else (cx, r)
+        jit = 0.8 * CHUNK
+        side = (cx - ccx) / max(crx, 1)               # -1 left .. 1 right of the canopy
+        hl = 0.86 + bias * 1.6 - 0.14 * side          # size of the lit patch
+        dk = 0.18 - bias * 1.4 - 0.16 * side          # where the shade band starts
+        hx, hy = X - 0.26 * r, Y - 0.42 * r
         for py in range(max(0, Y - R), min(self.h, Y + R + 1)):
             for qx in range(max(0, X - R), min(self.w, X + R + 1)):
                 dx, dy = qx - X, py - Y
                 d = math.hypot(dx, dy)
                 a = math.atan2(dy, dx)
-                edge = r * (1 + 0.06 * math.sin(lobes * a + ph) + 0.035 * math.sin(1.7 * lobes * a + ph2)) \
-                    + 2.2 * (self.n_small[py, qx] - 0.5)
+                edge = r * (1 + 0.1 * math.sin(lobes * a + ph) + 0.05 * math.sin(2.3 * lobes * a + ph2)) \
+                    + jit * (self.n_small[py, qx] - 0.5) * 2
                 if d > edge:
                     continue
-                nx, ny = dx / max(r, 1), dy / max(r, 1)
-                s = -0.62 * nx - 0.78 * ny                  # light from upper left
-                s += 0.12 * (1 - d / max(edge, 1))          # rounded
-                s -= 0.22 * (qx - self.ox - ccx) / max(crx, 1)  # whole canopy lit from the left
-                s += 0.3 * (self.n_small[py, qx] - 0.5) + 0.3 * (self.n_big[py, qx] - 0.5)
-                s += bias
-                if d > edge - 1.3 and ny > 0.2:
-                    s -= 0.45                               # dark underside rim
-                if s > 0.72:
-                    c = pal[5]
-                elif s > 0.4:
-                    c = pal[4]
-                elif s > 0.02:
-                    c = pal[3]
-                elif s > -0.36:
-                    c = pal[2]
+                ny = dy / max(r, 1)
+                nx = dx / max(r, 1)
+                ns = self.n_small[py, qx] - 0.5
+                dab = self.n_dab[py, qx]
+                if (d > edge - 2.2 * CHUNK and ny > 0.05 + 0.3 * ns) or ny > 0.62 + 0.3 * ns:
+                    tone = 1                                   # underside rim
+                elif ny + 0.25 * nx > dk + 0.5 * ns:
+                    tone = 2                                   # shade band
+                elif math.hypot(qx - hx, py - hy) < r * (hl + 0.35 * ns) and ny < 0.22:
+                    tone = 4                                   # lit patch
                 else:
-                    c = pal[1]
-                self.rgb[py, qx] = c
+                    tone = 3
+                if dab > 0.84 and tone in (3, 4):
+                    tone += 1                                  # leaf highlight
+                elif dab < 0.12 and tone == 3:
+                    tone -= 1                                  # leaf shadow
+                self.rgb[py, qx] = pal[tone]
                 self.own[py, qx] = oid
                 self.mat[py, qx] = 1
 
@@ -141,7 +152,7 @@ class Tree:
         pts.sort(key=lambda p: -p[1])  # top first
         for (x, y, r) in pts:
             depth = (y - (cy - ry)) / (2 * ry)  # 0 bottom .. 1 top
-            self.puff(x, y, r, bias + 0.12 * (depth - 0.5), canopy=(cx, rx), pal=pal)
+            self.puff(x, y, r, bias + 0.2 * (depth - 0.5), canopy=(cx, rx), pal=pal)
         return pts
 
     # -------------------------------------------------------------- wood
@@ -164,44 +175,49 @@ class Tree:
                 if 0 <= X < self.w and 0 <= Y < self.h:
                     u = dx / max(hw, 0.5)          # -1 left .. 1 right
                     streak = self.n_small[Y, X] < 0.28 and abs(u) < 0.8
-                    if u < -0.45:
-                        c = BARK[3] if not streak else BARK[2]
-                    elif u < 0.25:
-                        c = BARK[2] if not streak else BARK[1]
-                    else:
-                        c = BARK[1]
-                    if hw >= 3 and u < -0.7 and self.n_big[Y, X] > 0.6:
-                        c = BARK[4]
+                    k = 4 if u < -0.45 else 3 if u < 0.2 else 2 if u < 0.6 else 1
+                    if streak and k > 1:
+                        k -= 1                          # dark bark lines
+                    c = BARK[k]
                     self.rgb[Y, X] = c
                     self.own[Y, X] = oid
                     self.mat[Y, X] = 2
 
     def trunk(self, top, w0, lean=0.0, flare=1.0):
-        self.limb(0, 0, lean, top, w0, w0 * 0.62, bend=self.rng.uniform(-2, 2))
+        w0 *= 1.3
+        self.limb(0, 0, lean, top, w0, w0 * 0.8, bend=self.rng.uniform(-2, 2))
+        # fork: two thick boughs rising from the top of the trunk into the canopy
+        for side in (-1, 1):
+            self.limb(lean, top - 6, lean + side * w0 * 0.7, top + 22, w0 * 0.45, 2 * CHUNK,
+                      bend=side * 2)
         # root flare
         for side in (-1, 1):
             for k in range(2):
-                ex = side * (w0 * 0.5 + self.rng.uniform(2, 5) * flare)
-                self.limb(side * w0 * 0.2, 4 + k * 2, ex, -0.5, w0 * 0.42, 2.0)
+                ex = side * (w0 * 0.5 + self.rng.uniform(8, 16) * flare)
+                self.limb(side * w0 * 0.15, 8 + k * 4, ex, -0.5, w0 * 0.5, 2.0 * CHUNK)
 
     def base_grass(self, spread):
-        for k in range(int(spread * 0.9)):
-            x0 = self.rng.uniform(-spread, spread)
-            h = self.rng.uniform(2, 5)
-            lean = self.rng.uniform(-0.6, 0.6)
+        """A tuft of grass around the roots: blades one shipped texel wide."""
+        c = CHUNK
+        for k in range(int(spread * 2.4 / c) + 4):
+            x0 = round(self.rng.uniform(-spread * 1.5, spread * 1.5) / c) * c
+            h = self.rng.randint(2, 4) * c
+            lean = self.rng.choice([-1, 0, 0, 1])
             oid = self.nid()
-            for i in range(int(h) + 1):
-                X, Y = self.px(x0 + lean * i, -1 + i)
-                if 0 <= X < self.w and 0 <= Y < self.h and self.mat[Y, X] != 2:
-                    self.rgb[Y, X] = GRASS[3] if i == int(h) else GRASS[2] if i > 1 else GRASS[1]
-                    self.own[Y, X] = oid
-                    self.mat[Y, X] = 3
+            for i in range(h):
+                xx = x0 + (lean * c if i >= h * 0.6 else 0)
+                for j in range(c):
+                    X, Y = self.px(xx + j, -c + i)
+                    if 0 <= X < self.w and 0 <= Y < self.h:
+                        self.rgb[Y, X] = GRASS[3] if i >= h - c else GRASS[2] if i >= c else GRASS[1]
+                        self.own[Y, X] = oid
+                        self.mat[Y, X] = 3
 
     # -------------------------------------------------------------- conifer & willow parts
     def tier(self, y_base, y_apex, half_w, droop=4.0, pal=None):
         pal = pal or self.pal
         oid = self.nid()
-        period = self.rng.uniform(6.5, 8.5)
+        period = self.rng.uniform(4.0, 5.5) * CHUNK
         ph = self.rng.uniform(0, period)
         H = y_apex - y_base
         for y in np.arange(y_base - droop - 1, y_apex + 1, 1.0):
@@ -218,11 +234,22 @@ class Tree:
                 X, Y = self.px(x, y)
                 if not (0 <= X < self.w and 0 <= Y < self.h):
                     continue
-                s = -0.6 * x / max(half_w, 1) + 0.5 * (y - y_base) / max(H, 1) - 0.1
-                s += 0.28 * (self.n_small[Y, X] - 0.5) + 0.25 * (self.n_big[Y, X] - 0.5)
-                if y < edge + 2.2:
-                    s -= 0.5
-                c = pal[5] if s > 0.62 else pal[4] if s > 0.3 else pal[3] if s > -0.05 else pal[2] if s > -0.42 else pal[1]
+                ns = self.n_small[Y, X] - 0.5
+                s = -0.7 * x / max(half_w, 1) + 0.35 * (y - y_base) / max(H, 1) + 0.5 * ns
+                if y < edge + 1.4 * CHUNK:
+                    tone = 1                         # shadow under each tier's jagged lip
+                elif s > 0.16:
+                    tone = 4
+                elif s > -0.3:
+                    tone = 3
+                else:
+                    tone = 2
+                dab = self.n_dab[Y, X]
+                if dab > 0.8 and tone > 1:
+                    tone = min(tone + 1, 5)
+                elif dab < 0.16 and tone in (3, 4):
+                    tone -= 1
+                c = pal[tone]
                 self.rgb[Y, X] = c
                 self.own[Y, X] = oid
                 self.mat[Y, X] = 1
@@ -233,38 +260,42 @@ class Tree:
         return [p[1], p[2], p[3], p[4], p[5], p[5]]
 
     def strands(self, cx, x_half, top_fn, length_fn, pal=None):
-        """Hanging willow curtains: 4-6 px wide leafy strand groups with lumpy tips."""
+        """Hanging willow fingers: 4-6 texel wide leafy lobes with rounded tips, lit on the
+        left, a deep-shadow texel on the right that reads as the gap to the next finger."""
         pal = pal or self.pal
+        c = CHUNK
         x = -x_half
         while x <= x_half:
             oid = self.nid()
-            gw = self.rng.choice([6, 7, 8]) if CHUNK > 1 else self.rng.choice([4, 5, 5, 6])
+            gw = self.rng.choice([4, 5, 5, 6]) * c
             top = top_fn(x + gw / 2)
-            L = length_fn(x + gw / 2) * self.rng.uniform(0.75, 1.1)
-            sway = self.rng.uniform(-1.5, 1.5)
+            L = length_fn(x + gw / 2) * self.rng.uniform(0.7, 1.1)
             for i in range(int(L)):
                 t = i / max(L, 1)
-                tip = L - i
-                ragl = 1 if (i // 3 + int(x)) % 3 == 0 else 0
-                ragr = 1 if (i // 3 + int(x) * 7) % 4 == 1 else 0
-                for dx in range(-ragr, gw + ragl):
-                    if tip < 3 and (dx <= 0 or dx >= gw - 1) and self.rng.random() < 0.6:
+                rem = L - i
+                inset = 2 * c if (rem < c or i < c) else c if (rem < 2.5 * c or i < 2.5 * c) else 0
+                for dx in range(inset, gw - inset):
+                    splay = (x + gw / 2) / max(x_half, 1) * 0.18 * i
+                    X, Y = self.px(cx + x + dx + splay, top - i)
+                    if not (0 <= X < self.w and 0 <= Y < self.h):
                         continue
-                    if (dx < 0 or dx >= gw) and self.rng.random() < 0.35:
-                        continue
-                    X, Y = self.px(cx + x + dx + sway * t * t, top - i)
-                    if 0 <= X < self.w and 0 <= Y < self.h:
-                        u = max(-1.0, min(1.0, dx / max(gw - 1, 1) * 2 - 1))
-                        sv = -0.55 * u - 0.35 * (x / max(x_half, 1)) + 0.6 * (self.n_small[Y, X] - 0.5) - 0.3 * t
-                        if dx >= gw - 1:
-                            sv -= 0.5
-                        if CHUNK == 1 and (i + dx * 3) % 7 == 0:
-                            sv += 0.35
-                        c = pal[4] if sv > 0.35 else pal[3] if sv > -0.05 else pal[2] if sv > -0.45 else pal[1]
-                        self.rgb[Y, X] = c
-                        self.own[Y, X] = oid
-                        self.mat[Y, X] = 1
-            x += gw + (self.rng.choice([1, 2, 2]) if CHUNK > 1 else self.rng.choice([0, 1, 1]))
+                    u = (dx - inset) / max(gw - 2 * inset, 1)
+                    if dx >= gw - inset - c:
+                        tone = 1
+                    elif u < 0.34:
+                        tone = 4
+                    elif u < 0.7:
+                        tone = 3
+                    else:
+                        tone = 2
+                    if t > 0.6 + 0.3 * (self.n_small[Y, X] - 0.5) and tone > 2:
+                        tone -= 1                                  # tips sit in shade
+                    if self.n_dab[Y, X] > 0.86 and 2 <= tone < 5:
+                        tone += 1
+                    self.rgb[Y, X] = pal[tone]
+                    self.own[Y, X] = oid
+                    self.mat[Y, X] = 1
+            x += gw
 
     # -------------------------------------------------------------- finish
     def downsample(self, k):
@@ -311,11 +342,16 @@ class Tree:
         rgba[filled, :3] = self.rgb[filled]
         rgba[filled, 3] = 255
         # puffs drawn later (lower, in front) cast a dark lip onto the puff behind them
-        for dy, dx in ((-1, 0), (0, -1), (0, 1)):
-            nown = shifted(self.own, dy, dx, -1)
-            nmat = shifted(self.mat, dy, dx, 0)
-            lip = filled & (self.mat == 1) & (nmat == 1) & (nown > self.own)
-            rgba[lip, :3] = self.pal[0] if dy == 0 else self.pal[1]
+        # where a clump in front overlaps one behind it, the clump behind shows its shaded
+        # underside right above the front clump's lit top (deep shadow 1 texel, shade 2-3)
+        lum = self.rgb.astype(np.int32).sum(axis=2)
+        for dist, tone in ((3, 2), (2, 2), (1, 1)):
+            nown = shifted(self.own, dist, 0, -1)
+            nmat = shifted(self.mat, dist, 0, 0)
+            over = filled & (self.mat == 1) & (nmat == 1) & (nown > self.own)
+            c = np.array(self.pal[tone])
+            over &= lum > int(c.sum())
+            rgba[over, :3] = c
         # outline, coloured by what it wraps
         out_leaf = np.zeros_like(filled)
         out_bark = np.zeros_like(filled)
@@ -325,12 +361,14 @@ class Tree:
             out_bark |= ~filled & (nmat == 2)
         rgba[out_bark, :3] = BARK[0]
         rgba[out_bark, 3] = 255
-        rgba[out_leaf, :3] = self.pal[0]
+        rgba[out_leaf, :3] = self.pal[0]  # dark green, never black
         rgba[out_leaf, 3] = 255
         return rgba
 
 
 def crop(rgba, ox, oy):
+    if rgba.shape[0] < oy + 2:  # make room below the root after a downsample
+        rgba = np.concatenate([rgba, np.zeros((oy + 2 - rgba.shape[0],) + rgba.shape[1:], rgba.dtype)])
     a = rgba[:, :, 3] > 0
     ys, xs = np.nonzero(a)
     y0, y1 = ys.min(), max(ys.max() + 1, oy + 2)
@@ -350,7 +388,7 @@ def oak_round(seed, leaf="oak", s=1.0):
     t.trunk(70 * s, 26 * s, flare=1.3)
     for side in (-1, 1):
         t.limb(side * 3, 52 * s, side * 30 * s, 92 * s, 8 * s, 3)
-    t.canopy(0, 128 * s, 70 * s, 58 * s, 11, 22 * s, 30 * s)
+    t.canopy(0, 140 * s, 74 * s, 56 * s, 8, 26 * s, 34 * s)
     t.base_grass(16 * s)
     return t
 
@@ -361,7 +399,7 @@ def oak_big(seed):
     for side in (-1, 1):
         t.limb(side * 4, 56, side * 44, 100, 10, 3)
         t.limb(side * 2, 70, side * 18, 120, 7, 3)
-    t.canopy(0, 148, 92, 72, 15, 24, 33)
+    t.canopy(0, 160, 94, 70, 11, 28, 37)
     t.base_grass(20)
     return t
 
@@ -371,7 +409,7 @@ def oak_tall(seed):
     t.trunk(84, 22, flare=1.2)
     t.limb(0, 70, -16, 120, 7, 3)
     t.limb(0, 80, 18, 140, 7, 3)
-    t.canopy(0, 160, 52, 86, 13, 18, 25)
+    t.canopy(0, 160, 52, 86, 9, 22, 29)
     t.base_grass(14)
     return t
 
@@ -394,11 +432,12 @@ def willow(seed):
     for side in (-1, 1):
         t.limb(side * 3, 90, side * 36, 130, 9, 3)
     # curtains hang behind and below the dome; the dome is drawn over their roots
-    t.strands(0, 80, lambda x: 150 - 34 * (abs(x) / 80) ** 2,
-              lambda x: 44 + 40 * (1 - (abs(x) / 80) ** 2) * t.rng.uniform(0.7, 1.15))
-    t.canopy(0, 150, 80, 48, 13, 20, 30)
-    t.strands(0, 56, lambda x: 128 - 30 * (abs(x) / 56) ** 2,
-              lambda x: 26 + 22 * (1 - (abs(x) / 56) ** 2) * t.rng.uniform(0.6, 1.2), t.leaf_pal_light())
+    back = [t.pal[0], t.pal[1], t.pal[1], t.pal[2], t.pal[3], t.pal[4]]
+    t.strands(0, 86, lambda x: 150 - 30 * (abs(x) / 86) ** 2,
+              lambda x: 70 + 40 * (1 - (abs(x) / 86) ** 2) * t.rng.uniform(0.7, 1.15), back)
+    t.canopy(0, 160, 74, 36, 7, 22, 30)
+    t.strands(0, 70, lambda x: 170 - 34 * (abs(x) / 70) ** 2 + t.rng.uniform(-6, 6),
+              lambda x: 74 + 40 * (1 - (abs(x) / 70) ** 2) * t.rng.uniform(0.6, 1.15), t.leaf_pal_light())
     t.base_grass(18)
     return t
 
@@ -415,7 +454,7 @@ def pine(seed, s=1.0):
         ya = yb + (top - base) * (0.42 - 0.08 * f)
         if i == tiers - 1:
             ya = top
-        t.tier(yb, ya, (58 - 30 * f) * s, droop=5 * s)
+        t.tier(yb, ya, (60 - 30 * f) * s, droop=4 * CHUNK * s)
     t.base_grass(14 * s)
     return t
 
@@ -425,7 +464,7 @@ def oak_wide(seed):
     t.trunk(62, 32, flare=1.5)
     for side in (-1, 1):
         t.limb(side * 4, 48, side * 50, 88, 10, 3)
-    t.canopy(0, 118, 100, 56, 14, 24, 31)
+    t.canopy(0, 128, 100, 54, 10, 28, 35)
     t.base_grass(20)
     return t
 
@@ -451,7 +490,7 @@ def branchy(seed):
 def cypress(seed):
     t = Tree(170, 330, seed, "deep")
     t.trunk(70, 16, flare=1.2)
-    t.canopy(0, 132, 30, 84, 20, 12, 17)
+    t.canopy(0, 132, 30, 84, 12, 15, 21)
     t.base_grass(11)
     return t
 
@@ -461,7 +500,7 @@ def young(seed):
     t.trunk(50, 14, flare=1.1)
     t.limb(0, 40, -16, 70, 5, 2)
     t.limb(0, 44, 18, 76, 5, 2)
-    t.canopy(0, 96, 42, 38, 8, 14, 19)
+    t.canopy(0, 96, 42, 38, 6, 17, 22)
     t.base_grass(10)
     return t
 
@@ -520,7 +559,7 @@ def main():
         img, ax, ay = crop(t.finish(), t.ox, t.oy)
         Image.fromarray(img, "RGBA").save(os.path.join(a.out, f"{name}.png"))
         entry = {"file": f"{name}.png", "size": [int(img.shape[1]), int(img.shape[0])],
-                 "anchor": [int(ax), int(ay)], "pixels_per_meter": PPM}
+                 "anchor": [int(ax), int(ay)], "pixels_per_meter": PPM, "albedo": ALBEDO}
         if sway > 0:
             entry["sway_px"] = round(max(sway / CHUNK, 0.8), 2)  # texels of the shipped sprite
         manifest[name] = entry

@@ -19,10 +19,9 @@
 - **48 pixels per metre everywhere**: characters, props, terrain textures (128 px per 2.67 m tile), structure textures (96 px) and icons.
 - The player is a chibi figure about 72 px tall in the 96×96 frame (about 1.5 m). The head and hair take up about 45% of that height.
 - Never mix densities within a sprite. A new prop must be authored at 48 px/m.
-- **Exception: trees ship at 24 px/m** (each texel is 2×2 screen-density pixels). Big canopies
-  at 48 px/m read as too smooth and "HD" next to the chibi; the chunkier grid with flatter
-  shading keeps them in the same chunky pixel-art feel. They are still drawn at 48 px/m and
-  then rebuilt at half resolution (see Trees).
+- **Exception: trees ship at 16 px/m** (each texel is 3×3 screen-density pixels), matching the
+  chunky pixels of the team's tree reference sheet. Big canopies at 48 px/m read as too smooth
+  and "HD". They are still drawn at 48 px/m and then rebuilt on the coarse grid (see Trees).
 
 ## Palette and shading
 
@@ -107,16 +106,25 @@ Trees follow the team's tree reference sheet and are drawn texel by texel (`tool
 
 - **Species.** Round oak, big oak, tall oval oak, two-tier tree, willow, tall and small pine,
   wide oak, branchy tree, cypress, autumn oak, plus the choppable young tree and its stump.
-- **Canopies are clusters of scalloped puffs.** Each puff is lit from the upper left through a
-  6-tone ramp with low, coarse noise (so the bands stay flat), has a dark underside rim, and
-  gets a dark lip where it overlaps the puff behind it. The whole tree has a 1 px dark outline.
-- **Chunky pixels.** Every tree is drawn at 48 px/m and then rebuilt at 24 px/m
-  (`CHUNK = 2`): each 2×2 block takes its most common colour and material, and the outline
-  and lips are redrawn on the coarse grid, so edges stay crisp at one big texel.
-- **Conifers** are stacked jagged tiers; the **willow** has a dome with curtains of hanging
-  strand groups (lumpy tips, a lighter inner curtain in front).
-- **Bark** is lit on the left with vertical streaks, branches taper, and the trunk flares into
-  roots with a tuft of grass at the base.
+- **Canopies are stacks of leaf clumps in flat cel tones**, as in the reference: each clump
+  is a mid-green body with a big, bright yellow-green patch toward the upper left (stepped
+  edge), a darker lower band and a deep-shadow underside rim, plus a few leaf-sized highlight
+  dabs. Where a front clump overlaps a clump behind it, the clump behind shows its shadow
+  (1 deep + 2 shade texels) right above the front clump's lit top. That stacking is what
+  makes the reference trees read. The outline is the darkest green, never black.
+- **Palette.** Muted olive greens sampled from the reference (lights lean yellow, shadows lean
+  blue-green); warm orange-brown bark lit on the left with dark bark lines.
+- **Chunky pixels.** Every tree is drawn at 48 px/m and then rebuilt at 16 px/m
+  (`CHUNK = 3`): each 3×3 block takes its most common colour and material, and the outline
+  and shadows are redrawn on the coarse grid, so edges stay crisp at one big texel.
+- **On-screen colour.** The reference colours are final screen colours, but the scene's sun,
+  ambient and grading brighten sprites about 1.4×. Trees therefore carry `"albedo": 0.66` in
+  `props.json`, which the sprite shader applies as a tint.
+- **Conifers** are stacked tiers with big saw-tooth lower edges, lit on the left; the
+  **willow** has a short dome with wide hanging fingers (rounded tips, lit left edge,
+  a deep-shadow gap on the right) that splay outward, a darker back layer and a lighter front.
+- **Trunks** are thick, fork into two boughs that show under the canopy, flare into wide
+  roots, and have a tuft of grass at the base.
 - **Placement.** A broadleaf mix in the open woods; mostly pines and cypress to the north-west
   and on the plateau; willows along the river banks; autumn oaks used sparingly.
 - **Wind.** Like the grass, trees never bend the quad. The sprite shader shifts whole texel
