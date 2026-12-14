@@ -54,13 +54,14 @@ func apply_time(h: float) -> void:
 		# night: fixed cool moonlight from the upper left.
 		var day_t := clampf((h - 6.0) / 14.0, 0.0, 1.0)
 		var az := lerpf(-62.0, 58.0, day_t)
-		var elev := lerpf(28.0, 58.0, sin(day_t * PI))
+		# a fairly low sun all day: long, readable shadows are a big part of the HD-2D depth
+		var elev := lerpf(24.0, 50.0, sin(day_t * PI))
 		if night_factor > 0.6:
 			az = -40.0
 			elev = 50.0
 		# light travels along -Z of the basis: negative yaw = light from the left
 		sun.basis = Basis.from_euler(Vector3(deg_to_rad(-elev), deg_to_rad(az), 0.0), EULER_ORDER_YXZ)
-		sun.shadow_opacity = lerpf(0.85, 0.5, night_factor)
+		sun.shadow_opacity = lerpf(0.96, 0.55, night_factor)
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
 		env.ambient_light_color = s[2]
@@ -80,10 +81,17 @@ func apply_quality() -> void:
 		sun.shadow_enabled = q > 0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		# camera sits ~24 m from its focus; cover the visible depth range plus tall trees
-		sun.directional_shadow_max_distance = 38.0 if q < 2 else 46.0
-		var sizes := [1024, 1024, 2048, 4096]
-		RenderingServer.directional_shadow_atlas_set_size(sizes[clampi(q, 0, 3)], q >= 2)
-		sun.shadow_blur = 0.6 if q >= 2 else 0.0
+		sun.directional_shadow_max_distance = 36.0 if q < 2 else 44.0
+		# phones / WebGL keep the atlas at <= 4096; desktop Ultra gets 8192
+		var big := not (Settings.is_mobile() or Settings.is_web())
+		var sizes := [1024, 2048, 4096, 8192 if big else 4096]
+		q = clampi(q, 0, 3)
+		RenderingServer.directional_shadow_atlas_set_size(sizes[q], true)
+		var filters := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+			RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
+		RenderingServer.directional_soft_shadow_filter_set_quality(filters[q])
+		RenderingServer.positional_soft_shadow_filter_set_quality(filters[q])
+		sun.shadow_blur = [0.0, 0.4, 0.5, 0.45][q]
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
 		env.glow_enabled = Settings.lighting_effects

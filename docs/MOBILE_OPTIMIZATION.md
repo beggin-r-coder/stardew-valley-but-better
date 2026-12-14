@@ -10,12 +10,20 @@ Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unle
 
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
-| Main menu (live world) | 71 | 218 | 56.2k | 2224 |
-| Spawn clearing | 80 | 244 | 57.1k | 2227 |
-| Abandoned camp, night | 123 | 259 | 56.9k | 2242 |
-| Cottage | 119 | 252 | 57.4k | 2242 |
-| Low preset (camp) | 70 | 201 | 54.1k | 2242 |
-| Ultra preset (camp) | 97 | 228 | 55.3k | 2242 |
+| Main menu (live world) | 82 | 229 | 60.5k | 2232 |
+| Spawn clearing | 88 | 252 | 60.5k | 2235 |
+| Abandoned camp, night | 131 | 266 | 61.3k | 2250 |
+| Cottage | 130 | 263 | 60.6k | 2250 |
+| Low preset (camp) | 69 | 202 | 54.1k | 2250 |
+| Ultra preset (camp) | 105 | 237 | 57.3k | 2250 |
+
+The grass shadows (High and Ultra) add about 8–11 draws: one shadow-pass draw per visible grass
+chunk. The campfire's cubemap shadow (Ultra only) re-renders nearby geometry six times; with it on
+at High, the night camp measured 197 draws, which is why it is limited to Ultra.
+
+**Depth of field** is a full-screen pass: one texture read per pixel in the sharp band, and 8–24
+reads per blurred pixel (by preset). On llvmpipe it cost about 25% of the frame at High. On a GPU
+that is a small fill-rate cost, but it is the first thing to turn off on a weak phone.
 
 These include the interactive grass (about 9,600 tufts region-wide, one draw per 16 m chunk).
 Each grass pixel costs one texture fetch plus a little ALU for the bend; the quads are 16 texels
@@ -46,25 +54,28 @@ The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible o
   - a prop is a single quad, so the primitive cost is negligible;
   - materials are cached per prop id (`PixelProps`) for batching;
   - shadows from sprite cards are on only for trees, structures and the player.
-- **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth. The atlas is 1024–4096 depending on preset. Point lights (campfire, lanterns) never cast shadows.
+- **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth. The atlas is 1024 / 2048 / 4096 / 8192 by preset (Ultra is capped at 4096 on phones and the web). Soft PCF filtering scales with the preset. Grass casts shadows only on High+. Only the campfire casts point-light shadows, and only on Ultra; lanterns never do.
 - **Particles**: `CPUParticles3D` with small counts that scale with `particle_quality` (0 turns footstep effects off). The ambient emitters follow the camera or use emission points refreshed around it (leaf fall from nearby crowns, river glints), so a small budget covers the whole screen. One-shot effects go through `Effects.spawn`, which places the emitter before it starts emitting.
 - **Collision**: a heightmap terrain plus simple primitives (cylinders and boxes).
-- **Physics**: 60 Hz with interpolation.
+- **Physics**: 60 Hz with interpolation. The camera and the grass/occlusion shader globals read the *interpolated* player transform, so motion stays smooth at any display refresh rate.
 - **Interaction detection**: refreshes every 0.08 s instead of every frame.
 - **Lighting**: static-lighting mode (Low) freezes day/night and skips per-frame lighting updates.
-- **Frame cap**: 30 fps on Low to save battery and heat.
+- **Frame cap**: 30 fps on Low to save battery and heat, 60 on Medium (mobile default), none on High and Ultra (vsync matches the display, e.g. 120 Hz).
 
 ## Quality presets (`scripts/core/settings.gd`)
 
 | | Low | Medium (mobile default) | High | Ultra |
 |---|---|---|---|---|
 | Render scale | 0.75 | 0.9 | 1.0 | 1.0 |
-| Shadows | off | low (1024) | high (2048) | ultra (4096, 2 splits) |
+| Shadows | off | low (2048, soft very low) | high (4096, soft low, grass) | ultra (8192*, 2 splits, soft medium, campfire) |
 | Vegetation density | 45% | 75% | 100% | 100% |
 | Particles | 35% | 70% | 100% | 100% |
 | Glow / fog | off | on | on | on |
 | Day/night | static | dynamic | dynamic | dynamic |
-| FPS cap | 30 | 60 | 60 | unlimited |
+| FPS cap | 30 | 60 | display (vsync) | display (vsync) |
+| Depth of field | off | on (10 taps) | on (16) | on (24) |
+
+\* 4096 on phones and the web build.
 
 Every value can also be changed individually in **Settings → Graphics**.
 

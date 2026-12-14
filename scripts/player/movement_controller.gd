@@ -1,14 +1,17 @@
 class_name MovementController
 extends Node
 ## Camera-relative 8-directional ground movement for a CharacterBody3D.
-## Responsive (high acceleration, no floaty inertia) but smoothed so the sprite
-## animation never pops. All tuning values are exported.
+## Responsive but eased: velocity approaches its target exponentially, so starts,
+## stops and turns flow instead of snapping, and the sprite animation never pops. All tuning values are exported.
 
 @export var walk_speed := 3.1
 @export var run_speed := 5.4
 @export var acceleration := 38.0
 @export var deceleration := 30.0
 @export var turn_boost := 1.6  ## extra acceleration when reversing direction
+## 1/s; ~63% of the speed change happens within 1/sharpness seconds
+@export var accel_sharpness := 13.0
+@export var stop_sharpness := 15.0
 @export var gravity := 22.0
 @export var max_fall_speed := 30.0
 @export_range(0.0, 1.0) var input_deadzone := 0.12
@@ -47,7 +50,13 @@ func step(delta: float, input: Vector2, running: bool, can_move := true) -> void
 	var rate := acceleration if dir != Vector3.ZERO else deceleration
 	if dir != Vector3.ZERO and hv.dot(target) < 0.0:
 		rate *= turn_boost
-	hv = hv.move_toward(target, rate * delta)
+	# eased response: exponential approach (soft start, soft stop, smooth arcs when
+	# turning) plus a small linear term so the body still settles exactly
+	var sharp := (accel_sharpness if dir != Vector3.ZERO else stop_sharpness)
+	if dir != Vector3.ZERO and hv.dot(target) < 0.0:
+		sharp *= turn_boost
+	hv = hv.lerp(target, 1.0 - exp(-sharp * delta))
+	hv = hv.move_toward(target, rate * 0.12 * delta)
 	var vy := body.velocity.y
 	if body.is_on_floor():
 		vy = -0.5

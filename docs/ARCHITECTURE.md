@@ -29,6 +29,8 @@ Game (scripts/core/game.gd, PROCESS_MODE_ALWAYS)
 │   ├── Wind (WindSystem: gust events, `wind_gust` shader global, wind streaks)
 │   ├── LeafFall (leaves shed from nearby broadleaf crowns, drift with the wind)
 │   └── RiverFX (sun glints and ripple rings on the river near the camera)
+├── DepthOfField (CanvasLayer 0: tilt-shift blur focused on the player)
+├── ScreenGrade (CanvasLayer 1: aerial haze + vignette)
 ├── HUD (CanvasLayer 10)
 ├── TouchControls (CanvasLayer 5)
 ├── Menus (CanvasLayer 20): InventoryPanel, CraftingPanel, MainMenu, PauseMenu, SettingsPanel
@@ -52,7 +54,7 @@ Autoloads:
 | `scripts/crafting/` | `CraftingRecipe`, `RecipeIngredient`, `CraftingService` (static check/craft, result codes) |
 | `scripts/saving/` | `SaveService` (versioned JSON, tmp → verify → .bak rotation → rename, backup fallback, migrate hook) |
 | `scripts/world/` | Resource nodes, pixel props, campfire, stations, signs, day/night, time, decor, ambience, region root; `Effects` (particle helpers), `WindSystem`, `LeafFall`, `RiverFX`, `AmbientParticles` |
-| `scripts/camera/` | `GameCamera`: fixed yaw, pitch 40°, integer pixel scale, texel snap, dead zone, look-ahead, zoom levels, bounds |
+| `scripts/camera/` | `GameCamera`: fixed yaw, pitch 40°, integer pixel scale, follows the interpolated target, screen-pixel snap, soft dead zone, look-ahead, zoom levels, bounds |
 | `scripts/ui/` | HUD, panels, menus, touch controls, perf overlay, debug panel. UI is built in code on top of `assets/ui/theme/main_theme.tres` |
 | `scripts/core/` | `Game` flow (menu → playing ↔ paused), save orchestration, autosave, placement, `Registry`, `Settings` |
 

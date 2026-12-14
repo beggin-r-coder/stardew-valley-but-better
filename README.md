@@ -67,6 +67,11 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/nature_
 ```
 
 ```bash
+# Motion smoothness: per-frame on-screen wobble of the walking / running player (px)
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/motion_probe.tscn
+```
+
+```bash
 # Static check of every script
 bash tools/build/check_scripts.sh
 ```

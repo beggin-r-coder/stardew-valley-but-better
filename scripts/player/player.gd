@@ -60,7 +60,12 @@ func _physics_process(delta: float) -> void:
 		visual_root.rotation.y = yaw  # card faces the fixed camera direction
 	machine.physics_update(delta)
 	detector.facing = facing_vector()
-	RenderingServer.global_shader_parameter_set(&"player_position", global_position)
+
+
+
+func _process(_delta: float) -> void:
+	# grass push / occlusion follow the rendered (interpolated) body, every frame
+	RenderingServer.global_shader_parameter_set(&"player_position", get_global_transform_interpolated().origin)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -180,6 +185,7 @@ func load_dict(d: Dictionary) -> void:
 	var p: Array = d.get("position", [0, 0, 0])
 	global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	velocity = Vector3.ZERO
+	reset_physics_interpolation()
 	anim.direction = clampi(int(d.get("facing", 2)), 0, 7)
 	anim.play(&"idle", true)
 	stats.load_dict(d.get("stats", {}))

@@ -6,7 +6,12 @@ extends Node3D
 ## * Dead zone + velocity look-ahead, separate (slower) vertical smoothing
 ## * Orthographic size chosen so one sprite texel = an integer number of screen
 ##   pixels (crisp pixel art at every resolution); zoom steps between integer scales
-## * Optional texel snapping of the camera position to stop texture shimmer
+## * Follows the *interpolated* target transform, so with physics interpolation the
+##   camera and the rendered player move in lock-step at any refresh rate (no judder
+##   on 90/120 Hz screens or when frame times wobble)
+## * Soft dead zone (follow strength eases in) - no stop/start snaps at its edge
+## * Optional pixel snapping of the camera position: whole *screen* pixels, so the
+##   world never shimmers but the camera glides in 1 px steps instead of 1 texel
 ## * World bounds clamp; no free orbit (fixed view preserves the 2D sprite read)
 
 signal zoom_changed(level: int)
@@ -47,6 +52,8 @@ var cinematic := false  ## when true the caller drives `focus` directly (menu pa
 
 
 func _ready() -> void:
+	# driven every rendered frame from interpolated data; must not be interpolated again
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.near = 0.5
 	cam.far = distance * 3.0
@@ -93,7 +100,7 @@ func _recompute_size() -> void:
 
 func snap_to_target() -> void:
 	if target:
-		focus = target.global_position
+		focus = _target_position()
 		_look = Vector3.ZERO
 		_apply_position()
 
@@ -111,7 +118,7 @@ func _process(delta: float) -> void:
 	if cinematic or target == null:
 		_apply_position()
 		return
-	var goal := target.global_position
+	var goal := _target_position()
 	var vel := Vector3.ZERO
 	if target is CharacterBody3D:
 		vel = (target as CharacterBody3D).velocity
@@ -120,12 +127,13 @@ func _process(delta: float) -> void:
 	_look = _look.lerp(look_goal, 1.0 - exp(-look_ahead_sharpness * delta))
 	goal += _look
 	# dead zone on the ground plane
+	# soft dead zone: follow strength ramps in over the zone instead of switching on
 	var off := Vector2(goal.x - focus.x, goal.z - focus.z)
-	if off.length() > dead_zone:
-		var desired := Vector2(focus.x, focus.z) + off - off.normalized() * dead_zone * 0.5
-		var t := 1.0 - exp(-follow_sharpness * delta)
-		focus.x = lerpf(focus.x, desired.x, t)
-		focus.z = lerpf(focus.z, desired.y, t)
+	var w := smoothstep(0.0, dead_zone, off.length())
+	if w > 0.0:
+		var t := 1.0 - exp(-follow_sharpness * w * delta)
+		focus.x = lerpf(focus.x, goal.x, t)
+		focus.z = lerpf(focus.z, goal.z, t)
 	focus.y = lerpf(focus.y, goal.y, 1.0 - exp(-vertical_sharpness * delta))
 	if bounds.size != Vector2.ZERO:
 		focus.x = clampf(focus.x, bounds.position.x, bounds.end.x)
@@ -133,12 +141,32 @@ func _process(delta: float) -> void:
 	_apply_position()
 
 
+## Rendered (interpolated) target position; falls back to the raw transform.
+func _target_position() -> Vector3:
+	if target.is_inside_tree() and get_tree().physics_interpolation:
+		return target.get_global_transform_interpolated().origin
+	return target.global_position
+
+
+## World size of one rendered 3D pixel (vertical camera extent / 3D buffer height).
+func screen_pixel_size() -> float:
+	var vp := get_viewport()
+	if vp == null:
+		return 1.0 / pixels_per_meter
+	var rows := float(vp.get_visible_rect().size.y)
+	if vp == get_tree().root:
+		rows = float(get_tree().root.size.y)
+	rows *= vp.scaling_3d_scale
+	return _size / maxf(rows, 1.0)
+
+
 func _apply_position() -> void:
 	var p := focus + Vector3(0.0, 0.6, 0.0)
 	if texel_snap:
-		# snap in camera-plane coordinates to the world texel grid
+		# snap in camera-plane coordinates to the screen-pixel grid: a static world
+		# shifted by whole pixels cannot shimmer, and 1 px steps read as smooth motion
 		var b := cam.global_basis if cam.is_inside_tree() else cam.basis
-		var tex := 1.0 / pixels_per_meter
+		var tex := screen_pixel_size()
 		var x := snappedf(p.dot(b.x), tex)
 		var y := snappedf(p.dot(b.y), tex)
 		var z := p.dot(b.z)

@@ -109,6 +109,10 @@ func _build_graphics() -> void:
 		func(x: float) -> void: Settings.set_value("particle_quality", x)))
 	_row(p, "Lighting effects (glow, fog)", _check("lighting_effects",
 		func(on: bool) -> void: Settings.set_value("lighting_effects", on)))
+	_row(p, "Depth of field", _check("depth_of_field",
+		func(on: bool) -> void: Settings.set_value("depth_of_field", on)))
+	_row(p, "Depth of field strength", _slider("dof_strength", 0.2, 1.5, 0.05,
+		func(x: float) -> void: Settings.set_value("dof_strength", x)))
 	_row(p, "Day / night cycle", _check("dynamic_lighting",
 		func(on: bool) -> void: Settings.set_value("dynamic_lighting", on)))
 	_row(p, "Frame rate limit", _option("fps_limit", ["30", "60", "Unlimited"],
@@ -149,6 +153,8 @@ func _sync() -> void:
 	_widgets.particle_quality.value = Settings.particle_quality
 	_widgets.lighting_effects.button_pressed = Settings.lighting_effects
 	_widgets.dynamic_lighting.button_pressed = Settings.dynamic_lighting
+	_widgets.depth_of_field.button_pressed = Settings.depth_of_field
+	_widgets.dof_strength.value = Settings.dof_strength
 	_widgets.fps_limit.selected = {30: 0, 60: 1}.get(Settings.fps_limit, 2)
 	_widgets.show_perf_overlay.button_pressed = Settings.show_perf_overlay
 	for bus in ["Master", "Music", "Ambience", "SFX", "UI"]:

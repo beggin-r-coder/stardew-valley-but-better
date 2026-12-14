@@ -30,8 +30,9 @@ func _ready() -> void:
 	light.omni_range = light_range
 	light.light_energy = light_energy
 	light.position = Vector3(0, 0.8, 0.2)
-	light.shadow_enabled = false
 	add_child(light)
+	Settings.changed.connect(_apply_shadows)
+	_apply_shadows()
 	sparks = CPUParticles3D.new()
 	sparks.mesh = Effects.quad(0.09)
 	sparks.material_override = Effects.material("dust", 3.0)
@@ -90,3 +91,14 @@ func _process(delta: float) -> void:
 		_frame_t = fmod(_frame_t, 1.0)
 		flames.frame = (flames.frame + 1) % maxi(flames.hframes, 1)
 	light.light_energy = light_energy * (0.86 + 0.1 * sin(_t * 13.0) + 0.06 * sin(_t * 31.0 + 1.3))
+
+
+## Firelight casts real shadows (player, logs, tents flicker around it) on Ultra; the
+## cubemap pass re-renders nearby geometry six times, too much for phones.
+func _apply_shadows() -> void:
+	light.shadow_enabled = Settings.shadow_quality >= 3
+	light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	light.shadow_bias = 0.08
+	light.shadow_normal_bias = 1.5
+	light.shadow_blur = 1.5
+	light.shadow_opacity = 0.9

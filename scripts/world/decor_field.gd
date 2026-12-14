@@ -7,11 +7,13 @@ extends MultiMeshInstance3D
 
 
 func _ready() -> void:
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Settings.changed.connect(_apply)
 	_apply()
 
 
 func _apply() -> void:
+	# grass tufts throw little shadows on High / Ultra (one extra draw per chunk)
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Settings.shadow_quality >= 2 \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if multimesh:
 		multimesh.visible_instance_count = int(multimesh.instance_count * clampf(Settings.vegetation_density, 0.0, 1.0))

@@ -13,13 +13,17 @@ const QUALITY_NAMES := ["Low", "Medium", "High", "Ultra"]
 
 const PRESETS := {
 	Quality.LOW: {"render_scale": 0.75, "shadow_quality": 0, "vegetation_density": 0.45,
-		"particle_quality": 0.35, "lighting_effects": false, "dynamic_lighting": false, "fps_limit": 30},
+		"particle_quality": 0.35, "lighting_effects": false, "dynamic_lighting": false, "fps_limit": 30,
+		"depth_of_field": false},
 	Quality.MEDIUM: {"render_scale": 0.9, "shadow_quality": 1, "vegetation_density": 0.75,
-		"particle_quality": 0.7, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 60},
+		"particle_quality": 0.7, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 60,
+		"depth_of_field": true},
 	Quality.HIGH: {"render_scale": 1.0, "shadow_quality": 2, "vegetation_density": 1.0,
-		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 60},
+		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 0,
+		"depth_of_field": true},
 	Quality.ULTRA: {"render_scale": 1.0, "shadow_quality": 3, "vegetation_density": 1.0,
-		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 0},
+		"particle_quality": 1.0, "lighting_effects": true, "dynamic_lighting": true, "fps_limit": 0,
+		"depth_of_field": true},
 }
 
 var quality: int = Quality.HIGH
@@ -29,7 +33,9 @@ var vegetation_density: float = 1.0  # 0..1
 var particle_quality: float = 1.0    # 0..1
 var lighting_effects: bool = true    # glow / fog / extra local lights
 var dynamic_lighting: bool = true    # false = static lighting (low-end), day/night frozen
-var fps_limit: int = 60
+var fps_limit: int = 0                # 0 = match the display (vsync), smooth on 90/120 Hz
+var depth_of_field: bool = true      # HD-2D tilt-shift blur
+var dof_strength: float = 1.0        # 0..1.5
 var volumes := {"Master": 0.9, "Music": 0.55, "Ambience": 0.8, "SFX": 0.9, "UI": 0.8}
 var force_touch_controls: bool = false
 var show_perf_overlay: bool = false
@@ -94,6 +100,7 @@ func _apply_preset_values(q: int) -> void:
 	lighting_effects = p.lighting_effects
 	dynamic_lighting = p.dynamic_lighting
 	fps_limit = p.fps_limit
+	depth_of_field = p.depth_of_field
 
 
 func set_value(key: String, value: Variant) -> void:
@@ -148,4 +155,4 @@ func to_dict() -> Dictionary:
 func _keys() -> PackedStringArray:
 	return PackedStringArray(["quality", "render_scale", "shadow_quality", "vegetation_density", "particle_quality",
 		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_perf_overlay",
-		"camera_zoom", "joystick_deadzone"])
+		"camera_zoom", "joystick_deadzone", "depth_of_field", "dof_strength"])

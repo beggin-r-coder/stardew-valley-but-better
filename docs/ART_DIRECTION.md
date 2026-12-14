@@ -9,7 +9,8 @@
 ## Camera and projection
 
 - **Orthographic** camera with **pitch 40°** and **fixed yaw 0°**. There is no free orbit. Zoom has 3 levels: 0.75 / 1.0 / 1.3.
-- The orthographic size is snapped so **one sprite texel = an integer number of screen pixels**, which avoids shimmering. The camera position is snapped to the world texel grid.
+- The orthographic size is snapped so **one sprite texel = an integer number of screen pixels**, which avoids shimmering. The camera position is snapped to whole **screen pixels** (not texels), so the world never shimmers but the camera glides in 1 px steps.
+- **Smooth follow.** The camera follows the *interpolated* player (physics runs at 60 Hz with interpolation), so body and camera move in lock-step on 60, 90 and 120 Hz screens. The dead zone is soft: follow strength ramps in across it instead of switching on. Movement is eased too: velocity approaches its target exponentially, so starts, stops and turns flow.
 - **Sprites are rendered at a 24° elevation.**
   - In-game they are upright cards that face the camera's yaw.
   - The `sprite_stretch` global shader uniform (`1/cos(pitch)`) restores their on-screen proportions, so sprites stay square-pixeled at any pitch between 35° and 50°.
@@ -74,6 +75,8 @@ See `docs/images/character_sheet.png`.
 - **Variation.** Large, quantised macro colour patches (warmer highs, cooler hollows) break up the tiling.
 - **Life in the light.** Cloud shadows drift across terrain, sprites and buildings by day. They are texel-snapped, so their edges stay pixel edges.
 - **Aerial haze.** A faint haze toward the top of the screen, tinted with the sky colour, plus a soft vignette. In a top-down orthographic view, "up the screen" means "farther away", so this restores a sense of distance.
+- **Depth of field (HD-2D tilt-shift).** A sharp band follows the player's screen row (eased, so focus never jumps). Above it the world blurs strongly (far), below it more gently (near). It is a bokeh-like spiral gather in `depth_of_field.gdshader`, drawn under the haze and HUD, and it covers particles too. Settings → Graphics: on/off and strength. Samples per pixel: 8 / 10 / 16 / 24 for Low / Medium / High / Ultra (off on Low by default).
+- **Shadows.** The sun stays fairly low all day (24°–50°), so shadows are long and read as depth. Day shadows are nearly opaque (0.96); ambient light keeps them cool rather than black. Soft PCF filtering scales with the shadow preset. On High and Ultra, grass tufts cast little shadows. On Ultra, the campfire casts real cubemap shadows at night.
 
 ## Grass and flowers
 

@@ -103,6 +103,10 @@ func _spawn_ambient_particles() -> void:
 
 
 func _build_ui() -> void:
+	var dof := DepthOfField.new()
+	dof.name = "DepthOfField"
+	dof.follow = player
+	add_child(dof)
 	add_child(ScreenGrade.new())
 	hud = HUD.new()
 	add_child(hud)
@@ -492,6 +496,7 @@ func teleport(name: String) -> void:
 	var p: Vector3 = teleport_points().get(name, player.global_position)
 	player.global_position = p
 	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()  # jump, don't glide from the old spot
 	game_camera.snap_to_target()
 
 
