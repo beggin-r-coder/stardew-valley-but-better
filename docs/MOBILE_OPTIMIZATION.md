@@ -11,9 +11,9 @@ Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unle
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
 | Main menu (live world) | 82 | 229 | 60.5k | 2232 |
-| Spawn clearing | 88 | 252 | 60.5k | 2235 |
+| Spawn clearing | 88 | 252 | 63.1k | 2235 |
 | Abandoned camp, night | 131 | 266 | 61.3k | 2250 |
-| Cottage | 130 | 263 | 60.6k | 2250 |
+| Cottage | 130 | 265 | 63.1k | 2250 |
 | Low preset (camp) | 69 | 202 | 54.1k | 2250 |
 | Ultra preset (camp) | 105 | 237 | 57.3k | 2250 |
 

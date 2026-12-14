@@ -21,7 +21,7 @@ uniform sampler2D rock_tex : source_color, filter_nearest, repeat_enable;
 uniform float texels_per_meter = 48.0;
 uniform float tex_size = 128.0;
 uniform float cliff_start = 0.62;   // normal.y below this -> rock
-uniform float edge_noise = 0.38;
+uniform float edge_noise = 0.4;
 uniform float bump_strength = 1.5;  // relief strength of the height maps
 uniform float ao_strength = 0.75;
 uniform float macro_strength = 0.09;
@@ -59,20 +59,42 @@ vec4 mat_sample(int m, vec2 uv) {
 	return texture(grass_tex, uv);
 }
 
-void fragment() {
-	float scale = texels_per_meter / tex_size;
-	vec2 texel = floor(v_world.xz * texels_per_meter);
-	// 2x2-texel grain on material borders: chunky pixel transitions, not salt-and-pepper
-	vec2 g2 = floor(texel / 2.0);
-	float n = hash(g2 * 0.5 + floor(texel / 6.0)) - 0.5;
-	float n2 = hash(floor(texel / 4.0)) - 0.5;
-	vec4 w = COLOR + vec4(n, n2, -n, n2 * 0.7) * edge_noise;
+// Material id for a texel: vertex weights pushed around by smooth clump noise that
+// is sampled per 3x3-texel block, so borders form organic blobs with chunky stepped
+// edges (the reference look) instead of per-texel static.
+int pick(vec2 texel, vec4 weights) {
+	vec2 blk = floor(texel / 3.0);
+	vec2 bw = (blk * 3.0 + 1.5) / texels_per_meter;
+	// one-block jitter steps the edges like hand-placed pixels (no straight triangle seams)
+	float j = (hash(blk) - 0.5) * 0.45;
+	float n1 = vnoise(bw * 2.2) * 0.55 + vnoise(bw * 5.3 + 7.3) * 0.45 - 0.5 + j;
+	float n2 = vnoise(bw * 1.9 + 31.7) * 0.55 + vnoise(bw * 4.7 + 2.1) * 0.45 - 0.5 + j;
+	vec4 w = weights + vec4(n1, n2, -n1, n2 * 0.8) * edge_noise;
 	int m = 0;
 	float best = 0.42;
 	if (w.a > best) { best = w.a; m = 1; }
 	if (w.g > best) { best = w.g; m = 2; }
 	if (w.b > best) { best = w.b; m = 3; }
 	if (w.r > best) { best = w.r; m = 4; }
+	return m;
+}
+
+bool is_turf(int m) {
+	return m == 0 || m == 1 || m == 2;
+}
+
+void fragment() {
+	float scale = texels_per_meter / tex_size;
+	vec2 texel = floor(v_world.xz * texels_per_meter);
+	float n = hash(floor(texel / 2.0)) - 0.5;
+	int m = pick(texel, COLOR);
+	// grass overhang: bare ground just below (screen-down = +z) a turf edge sits in its
+	// shadow; the turf edge itself catches a light lip
+	int above = pick(texel - vec2(0.0, 3.0), COLOR);
+	int below = pick(texel + vec2(0.0, 3.0), COLOR);
+	float lip = 0.0;
+	if (!is_turf(m) && is_turf(above)) { lip = -1.0; }
+	else if (is_turf(m) && !is_turf(below) && below != 5) { lip = 1.0; }
 	// texel-centred uv keeps the relief pixel-aligned
 	vec2 uv = (texel + 0.5) / texels_per_meter * scale;
 	vec2 du = vec2(1.0 / tex_size, 0.0);
@@ -102,6 +124,10 @@ void fragment() {
 	vec3 nrm = normalize(base_n - (tx * hx + tz * hz) * bump_strength);
 	if (m == 5) {
 		if (slope > cliff_start - 0.06) { col *= 0.78; }   // dark lip where cliff meets the top
+	} else if (lip < 0.0) {
+		col *= vec3(0.66, 0.68, 0.74);                      // shadow under the turf edge
+	} else if (lip > 0.0) {
+		col = mix(col, col * vec3(1.18, 1.16, 1.0), 0.8);    // sunlit turf lip
 	}
 	// macro variation: large soft patches, quantised so it stays pixel-art
 	float mv = vnoise(v_world.xz * 0.09) * 0.65 + vnoise(v_world.xz * 0.31) * 0.35;

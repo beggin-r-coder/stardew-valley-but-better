@@ -396,7 +396,7 @@ func _build_water() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := RIVER_HALF + 0.9
-	var across := 8
+	var across := 24
 	var z := Z0 - 2.0
 	var rows: Array = []
 	while z <= Z1 + 2.0:
@@ -404,7 +404,11 @@ func _build_water() -> void:
 		var cx := river_x(z)
 		for k in across + 1:
 			var u := float(k) / across * 2.0 - 1.0
-			row.append([Vector3(cx + u * half, WATER_Y, z), 1.0 - absf(u), z * 0.12, (u + 1.0) * 0.5])
+			var wx := cx + u * half
+			# true water depth over the terrain (0 at the shoreline .. 1 at 1.2 m) for
+			# shoreline foam and depth bands in water.gdshader
+			var depth := clampf((WATER_Y - height_at(wx, z)) / 1.2, 0.0, 1.0)
+			row.append([Vector3(wx, WATER_Y, z), 1.0 - absf(u), z * 0.12, (u + 1.0) * 0.5, depth])
 		rows.append(row)
 		z += 1.0
 	for r in rows.size() - 1:
@@ -412,7 +416,7 @@ func _build_water() -> void:
 			var q := [rows[r][k], rows[r][k + 1], rows[r + 1][k], rows[r + 1][k + 1]]
 			for vi in [0, 1, 2, 1, 3, 2]:
 				var v: Array = q[vi]
-				st.set_color(Color(v[1], 0, 0))
+				st.set_color(Color(v[1], v[4], 0))
 				st.set_uv(Vector2(v[2], v[3]))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(v[0])

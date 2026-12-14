@@ -54,6 +54,15 @@ See `docs/images/character_sheet.png`.
 
 ## Ground and depth
 
+- **Material borders are clumpy, not noisy.** The terrain shader picks the material per
+  3×3-texel block (the trees' big-pixel size) from the painted weights plus smooth clump noise
+  and a one-block jitter, so grass and dirt meet in organic blobs with stepped edges. Where turf
+  overhangs bare ground, the dirt just below (screen-down) sits in a one-block shadow and the
+  turf edge catches a light lip, as in the ground reference sheets.
+- **River.** It is drawn at 16 px/m like the trees. The region builder bakes the true water
+  depth into the mesh, so the shader can band it (sandy shore → teal shallows → deep blue,
+  dithered borders). Pebbles show through the shallows; foam laps exactly at the shoreline with
+  a broken second line; thin flow streaks drift downstream; glints sparkle in open water.
 - **Every terrain material has a distinct structure** (meadow, lush and dirt follow the team's
   ground reference sheets):
   - meadow grass: a soft, low-contrast mottled base with evenly scattered "w" tufts (lit tips,
@@ -76,6 +85,13 @@ See `docs/images/character_sheet.png`.
 - **Life in the light.** Cloud shadows drift across terrain, sprites and buildings by day. They are texel-snapped, so their edges stay pixel edges.
 - **Aerial haze.** A faint haze toward the top of the screen, tinted with the sky colour, plus a soft vignette. In a top-down orthographic view, "up the screen" means "farther away", so this restores a sense of distance.
 - **Depth of field (HD-2D tilt-shift).** A sharp band follows the player's screen row (eased, so focus never jumps). Above it the world blurs strongly (far), below it more gently (near). It is a bokeh-like spiral gather in `depth_of_field.gdshader`, drawn under the haze and HUD, and it covers particles too. Settings → Graphics: on/off and strength. Samples per pixel: 8 / 10 / 16 / 24 for Low / Medium / High / Ultra (off on Low by default).
+- **Colour grade** (same post pass, on with "Lighting effects"): cool lifted shadows, warm
+  highlights, a gentle S-curve, and slightly calmer saturation where green dominates, so the
+  palette reads as one image instead of loud lime.
+- **Light shafts.** Chunky, posterised diagonal sunbeams (4×4-pixel blocks, 3 levels) pour in
+  from the sun's side when it is low: mornings and late afternoons. They are strongest when the
+  player is near woods (forest amount sampled from `ground_surface.res`) and faint in open
+  meadow.
 - **Shadows.** The sun stays fairly low all day (24°–50°), so shadows are long and read as depth. Day shadows are nearly opaque (0.96); ambient light keeps them cool rather than black. Soft PCF filtering scales with the shadow preset. On High and Ultra, grass tufts cast little shadows. On Ultra, the campfire casts real cubemap shadows at night.
 
 ## Grass and flowers

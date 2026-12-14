@@ -70,6 +70,9 @@ func apply_time(h: float) -> void:
 		env.fog_light_color = s[4]
 	get_tree().call_group(&"night_listeners", &"set_night", night_factor)
 	get_tree().call_group(&"screen_grade", &"set_haze", s[4])
+	# post grade + light shafts: sun direction (screen side), how low it is, its colour
+	var dt := clampf((h - 6.0) / 14.0, 0.0, 1.0)
+	get_tree().call_group(&"post_fx", &"set_sun", dt, night_factor, s[0])
 	# drifting cloud shadows only by day (they read as noise under moonlight)
 	RenderingServer.global_shader_parameter_set(&"cloud_strength",
 		0.42 * (1.0 - night_factor) if Settings.lighting_effects else 0.0)

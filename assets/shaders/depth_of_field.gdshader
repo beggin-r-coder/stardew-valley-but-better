@@ -1,5 +1,7 @@
-// HD-2D depth of field (tilt-shift), drawn over the 3D image and under the haze/HUD.
+// Post pass over the 3D image (under the haze/HUD): HD-2D depth of field, light
+// shafts and a colour grade.
 //
+// Depth of field (tilt-shift):
 // In this fixed-pitch orthographic view, screen height is depth: the top of the
 // screen is far away, the bottom is close to the lens. A sharp band follows the
 // player's screen row; blur grows smoothly above it (far, strong) and below it
@@ -19,6 +21,13 @@ uniform float near_radius = 4.5;
 uniform float bokeh = 0.6;           // extra weight for bright samples
 uniform float strength = 1.0;
 uniform int taps = 16;               // samples per blurred pixel (quality)
+// colour grade: cool lifted shadows, warm highlights, a gentle S-curve, calmer greens
+uniform float grade = 1.0;
+uniform float night = 0.0;
+// light shafts: chunky diagonal sunbeams, strongest near trees with a low sun
+uniform float shafts = 0.0;          // 0..1 overall strength
+uniform float shaft_dir = -1.0;      // -1 = sun on the left (morning), +1 = right
+uniform vec4 shaft_color : source_color = vec4(1.0, 0.86, 0.6, 1.0);
 
 const float GOLDEN = 2.39996323;
 
@@ -35,14 +44,43 @@ float coc(float y) {
 	return t * near_radius;
 }
 
+vec3 grade_color(vec3 c) {
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	// calmer, less neon greens: pull back saturation where green dominates
+	float greenness = clamp((c.g - max(c.r, c.b)) * 3.0, 0.0, 1.0);
+	c = mix(vec3(l), c, 1.0 - 0.16 * greenness);
+	// split toning (night pushes everything a touch cooler)
+	vec3 cool = mix(vec3(0.93, 0.99, 1.07), vec3(0.86, 0.93, 1.12), night);
+	vec3 warm = mix(vec3(1.05, 1.01, 0.93), vec3(0.98, 1.0, 1.03), night);
+	c *= mix(cool, warm, smoothstep(0.15, 0.75, l));
+	// gentle S-curve for depth
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
+	return c;
+}
+
+float shaft_mask(vec2 uv, vec2 px) {
+	// chunky: evaluated on 4x4-pixel blocks and posterised to 3 levels
+	vec2 q = floor(uv / (px * 4.0)) * px * 4.0;
+	float aspect = px.y / px.x;
+	vec2 p = vec2(q.x * aspect, q.y);
+	float u = p.x * 0.8 - shaft_dir * p.y * 0.6;      // across the beams
+	float t = TIME * 0.035;
+	float b = sin(u * 9.0 + t * 6.0) * 0.5 + sin(u * 23.0 - t * 9.0 + 1.7) * 0.3 + sin(u * 4.0 + t * 3.0) * 0.4;
+	b = smoothstep(0.35, 0.95, b);
+	float fade = 1.0 - smoothstep(0.15, 1.05, q.y);     // beams pour in from the top
+	float s = b * fade;
+	return floor(s * 3.0 + 0.5) / 3.0;
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	// radius in pixels, scaled so the look is the same at 720p and 1440p
 	float scale = (1.0 / SCREEN_PIXEL_SIZE.y) / 720.0;
 	float r = coc(uv.y) * strength * scale;
 	vec3 base = texture(screen_tex, uv).rgb;
+	vec3 outc;
 	if (r < 0.35) {
-		COLOR = vec4(base, 1.0);
+		outc = base;
 	} else {
 		vec3 acc = base;
 		float wsum = 1.0;
@@ -60,6 +98,14 @@ void fragment() {
 			acc += c * w;
 			wsum += w;
 		}
-		COLOR = vec4(acc / wsum, 1.0);
+		outc = acc / wsum;
 	}
+	if (shafts > 0.001) {
+		float m = shaft_mask(uv, SCREEN_PIXEL_SIZE) * shafts;
+		outc = 1.0 - (1.0 - outc) * (1.0 - shaft_color.rgb * m * 0.4);   // screen blend
+	}
+	if (grade > 0.001) {
+		outc = mix(outc, grade_color(outc), grade);
+	}
+	COLOR = vec4(outc, 1.0);
 }

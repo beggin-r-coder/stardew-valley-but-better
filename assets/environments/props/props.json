@@ -755,11 +755,11 @@
  "tree_willow": {
   "file": "tree_willow.png",
   "size": [
-   78,
+   76,
    72
   ],
   "anchor": [
-   39,
+   38,
    70
   ],
   "pixels_per_meter": 16,

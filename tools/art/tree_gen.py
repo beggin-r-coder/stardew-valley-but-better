@@ -434,10 +434,10 @@ def willow(seed):
     # curtains hang behind and below the dome; the dome is drawn over their roots
     back = [t.pal[0], t.pal[1], t.pal[1], t.pal[2], t.pal[3], t.pal[4]]
     t.strands(0, 86, lambda x: 150 - 30 * (abs(x) / 86) ** 2,
-              lambda x: 70 + 40 * (1 - (abs(x) / 86) ** 2) * t.rng.uniform(0.7, 1.15), back)
+              lambda x: 46 + 44 * (1 - (abs(x) / 86) ** 2) * t.rng.uniform(0.45, 1.15), back)
     t.canopy(0, 160, 74, 36, 7, 22, 30)
     t.strands(0, 70, lambda x: 170 - 34 * (abs(x) / 70) ** 2 + t.rng.uniform(-6, 6),
-              lambda x: 74 + 40 * (1 - (abs(x) / 70) ** 2) * t.rng.uniform(0.6, 1.15), t.leaf_pal_light())
+              lambda x: 40 + 46 * (1 - (abs(x) / 70) ** 2) * t.rng.uniform(0.4, 1.15), t.leaf_pal_light())
     t.base_grass(18)
     return t
 
