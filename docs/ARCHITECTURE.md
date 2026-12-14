@@ -20,11 +20,12 @@ Game (scripts/core/game.gd, PROCESS_MODE_ALWAYS)
 │   │   ├── Terrain (ArrayMesh + HeightMapShape3D), River, RiverBanks, WorldBounds
 │   │   ├── Bridge, Cottage (+CraftingStation), AbandonedCamp (+Campfire, journal), Ruins, EasternGate
 │   │   ├── Resources (ResourceNode ×N, persistent ids)
-│   │   ├── Vegetation (PixelProp trees/bushes), Decor (MultiMesh chunks), Ambience (audio emitters)
+│   │   ├── Vegetation (ForestField MultiMesh chunks + VegetationBodies colliders), Decor (MultiMesh chunks), Ambience (audio emitters)
+│   │   ├── Backdrop (terrain ring + MultiMesh tree chunks beyond the walkable map; no collision)
 │   │   ├── Markers (Spawn, MenuCam0..4)
 │   │   └── Placed (runtime: campfires the player placed)
 │   ├── Player (player.tscn)
-│   ├── GameCamera (orthographic rig)
+│   ├── GameCamera (low-angle perspective rig: 22° pitch, 30° FOV, zoom = dolly)
 │   ├── AmbientParticles ×2 (dust motes, fireflies)
 │   ├── Wind (WindSystem: gust events, `wind_gust` shader global, wind streaks)
 │   ├── LeafFall (leaves shed from nearby broadleaf crowns, drift with the wind)
@@ -104,5 +105,12 @@ Settings are stored separately in `settings.cfg`.
 
 1. Build a scene whose root uses `WorldRegion`, with `Markers/Spawn` and optional `MenuCam*` markers. `tools/build/build_region.gd` is the reference generator; you can also hand-build the region in the editor.
 2. Point `game.tscn`'s `Region` at it.
+3. The low perspective camera sees 40–60 m past the player, so a region needs scenery beyond its
+   walkable edge. The reference builder adds a `Backdrop` ring (terrain continued outward, rising
+   into wooded ridges, the river valley carried on) and keeps the land south of the map low.
+4. For draw-call cost, the builder places vegetation as `PixelProp`s (simple to reason about for
+   spacing and baked AO), then `_batch_vegetation()` turns them into `ForestField` MultiMesh
+   chunks and `_merge_structures()` merges each structure's plain boxes per material. A region
+   built by hand in the editor can keep individual `PixelProp`s; it just costs more draws.
 
 Saves already key region state by `region_id`.

@@ -13,7 +13,7 @@ Phase 1 is a playable HD-2D slice in Godot 4.7:
 
 | Area | Status | Notes |
 |---|---|---|
-| 3D world + orthographic 40° camera, fixed yaw | ✅ | Integer pixel scale, texel snapping, dead zone, look-ahead, 3 zoom levels, region bounds |
+| 3D world + fixed-yaw camera (Phase 1: orthographic 40°; now a low 22° perspective view) | ✅ | Integer pixel scale, texel snapping, dead zone, look-ahead, 3 zoom levels, region bounds |
 | Player: CharacterBody3D + Sprite3D, 8 dirs | ✅ | Idle / walk / run / gather / interact; direction hysteresis; mirroring fallback |
 | Movement | ✅ | Camera-relative, analogue, acceleration and deceleration, sprint drains stamina, exhaustion lockout, regen |
 | FSM | ✅ | Idle, Walk, Run, Gather, Interact, Disabled |
@@ -58,6 +58,7 @@ All screenshots were captured by the smoke test from the running game.
 | ![](screenshots/12_lookout.png) Forest edge near the lookout | ![](screenshots/14_touch_controls.png) Touch controls (forced on desktop) and a placed campfire |
 | ![](screenshots/18_woods_gust.png) Pixel-art woods and forest floor during a wind gust | ![](screenshots/19_footstep_dust_and_splash.png) Footstep dust on the path, splash and ripples in the shallows |
 | ![](screenshots/13b_settings.png) Settings | ![](screenshots/15_sign_dialog.png) Readable sign |
+| ![](screenshots/20_wide_view.png) Low perspective camera, widest zoom | ![](screenshots/21_backdrop_east.png) East edge: backdrop hills and forest beyond the map |
 
 Character sheet: [images/character_sheet.png](images/character_sheet.png)
 

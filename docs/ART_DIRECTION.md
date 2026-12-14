@@ -8,12 +8,16 @@
 
 ## Camera and projection
 
-- **Orthographic** camera with **pitch 40°** and **fixed yaw 0°**. There is no free orbit. Zoom has 3 levels: 0.75 / 1.0 / 1.3.
-- The orthographic size is snapped so **one sprite texel = an integer number of screen pixels**, which avoids shimmering. The camera position is snapped to whole **screen pixels** (not texels), so the world never shimmers but the camera glides in 1 px steps.
+- **Low-angle perspective** camera (HD-2D diorama view): **pitch 22°**, **vertical FOV 30°**, **fixed yaw 0°**. There is no free orbit. The ground recedes into the distance, so the land ahead, the river valley and the forested ridges beyond the map give the scene depth. Zoom has 3 levels: 0.75 / 1.0 / 1.3.
+- **Pixel scale at the focus plane.** The view height *at the player* is snapped so **one sprite texel = an integer number of screen pixels** there; zoom dollies the camera (17–29 m from the player) rather than changing the lens. Things nearer or farther are naturally larger or smaller, which is the look of the reference. Screen-pixel snapping of the camera only applies to the old orthographic mode (`perspective = false`), because parallax makes it meaningless in perspective.
+- **Framing.** The camera aims about 1 m ahead of the player along the view direction, so the player stands a little below the centre and more of the land ahead shows.
+- **Foreground fade.** Trees and other props that can hide the player dissolve with an ordered dither when they come within 45–68% of the focus distance of the lens, so a foreground crown never fills the screen. The near depth-of-field blur turns the dither into a soft veil. The per-pixel cut-out around the player still works as before.
+- **Backdrop.** A ring of land around the walkable map (out to about 40–55 m past its edges) continues the terrain: the river leaves through a valley and wooded ridges rise with distance. It uses the same terrain material on a 1 m grid plus about 1,400 tree cards in MultiMesh chunks. It has no collision and casts no shadows. The land south of the map stays low, because the camera looks north from there.
+- **Distance.** Depth fog (begins 22 m from the lens, reaches 62% at 100 m, tinted with the sky colour) adds aerial perspective; together with the far blur it softens the backdrop.
 - **Smooth follow.** The camera follows the *interpolated* player (physics runs at 60 Hz with interpolation), so body and camera move in lock-step on 60, 90 and 120 Hz screens. The dead zone is soft: follow strength ramps in across it instead of switching on. Movement is eased too: velocity approaches its target exponentially, so starts, stops and turns flow.
 - **Sprites are rendered at a 24° elevation.**
   - In-game they are upright cards that face the camera's yaw.
-  - The `sprite_stretch` global shader uniform (`1/cos(pitch)`) restores their on-screen proportions, so sprites stay square-pixeled at any pitch between 35° and 50°.
+  - The `sprite_stretch` global shader uniform (`1/cos(pitch)`) restores their on-screen proportions, so sprites stay square-pixeled at the camera's pitch (exact at the screen centre; perspective adds a little foreshortening toward the top and bottom).
 
 ## Texel density
 
@@ -83,7 +87,7 @@ See `docs/images/character_sheet.png`.
   - Gentle mounds and dips (flattened on paths and around buildings) let the sun model the ground.
 - **Variation.** Large, quantised macro colour patches (warmer highs, cooler hollows) break up the tiling.
 - **Life in the light.** Cloud shadows drift across terrain, sprites and buildings by day. They are texel-snapped, so their edges stay pixel edges.
-- **Aerial haze.** A faint haze toward the top of the screen, tinted with the sky colour, plus a soft vignette. In a top-down orthographic view, "up the screen" means "farther away", so this restores a sense of distance.
+- **Aerial haze.** Real depth fog (see Camera and projection) plus a faint screen haze toward the top, tinted with the sky colour, and a soft vignette.
 - **Depth of field (HD-2D tilt-shift).** A sharp band follows the player's screen row (eased, so focus never jumps). Above it the world blurs strongly (far), below it more gently (near). It is a bokeh-like spiral gather in `depth_of_field.gdshader`, drawn under the haze and HUD, and it covers particles too. Settings → Graphics: on/off and strength. Samples per pixel: 8 / 10 / 16 / 24 for Low / Medium / High / Ultra (off on Low by default).
 - **Colour grade** (same post pass, on with "Lighting effects"): cool lifted shadows, warm
   highlights, a gentle S-curve, and slightly calmer saturation where green dominates, so the

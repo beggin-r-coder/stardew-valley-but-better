@@ -2,8 +2,9 @@
 // shafts and a colour grade.
 //
 // Depth of field (tilt-shift):
-// In this fixed-pitch orthographic view, screen height is depth: the top of the
-// screen is far away, the bottom is close to the lens. A sharp band follows the
+// In this fixed-pitch, low-angle perspective view, screen height tracks depth: the
+// top of the screen is far away (land stretching to the horizon), the bottom is
+// close to the lens. A sharp band follows the
 // player's screen row; blur grows smoothly above it (far, strong) and below it
 // (near, gentler). The blur is a golden-angle spiral gather (bokeh-like, bright
 // texels bloom a little) with a radius per pixel, so the transition has no seams.

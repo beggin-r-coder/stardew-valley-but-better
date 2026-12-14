@@ -33,7 +33,7 @@ func _process(_d: float) -> void:
 	_pts.append(cam.unproject_position(p))
 	var c := game.game_camera.global_position
 	if _last_cam != Vector3.INF:
-		_cam_steps.append((c - _last_cam).length() / (cam.size / get_viewport().get_visible_rect().size.y))
+		_cam_steps.append((c - _last_cam).length() / (game.game_camera._size / get_viewport().get_visible_rect().size.y))
 	_last_cam = c
 
 

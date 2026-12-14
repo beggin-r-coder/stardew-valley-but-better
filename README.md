@@ -2,11 +2,13 @@
 
 An HD-2D open-world crafting RPG vertical slice built in **Godot 4.7 (GDScript)**.
 It has a real 3D world, hand-pixelled 8-direction sprite characters and props,
-an orthographic 40° camera, dynamic lighting and a day/night cycle. **Android
+a low-angle 22° perspective camera with depth of field, dynamic lighting and a day/night cycle. **Android
 (landscape, touch)** is the primary target; Windows/macOS (keyboard, mouse,
 controller) are secondary.
 
 ![Spawn clearing](docs/screenshots/02_spawn_morning.png)
+
+![Widest zoom: the land recedes to forested ridges beyond the map](docs/screenshots/20_wide_view.png)
 
 ## Running
 
@@ -64,6 +66,12 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/grass_c
 ```bash
 # Trees, ground and effects: dust on the path, splashes in the shallows, a wind gust shedding leaves
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/nature_capture.tscn -- --out=/tmp/nature
+```
+
+```bash
+# Camera views: every zoom level, the four map edges (backdrop must fill the distance), evening
+# Optional tuning: -- --out=/tmp/views --pitch=22 --fov=30 --lead=1.0
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/visual/view_capture.tscn -- --out=/tmp/views
 ```
 
 ```bash

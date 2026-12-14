@@ -6,16 +6,32 @@
 
 ## Measured scene cost
 
-Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unless noted. The camera sees roughly 30 × 17 m.
+Measured by `tests/smoke/smoke_runner.tscn` at 1280×720 on the High preset unless noted. The low perspective camera (22° pitch) sees from a few metres in front of the player to the backdrop ridges 40–60 m away.
 
 | View | Draw calls | Visible objects | Primitives | Nodes |
 |---|---|---|---|---|
-| Main menu (live world) | 82 | 229 | 60.5k | 2232 |
-| Spawn clearing | 88 | 252 | 63.1k | 2235 |
-| Abandoned camp, night | 131 | 266 | 61.3k | 2250 |
-| Cottage | 130 | 265 | 63.1k | 2250 |
-| Low preset (camp) | 69 | 202 | 54.1k | 2250 |
-| Ultra preset (camp) | 105 | 237 | 57.3k | 2250 |
+| Main menu (live world) | 102 | 249 | 110.8k | 1266 |
+| Spawn clearing | 134 | 298 | 112.7k | 1269 |
+| Abandoned camp, night | 149 | 301 | 111.2k | 1287 |
+| Cottage | 178 | 313 | 111.5k | 1284 |
+| Low preset (camp) | 74 | 208 | 96.3k | 1284 |
+| Ultra preset (camp) | 102 | 236 | 102.2k | 1284 |
+
+**Perspective camera.** Switching from the 40° orthographic view to the low perspective view
+(more land in view, plus the backdrop ring) first raised the spawn view from 88 to 229 draw calls
+and from 63k to 111k primitives. Three build-time batching steps brought the draws back down:
+
+- the 371 vegetation sprites (trees, bushes, rocks, ferns) became 32 `ForestField` MultiMesh
+  chunks (24 m, casters and small details separate): about 110 → 23 draws at spawn;
+- the plain boxes of each structure are merged into one mesh per material (39 boxes → 8 meshes):
+  the cottage view went from 221 to 168 draws;
+- the backdrop (about 1,400 tree cards and the terrain ring) is 42 MultiMesh chunks plus one mesh,
+  about 4 draws in a typical view. The ring adds most of the extra primitives (about 35k
+  triangles; trivial for a GPU).
+
+The cottage view (178) is still above the Phase 2 budget of 150 at High. Interactive resource
+nodes (about 32 draws there) and the 16 m grass chunks (about 26) are the next candidates. Medium
+(the phone default) skips grass shadows and uses a shorter shadow distance.
 
 The grass shadows (High and Ultra) add about 8–11 draws: one shadow-pass draw per visible grass
 chunk. The campfire's cubemap shadow (Ultra only) re-renders nearby geometry six times; with it on
@@ -53,8 +69,11 @@ The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible o
 - **Sprites everywhere**:
   - a prop is a single quad, so the primitive cost is negligible;
   - materials are cached per prop id (`PixelProps`) for batching;
+  - the region's static vegetation and the backdrop forest are MultiMesh chunks on one shared
+    atlas material; per-instance `COLOR` carries sway, wind, cut-out and tint
+    (`pixel_sprite.gdshader`, `use_instance_params`);
   - shadows from sprite cards are on only for trees, structures and the player.
-- **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth. The atlas is 1024 / 2048 / 4096 / 8192 by preset (Ultra is capped at 4096 on phones and the web). Soft PCF filtering scales with the preset. Grass casts shadows only on High+. Only the campfire casts point-light shadows, and only on Ultra; lanterns never do.
+- **Shadows**: one directional light with orthogonal mode on Low–High, distance-limited to the visible depth (40 / 44 / 56 / 72 m by preset; the perspective camera sees farther than the old orthographic one). The atlas is 1024 / 2048 / 4096 / 8192 by preset (Ultra is capped at 4096 on phones and the web). Soft PCF filtering scales with the preset. Grass casts shadows only on High+. Only the campfire casts point-light shadows, and only on Ultra; lanterns never do.
 - **Particles**: `CPUParticles3D` with small counts that scale with `particle_quality` (0 turns footstep effects off). The ambient emitters follow the camera or use emission points refreshed around it (leaf fall from nearby crowns, river glints), so a small budget covers the whole screen. One-shot effects go through `Effects.spawn`, which places the emitter before it starts emitting.
 - **Collision**: a heightmap terrain plus simple primitives (cylinders and boxes).
 - **Physics**: 60 Hz with interpolation. The camera and the grass/occlusion shader globals read the *interpolated* player transform, so motion stays smooth at any display refresh rate.

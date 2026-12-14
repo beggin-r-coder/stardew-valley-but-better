@@ -80,6 +80,16 @@ func _collect() -> void:
 		var sz: Vector2 = PixelProps.size_m(id) * float(n.scale.x)
 		var crown: Vector3 = n.global_position + Vector3(0, sz.y * stretch * 0.62, 0)
 		_trees.append([crown, sz.x * 0.33, id])
+	# trees batched into ForestField MultiMesh chunks by the region builder
+	for f in get_tree().get_nodes_in_group(&"forest_fields"):
+		var ff := f as ForestField
+		for i in ff.tree_ids.size():
+			var id := ff.tree_ids[i]
+			if id.begins_with("tree_pine") or id == "tree_cypress":
+				continue
+			var sz: Vector2 = PixelProps.size_m(id) * ff.tree_scales[i]
+			var crown: Vector3 = ff.global_transform * ff.tree_bases[i] + Vector3(0, sz.y * stretch * 0.62, 0)
+			_trees.append([crown, sz.x * 0.33, id])
 	_apply_quality()
 
 

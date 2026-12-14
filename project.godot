@@ -190,7 +190,11 @@ player_position={
 }
 sprite_stretch={
 "type": "float",
-"value": 1.3054
+"value": 1.0785
+}
+camera_near_fade={
+"type": "vec2",
+"value": Vector2(0, 0)
 }
 cloud_strength={
 "type": "float",

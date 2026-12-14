@@ -28,6 +28,12 @@ const X1 := 44.0
 const Z0 := -38.0
 const Z1 := 38.0
 const STEP := 0.5
+# backdrop ring around the playable map (seen by the low perspective camera)
+const RX0 := -78.0
+const RX1 := 82.0
+const RZ0 := -92.0
+const RZ1 := 54.0
+const RSTEP := 1.0
 const WATER_Y := -0.55
 ## how far into the river (m from the bank line) the player can wade on the shallow shelf
 const WADE_DEPTH := 1.4
@@ -74,10 +80,13 @@ func _ready() -> void:
 	_place_resources()
 	_place_forest()
 	_place_decor()
+	_build_backdrop()
 	_bake_surface()
 	_build_audio()
 	_build_markers()
 	_finalize_terrain()
+	_batch_vegetation()
+	_merge_structures()
 	_set_owner_recursive(root, root)
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
@@ -166,8 +175,9 @@ func noise2(x: float, z: float) -> float:
 func height_fn(x: float, z: float) -> float:
 	var h := 0.22 * sin(x * 0.11) + 0.18 * cos(z * 0.13 + 1.0) + 0.14 * sin((x + z) * 0.07)
 	# framing hills along the map border
+	# (only a low rise along the south edge: the camera looks north from there)
 	var edge := maxf(maxf(smoothstep(X0 + 9.0, X0, x), smoothstep(X1 - 6.0, X1, x)),
-		maxf(smoothstep(Z0 + 8.0, Z0, z), smoothstep(Z1 - 6.0, Z1, z)))
+		maxf(smoothstep(Z0 + 8.0, Z0, z), smoothstep(Z1 - 6.0, Z1, z) * 0.18))
 	h += edge * (2.6 + 1.4 * noise2(x, z))
 	# north-west plateau with cliffs
 	var pf := plateau_factor(x, z)
@@ -216,6 +226,33 @@ func height_at(x: float, z: float) -> float:
 	var h01 := heights[(iz + 1) * nx + ix]
 	var h11 := heights[(iz + 1) * nx + ix + 1]
 	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+
+
+## Ground height anywhere: the baked playable grid inside, the backdrop outside.
+func world_height(x: float, z: float) -> float:
+	if x >= X0 and x <= X1 and z >= Z0 and z <= Z1:
+		return height_at(x, z)
+	return backdrop_height(x, z)
+
+
+## Distance outside the playable rectangle (south side counts little: the camera
+## looks north, so the land behind it stays low and never blocks the view).
+func outside_dist(x: float, z: float) -> float:
+	var dx := maxf(X0 - x, x - X1)
+	var dz := maxf(Z0 - z, (z - Z1) * 0.15)
+	return Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length()
+
+
+## Backdrop land: the map's own height function continued (so the river valley and
+## border hills carry on), rising into wooded ridges with distance.
+func backdrop_height(x: float, z: float) -> float:
+	var d := outside_dist(x, z)
+	var h := height_fn(x, z)
+	var ridge := smoothstep(0.0, 30.0, d) * (5.5 + 5.0 * noise2(x * 0.23 + 4.0, z * 0.19 - 2.0)) + d * 0.05
+	ridge += (noise2(x * 0.7 + 1.0, z * 0.8) - 0.5) * 1.2 * smoothstep(0.0, 8.0, d)
+	# the river leaves the map through a valley
+	ridge *= smoothstep(RIVER_HALF + 1.0, RIVER_HALF + 24.0, river_dist(x, z))
+	return h + ridge
 
 
 func slope_at(x: float, z: float) -> float:
@@ -397,9 +434,9 @@ func _build_water() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := RIVER_HALF + 0.9
 	var across := 24
-	var z := Z0 - 2.0
+	var z := RZ0
 	var rows: Array = []
-	while z <= Z1 + 2.0:
+	while z <= RZ1:
 		var row: Array = []
 		var cx := river_x(z)
 		for k in across + 1:
@@ -407,7 +444,7 @@ func _build_water() -> void:
 			var wx := cx + u * half
 			# true water depth over the terrain (0 at the shoreline .. 1 at 1.2 m) for
 			# shoreline foam and depth bands in water.gdshader
-			var depth := clampf((WATER_Y - height_at(wx, z)) / 1.2, 0.0, 1.0)
+			var depth := clampf((WATER_Y - world_height(wx, z)) / 1.2, 0.0, 1.0)
 			row.append([Vector3(wx, WATER_Y, z), 1.0 - absf(u), z * 0.12, (u + 1.0) * 0.5, depth])
 		rows.append(row)
 		z += 1.0
@@ -849,7 +886,7 @@ func _place_forest() -> void:
 		var pr := _prop(grp, e[0], Vector3(p.x, 0, p.y), 0.04 if e[0] in ["bush_a", "bush_b", "fern", "reeds"] else 0.0,
 			false, e[1], e[1] > 0.0, 1.2)
 		if e[1] == 0.0:
-			pr.visibility_range = 26.0
+			pr.visibility_range = 38.0
 		placed.append([p, 0.6 + e[1]])
 		count += 1
 	# boulders framing the cliffs
@@ -990,7 +1027,7 @@ func _blocked(p: Vector2, blockers: Array) -> bool:
 	return false
 
 
-func _build_decor_atlas(ids: Array) -> Dictionary:
+func _build_decor_atlas(ids: Array, file := "decor_atlas", gap := 2) -> Dictionary:
 	var imgs := []
 	var w := 0
 	var h := 0
@@ -999,7 +1036,7 @@ func _build_decor_atlas(ids: Array) -> Dictionary:
 		img.decompress()
 		img.convert(Image.FORMAT_RGBA8)
 		imgs.append(img)
-		w += img.get_width() + 2
+		w += img.get_width() + gap
 		h = maxi(h, img.get_height())
 	var atlas := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var rects := {}
@@ -1015,10 +1052,10 @@ func _build_decor_atlas(ids: Array) -> Dictionary:
 			"anchor_m": Vector2(float(info.anchor[0]), float(info.anchor[1])) / ppm,
 			"ppm": ppm,
 		}
-		x += img.get_width() + 2
+		x += img.get_width() + gap
 	var tex := ImageTexture.create_from_image(atlas)
-	ResourceSaver.save(tex, OUT_DIR + "decor_atlas.res")
-	return {"texture": load(OUT_DIR + "decor_atlas.res"), "rects": rects}
+	ResourceSaver.save(tex, OUT_DIR + file + ".res")
+	return {"texture": load(OUT_DIR + file + ".res"), "rects": rects}
 
 
 func _make_decor_chunk(parent: Node, items: Array, key: Vector2i, rects: Dictionary, quad: QuadMesh) -> void:
@@ -1057,8 +1094,342 @@ func _make_decor_chunk(parent: Node, items: Array, key: Vector2i, rects: Diction
 	mmi.name = "Decor_%d_%d" % [key.x, key.y]
 	mmi.multimesh = load(mm_path)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = 40.0
+	mmi.visibility_range_end = 58.0
 	parent.add_child(mmi)
+
+
+# =====================================================================  batching
+## Replaces the individual vegetation PixelProps (placed above, so placement, AO
+## and spacing logic stay simple) with ForestField MultiMesh chunks: per 24 m
+## chunk one shadow-casting field (trees, bushes, boulders) and one small-detail
+## field (ferns, reeds, mushrooms, pebbles) with a visibility range. Colliders are
+## kept as plain shapes on one static body.
+func _batch_vegetation() -> void:
+	var grp := root.get_node("Vegetation")
+	var props: Array = grp.get_children().filter(func(n: Node) -> bool: return n is PixelProp)
+	var ids := {}
+	for pp in props:
+		ids[(pp as PixelProp).prop_id] = true
+	# wide gaps: tree crowns lean a few texels sideways when they sway
+	var atlas := _build_decor_atlas(ids.keys(), "vegetation_atlas", 8)
+	var mat := ShaderMaterial.new()
+	mat.shader = SPRITE_SHADER
+	mat.set_shader_parameter("albedo_tex", atlas.texture)
+	mat.set_shader_parameter("use_instance_uv", true)
+	mat.set_shader_parameter("use_instance_params", true)
+	mat.set_shader_parameter("light_wrap", 0.6)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.center_offset = Vector3(0, 0.5, 0)
+	quad.material = mat
+	ResourceSaver.save(quad, OUT_DIR + "vegetation_quad.res", ResourceSaver.FLAG_COMPRESS)
+	quad = load(OUT_DIR + "vegetation_quad.res")
+	var bodies := StaticBody3D.new()
+	bodies.name = "VegetationBodies"
+	bodies.collision_layer = 1
+	bodies.collision_mask = 0
+	grp.add_child(bodies)
+	var shapes := {}
+	var chunk := 24.0
+	var buckets := {}
+	for n in props:
+		var pp := n as PixelProp
+		var p := pp.global_position if pp.is_inside_tree() else pp.position
+		var key := [int(floor(p.x / chunk)), int(floor(p.z / chunk)), 1 if pp.cast_shadows else 0]
+		var k := "%d_%d_%d" % key
+		if not buckets.has(k):
+			buckets[k] = []
+		buckets[k].append(pp)
+		if pp.collision_radius > 0.0:
+			var sk := "%.2f_%.2f" % [pp.collision_radius, pp.collision_height]
+			if not shapes.has(sk):
+				var cyl := CylinderShape3D.new()
+				cyl.radius = pp.collision_radius
+				cyl.height = pp.collision_height
+				shapes[sk] = cyl
+			var cs := CollisionShape3D.new()
+			cs.shape = shapes[sk]
+			cs.position = p + Vector3(0, pp.collision_height * 0.5, 0)
+			bodies.add_child(cs)
+	var n_inst := 0
+	for k in buckets:
+		var items: Array = buckets[k]
+		var casters := String(k).ends_with("_1")
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.use_colors = true
+		mm.mesh = quad
+		mm.instance_count = items.size()
+		var ff := ForestField.new()
+		var range_end := 0.0
+		for i in items.size():
+			var pp := items[i] as PixelProp
+			var p := pp.position
+			var r: Dictionary = atlas.rects[pp.prop_id]
+			var sz: Vector2 = r.size_m
+			var an: Vector2 = r.anchor_m
+			var sc := pp.scale.x
+			# same placement as PixelProps.configure: the sprite's anchor texel on the ground
+			var b := Basis.IDENTITY.scaled(Vector3(sz.x * sc, sz.y * sc, 1.0))
+			var off := Vector3((sz.x * 0.5 - an.x) * sc, -(sz.y - an.y) * sc, 0.0)
+			mm.set_instance_transform(i, Transform3D(b, p + off))
+			var uv: Rect2 = r.uv
+			mm.set_instance_custom_data(i, Color(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
+			var info := PixelProps.info(pp.prop_id)
+			var sway := float(info.get("sway_px", 0.0))
+			var wind := 0.0 if sway > 0.0 else pp.wind
+			mm.set_instance_color(i, Color(sway * 0.5, wind * 10.0, 1.0 if pp.occlude else 0.0,
+				float(info.get("albedo", 1.0))))
+			range_end = maxf(range_end, pp.visibility_range)
+			if pp.prop_id.begins_with("tree_"):
+				ff.tree_bases.append(p)
+				ff.tree_scales.append(sc)
+				ff.tree_ids.append(pp.prop_id)
+		var path := OUT_DIR + "vegetation_%s.res" % k
+		ResourceSaver.save(mm, path, ResourceSaver.FLAG_COMPRESS)
+		ff.name = "Forest_%s" % k
+		ff.multimesh = load(path)
+		ff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casters else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not casters and range_end > 0.0:
+			ff.visibility_range_end = range_end
+			ff.visibility_range_end_margin = 2.0
+		grp.add_child(ff)
+		n_inst += items.size()
+	for pp in props:
+		grp.remove_child(pp)
+		pp.free()
+	print("build_region: vegetation %d sprites -> %d fields, %d colliders" % [n_inst, buckets.size(), bodies.get_child_count()])
+
+
+## Merges the plain box meshes of each structure (cottage, bridge, ruins, ...) into
+## one mesh per material: the structure shader maps textures in world space, so a
+## merged mesh looks identical and costs one draw per material instead of one per
+## plank. Colliders move to a single static body per structure.
+func _merge_structures() -> void:
+	var merged := 0
+	var draws := 0
+	for g in root.get_children():
+		if not (g is Node3D) or g == _terrain_mi or g.name in ["Terrain", "Vegetation", "Decor", "Backdrop", "Resources"]:
+			continue
+		var by_mat := {}
+		for n in g.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if not (mi.mesh is BoxMesh) or mi.get_script() != null or mi.material_override == null:
+				continue
+			var ok := true
+			for c in mi.get_children():
+				if c.name != "Col":
+					ok = false
+			if not ok:
+				continue
+			var key := mi.material_override.get_instance_id()
+			if not by_mat.has(key):
+				by_mat[key] = []
+			by_mat[key].append(mi)
+		if by_mat.is_empty():
+			continue
+		var g3 := g as Node3D
+		var inv := g3.global_transform.affine_inverse() if g3.is_inside_tree() else Transform3D.IDENTITY
+		var body := StaticBody3D.new()
+		body.name = "MergedCollision"
+		var i := 0
+		for key in by_mat:
+			var list: Array = by_mat[key]
+			if list.size() < 2:
+				continue
+			var st := SurfaceTool.new()
+			for mi in list:
+				var rel: Transform3D = inv * (mi as MeshInstance3D).global_transform
+				st.append_from((mi as MeshInstance3D).mesh, 0, rel)
+				for c in (mi as Node).get_children():
+					for cs in c.get_children():
+						var shape := cs as CollisionShape3D
+						var dup := CollisionShape3D.new()
+						dup.shape = shape.shape
+						dup.transform = inv * shape.global_transform
+						body.add_child(dup)
+			var mesh := st.commit()
+			var path := OUT_DIR + "struct_%s_%d.res" % [String(g.name).to_snake_case(), i]
+			ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
+			var out := MeshInstance3D.new()
+			out.name = "Merged_%d" % i
+			out.mesh = load(path)
+			out.material_override = (list[0] as MeshInstance3D).material_override
+			g.add_child(out)
+			for mi in list:
+				(mi as Node).get_parent().remove_child(mi)
+				(mi as Node).free()
+			merged += list.size()
+			draws += 1
+			i += 1
+		if body.get_child_count() > 0:
+			g.add_child(body)
+		else:
+			body.free()
+	print("build_region: structures merged %d boxes into %d meshes" % [merged, draws])
+
+
+# =====================================================================  backdrop
+## Scenery beyond the walkable map: a coarse terrain ring (same terrain material,
+## overlapping the playable mesh's edge so no seam can open) and a forest of
+## MultiMesh tree cards. No collision, no shadows cast; fog and depth of field
+## soften it into distance.
+func _backdrop_forest(x: float, z: float) -> float:
+	return clampf(noise2(x * 0.33 + 11.0, z * 0.37 - 5.0) * 0.7 + 0.42, 0.0, 1.0)
+
+
+func _build_backdrop() -> void:
+	var grp := Node3D.new()
+	grp.name = "Backdrop"
+	root.add_child(grp)
+	# ---- trees (placed first: their crowns shade the ground below)
+	var trees := ["tree_oak_round", "tree_oak_big", "tree_oak_tall", "tree_oak_wide", "tree_tiered",
+		"tree_branchy", "tree_autumn", "tree_pine_tall", "tree_pine_small", "tree_cypress"]
+	var conifers := ["tree_pine_tall", "tree_pine_small", "tree_pine_tall", "tree_cypress"]
+	var atlas := _build_decor_atlas(trees, "backdrop_atlas")
+	var chunk := 24.0
+	var buckets := {}
+	var shade: Array = []
+	var cell := 2.8
+	var gz := RZ0 + 1.0
+	while gz < Z1:
+		var gx := RX0 + 1.0
+		while gx < RX1 - 1.0:
+			var p := Vector2(gx + rng.randf_range(-1.2, 1.2), gz + rng.randf_range(-1.2, 1.2))
+			gx += cell
+			if outside_dist(p.x, p.y) < 1.2 or p.y > Z1:
+				continue   # nothing south of the map: it would stand between camera and player
+			if river_dist(p.x, p.y) < RIVER_HALF + 2.5:
+				continue
+			if rng.randf() > _backdrop_forest(p.x, p.y) * 1.1:
+				continue
+			var id: String = trees[rng.randi() % trees.size()]
+			if (p.y < -30.0 or p.x < -40.0) and rng.randf() < 0.65:
+				id = conifers[rng.randi() % conifers.size()]
+			var key := Vector2i(int(floor(p.x / chunk)), int(floor(p.y / chunk)))
+			if not buckets.has(key):
+				buckets[key] = []
+			buckets[key].append([id, p])
+			shade.append(p)
+		gz += cell
+	var mat := ShaderMaterial.new()
+	mat.shader = SPRITE_SHADER
+	mat.set_shader_parameter("albedo_tex", atlas.texture)
+	mat.set_shader_parameter("use_instance_uv", true)
+	mat.set_shader_parameter("light_wrap", 0.6)
+	var albedo := float(PixelProps.info("tree_oak_round").get("albedo", 1.0))
+	mat.set_shader_parameter("tint", Color(albedo, albedo, albedo, 1.0))
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.center_offset = Vector3(0, 0.5, 0)
+	quad.material = mat
+	ResourceSaver.save(quad, OUT_DIR + "backdrop_quad.res", ResourceSaver.FLAG_COMPRESS)
+	quad = load(OUT_DIR + "backdrop_quad.res")
+	var n_trees := 0
+	for key in buckets:
+		var items: Array = buckets[key]
+		# back-to-front order inside a chunk is irrelevant (alpha scissor, depth tested)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = quad
+		mm.instance_count = items.size()
+		for i in items.size():
+			var id: String = items[i][0]
+			var p: Vector2 = items[i][1]
+			var r: Dictionary = atlas.rects[id]
+			var sz: Vector2 = r.size_m
+			var an: Vector2 = r.anchor_m
+			var sc := rng.randf_range(0.9, 1.35)
+			var flip := -1.0 if rng.randf() < 0.5 else 1.0
+			var b := Basis.IDENTITY.scaled(Vector3(sz.x * sc * flip, sz.y * sc, 1.0))
+			var off := Vector3((sz.x * 0.5 - an.x) * sc * flip, -(sz.y - an.y) * sc, 0.0)
+			mm.set_instance_transform(i, Transform3D(b, Vector3(p.x, world_height(p.x, p.y) - 0.05, p.y) + off))
+			var uv: Rect2 = r.uv
+			mm.set_instance_custom_data(i, Color(uv.position.x, uv.position.y, uv.size.x, uv.size.y))
+		var path := OUT_DIR + "backdrop_trees_%d_%d.res" % [key.x, key.y]
+		ResourceSaver.save(mm, path, ResourceSaver.FLAG_COMPRESS)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Trees_%d_%d" % [key.x, key.y]
+		mmi.multimesh = load(path)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		grp.add_child(mmi)
+		n_trees += items.size()
+	# ---- terrain ring
+	var bx := int((RX1 - RX0) / RSTEP) + 1
+	var bz := int((RZ1 - RZ0) / RSTEP) + 1
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	verts.resize(bx * bz)
+	normals.resize(bx * bz)
+	colors.resize(bx * bz)
+	uvs.resize(bx * bz)
+	var sgrid := {}
+	for p in shade:
+		var k := Vector2i(int(floor(p.x / RSTEP)), int(floor(p.y / RSTEP)))
+		sgrid[k] = int(sgrid.get(k, 0)) + 1
+	for iz in bz:
+		for ix in bx:
+			var x := RX0 + ix * RSTEP
+			var z := RZ0 + iz * RSTEP
+			var i := iz * bx + ix
+			var inside := x >= X0 and x <= X1 and z >= Z0 and z <= Z1
+			var on_edge := inside and (is_equal_approx(x, X0) or is_equal_approx(x, X1) or is_equal_approx(z, Z0) or is_equal_approx(z, Z1))
+			var h := world_height(x, z)
+			if inside and not on_edge:
+				h -= 0.2   # overlap band tucked under the playable terrain
+			verts[i] = Vector3(x, h, z)
+			var e := 1.0
+			normals[i] = Vector3(world_height(x - e, z) - world_height(x + e, z), 2.0 * e,
+				world_height(x, z - e) - world_height(x, z + e)).normalized()
+			# splat: the map's own near the border, then mostly forest floor + clearings
+			var d := outside_dist(x, z)
+			var near := _splat(clampf(x, X0, X1), clampf(z, Z0, Z1))
+			var far := Color(0, smoothstep(0.45, 0.7, _backdrop_forest(x, z)), 0, 0)
+			var rd := river_dist(x, z)
+			far.b = 1.0 - smoothstep(RIVER_HALF + 1.0, RIVER_HALF + 2.2, rd)
+			far.g *= 1.0 - far.b
+			far.a = (1.0 - far.g) * smoothstep(0.55, 0.75, noise2(x * 0.5, z * 0.5 + 9.0))
+			colors[i] = near.lerp(far, smoothstep(0.0, 6.0, d))
+			# baked occlusion: darker under the backdrop canopy
+			var cnt := 0
+			for oz in range(-1, 2):
+				for ox in range(-1, 2):
+					cnt += int(sgrid.get(Vector2i(int(floor(x / RSTEP)) + ox, int(floor(z / RSTEP)) + oz), 0))
+			uvs[i] = Vector2(clampf(1.0 - cnt * 0.3, 0.45, 1.0), 0.0)
+	var idx := PackedInt32Array()
+	for iz in bz - 1:
+		for ix in bx - 1:
+			var x0 := RX0 + ix * RSTEP
+			var z0 := RZ0 + iz * RSTEP
+			# skip cells well inside the playable terrain (keep a one-cell overlap band)
+			if x0 >= X0 + RSTEP and x0 + RSTEP <= X1 - RSTEP and z0 >= Z0 + RSTEP and z0 + RSTEP <= Z1 - RSTEP:
+				continue
+			var a := iz * bx + ix
+			var b := a + 1
+			var c := a + bx
+			var d2 := c + 1
+			idx.append_array([a, b, c, b, d2, c])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, _terrain_mat)
+	ResourceSaver.save(mesh, OUT_DIR + "backdrop_terrain.res", ResourceSaver.FLAG_COMPRESS)
+	var mi := MeshInstance3D.new()
+	mi.name = "BackdropTerrain"
+	mi.mesh = load(OUT_DIR + "backdrop_terrain.res")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grp.add_child(mi)
+	print("build_region: backdrop %d trees in %d chunks, ring %dx%d" % [n_trees, buckets.size(), bx, bz])
 
 
 # =====================================================================  audio + markers

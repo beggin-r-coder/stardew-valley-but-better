@@ -14,6 +14,7 @@ global uniform vec3 player_position;
 global uniform float wind_time_scale;
 global uniform float wind_gust;
 global uniform float sprite_stretch;
+global uniform vec2 camera_near_fade;  // view depth (m) where occluding props start / finish dissolving
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -30,10 +31,18 @@ uniform float hit_flash = 0.0;       // brief white flash on interaction
 uniform float sway_px = 0.0;         // pixel-art trees: crown lean in texels (columns shift, quad stays put)
 uniform float sway_flutter = 0.6;    // per-band leaf shimmer (texels) on top of the lean
 uniform bool use_instance_uv = false; // MultiMesh atlas: INSTANCE_CUSTOM = uv rect
+// MultiMesh vegetation: per-instance COLOR overrides the look so one material (and one
+// draw call per chunk) serves trees, bushes and rocks alike:
+// r = sway_px / 2, g = wind_strength * 10, b = occlusion cut-out (0/1), a = tint
+uniform bool use_instance_params = false;
 
 varying vec3 v_world;
 varying flat float v_lean;
 varying flat float v_phase;
+varying vec2 v_luv;
+varying flat float v_sway;
+varying flat float v_occl;
+varying flat float v_tint;
 
 float bayer4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -44,6 +53,17 @@ float bayer4(vec2 p) {
 }
 
 void vertex() {
+	v_luv = UV;
+	float wind_k = wind_strength;
+	v_sway = sway_px;
+	v_occl = occlusion_fade;
+	v_tint = 1.0;
+	if (use_instance_params) {
+		v_sway = COLOR.r * 2.0;
+		wind_k = COLOR.g * 0.1;
+		v_occl = COLOR.b;
+		v_tint = COLOR.a;
+	}
 	if (use_instance_uv) {
 		UV = INSTANCE_CUSTOM.xy + UV * INSTANCE_CUSTOM.zw;
 	}
@@ -52,12 +72,12 @@ void vertex() {
 	float h = max(v.y - wind_start, 0.0);
 	float t = TIME * wind_time_scale;
 	float sway = sin(t * 1.6 + origin.x * 0.7 + origin.z * 0.45) * 0.6 + sin(t * 2.9 + origin.x * 1.3) * 0.25;
-	v.x += sway * wind_strength * h * h * 0.35;
+	v.x += sway * wind_k * h * h * 0.35;
 	// same gust front as grass_sprite.gdshader so trees and meadow move together
 	float wave = sin(dot(origin.xz, vec2(0.21, 0.09)) - t * 1.35) * 0.5 + 0.5;
 	v_phase = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
 	float flutter = sin(t * 3.7 + v_phase) * 0.28 + sin(t * 6.1 + v_phase * 1.7) * 0.12;
-	v_lean = sway_px * ((0.2 + wave * wave + flutter) * (1.0 + wind_gust * 0.9) + wind_gust * 0.9);
+	v_lean = v_sway * ((0.2 + wave * wave + flutter) * (1.0 + wind_gust * 0.9) + wind_gust * 0.9);
 	v.y *= sprite_stretch;
 	VERTEX = v;
 	NORMAL = normalize(vec3(0.0, 0.55, 1.0));
@@ -66,11 +86,11 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
-	if (sway_px > 0.0) {
+	if (v_sway > 0.0) {
 		// shift whole texel columns: the crown leans, the trunk base stays planted, pixels stay crisp
 		vec2 ts = vec2(textureSize(albedo_tex, 0));
 		float row = floor(uv.y * ts.y);
-		float hf = clamp(1.0 - uv.y * 1.25, 0.0, 1.0);
+		float hf = clamp(1.0 - v_luv.y * 1.25, 0.0, 1.0);
 		float band = floor(row / 7.0);
 		float shimmer = sin(TIME * wind_time_scale * 4.3 + band * 1.9 + v_phase) * sway_flutter * hf;
 		uv.x -= round(v_lean * hf * hf + shimmer) / ts.x;
@@ -79,7 +99,15 @@ void fragment() {
 	if (c.a < alpha_cut) {
 		discard;
 	}
-	if (occlusion_fade > 0.5) {
+	if (v_occl > 0.5 && camera_near_fade.y > 0.0) {
+		// big props right in front of the lens (perspective makes them huge) dissolve
+		// with an ordered dither, which the near depth-of-field blur turns into a veil
+		float keep_near = smoothstep(camera_near_fade.x, camera_near_fade.y, -VERTEX.z);
+		if (keep_near < bayer4(FRAGCOORD.xy)) {
+			discard;
+		}
+	}
+	if (v_occl > 0.5) {
 		vec3 pv = (VIEW_MATRIX * vec4(player_position + vec3(0.0, 0.85, 0.0), 1.0)).xyz;
 		// in front of the player (closer to the camera) and overlapping it on screen
 		if (VERTEX.z > pv.z + 0.4) {
@@ -90,7 +118,7 @@ void fragment() {
 			}
 		}
 	}
-	vec3 col = mix(c.rgb * tint.rgb, vec3(1.0), hit_flash);
+	vec3 col = mix(c.rgb * tint.rgb * v_tint, vec3(1.0), hit_flash);
 	ALBEDO = col;
 	EMISSION = col * emission_energy + col * ambient_boost * 0.25;
 }
