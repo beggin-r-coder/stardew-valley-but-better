@@ -51,11 +51,11 @@ The reference images were used as **style references only**: the HUD layout (gol
 ## Test results (this container)
 | Suite | Result |
 |---|---|
-| Unit tests (`tests/run_tests.tscn`) | **1065 passed, 0 failed**: 814 from Phases 1–3 + 251 Phase 4 checks in 22 test functions |
-| `check_scripts.sh` | clean (see the final report) |
+| Unit tests (`tests/run_tests.tscn`) | **1066 passed, 0 failed**: 814 from Phases 1–3 + 252 Phase 4 checks in 22 test functions |
+| `check_scripts.sh` | clean |
 | Phase 4 demo (`tests/smoke/phase4_demo.tscn`) | **80/80 checks** covering all 34 steps of the brief, plus the stress pass |
 | Village probe (`tests/smoke/village_probe.tscn --ui`) | All views and panels rendered (screenshots below) |
-| Phase 3 demo / smoke | Re-run for regressions before the commit (see the final report) |
+| Regression | Phase 3 demo 69/69, Phase 2 demo 47/47, smoke 22/22 |
 
 ### The 34-step loop as run
 1. Forest start: new game, 12 villagers registered, timber gathered.
@@ -121,7 +121,7 @@ Details are in `MOBILE_OPTIMIZATION.md`. The FPS numbers measure a CPU rasterise
 - **Cheap goods paid almost nothing.** Rounding per unit made 20 wood pay 1 gold. Unit prices are now summed and rounded once; 20 wood now pays 13. The per-unit anti-exploit cap is unchanged, and a new bulk test checks it.
 - **A second quest hand-in returned "ok"** and re-emitted the completion fact. It is now refused with "Already handed in".
 - **The village navigation graph was split into 3 parts.** Fixed with denser lane sampling, a larger merge radius and anchor links. A test now asserts one connected component.
-- **Stress-spawned villagers could collide on ids.**
+- **Stress-spawned villagers could collide on ids**, and a crowd sharing one anchor stacked on a 0.85 m ring. Villagers sharing an anchor now fill concentric rings, and a test checks that 40 of them stand at least 0.5 m apart.
 - **Shop and board panels** kept their first-layout position. They are now centred and stay centred when their content resizes.
 - **The camera snapped** across old bounds during transitions; the river was walkable and invisible under the ground; the interior door hid the player.
 
@@ -133,6 +133,7 @@ Details are in `MOBILE_OPTIMIZATION.md`. The FPS numbers measure a CPU rasterise
 | ![journal](screenshots/phase4/u07_journal.png) Journal | ![map](screenshots/phase4/u08_map.png) Village map |
 | ![tavern](screenshots/phase4/q10_tavern.png) Tavern services | ![market](screenshots/phase4/q12_market_day.png) Market Day |
 | ![fishing](screenshots/phase4/q06_river_fishing.png) River fishing | ![night](screenshots/phase4/p04_night.png) Night in the rain |
+| ![crowd](screenshots/phase4/q13_40_villagers.png) Stress pass: 40 villagers gathering for Market Day | |
 
 ## Limitations (honest)
 - **Not tested on any phone.** Touch sizes follow the Phase 3 rules (44–54 px), but ergonomics are unverified.
