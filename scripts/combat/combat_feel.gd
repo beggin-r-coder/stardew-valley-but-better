@@ -120,7 +120,7 @@ func _next_number() -> Label3D:
 			_numbers.append(l)
 	var lab := _numbers[_number_i % _numbers.size()]
 	_number_i += 1
-	var old := lab.get_meta(&"tw", null) as Tween
+	var old := (lab.get_meta(&"tw") as Tween) if lab.has_meta(&"tw") else null
 	if old and old.is_valid():
 		old.kill()
 	return lab
@@ -154,7 +154,7 @@ func _play_fx(at: Vector3, tex: Texture2D, frames: int, duration: float, rot_z: 
 	s.global_rotation = Vector3(0, yaw, rot_z)
 	s.scale = Vector3.ONE * scale_k
 	s.visible = true
-	var old := s.get_meta(&"tw", null) as Tween
+	var old := (s.get_meta(&"tw") as Tween) if s.has_meta(&"tw") else null
 	if old and old.is_valid():
 		old.kill()
 	var tw := s.create_tween()

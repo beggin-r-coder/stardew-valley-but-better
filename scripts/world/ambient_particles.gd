@@ -62,7 +62,7 @@ func _ready() -> void:
 func _apply_quality() -> void:
 	var f := Settings.particle_quality
 	if kind == Kind.FIREFLIES:
-		f *= _night
+		f *= _night * clampf(Settings.ambient_life, 0.0, 1.0)
 	var n := int(base_amount * f)
 	emitting = n > 0
 	if n > 0 and n != amount:

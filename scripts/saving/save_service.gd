@@ -7,7 +7,7 @@ extends RefCounted
 ##   save as <file>.bak, then rename into place.
 ## * Validation + migration hooks; corrupted primary saves fall back to the backup.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SAVE_DIR := "user://saves"
 const DEFAULT_SLOT := "slot_1"
 const MAX_FILE_BYTES := 4 * 1024 * 1024
@@ -81,9 +81,44 @@ static func delete_save(slot: String = DEFAULT_SLOT) -> void:
 ## Upgrades older save layouts in-place. Add a branch per version bump.
 static func migrate(data: Dictionary) -> Dictionary:
 	var v := int(data.get("save_version", 1))
-	# if v < 2: data["new_field"] = default ; v = 2
+	if v < 2:
+		# v2 (Phase 2): the player gains progression, equipment and a checkpoint.
+		# Older saves start at level 1 with nothing equipped; every item they carried
+		# (including the old wooden axe) stays in the bag and can be equipped later.
+		var pl: Dictionary = data.get("player", {})
+		if not pl.get("progression") is Dictionary:
+			pl["progression"] = {"level": 1, "xp": 0, "once": []}
+		if not pl.get("equipment") is Dictionary:
+			pl["equipment"] = {}
+		data["player"] = pl
+		v = 2
 	data["save_version"] = maxi(v, SAVE_VERSION)
+	_sanitize(data)
 	return data
+
+
+## Repairs out-of-range values instead of rejecting the whole save.
+static func _sanitize(data: Dictionary) -> void:
+	var pl: Dictionary = data.get("player", {})
+	var pr: Variant = pl.get("progression")
+	if pr is Dictionary:
+		var prd: Dictionary = pr
+		prd["level"] = clampi(int(prd.get("level", 1)), 1, 10)
+		prd["xp"] = maxi(int(prd.get("xp", 0)), 0)
+		if not prd.get("once", []) is Array:
+			prd["once"] = []
+	if pl.has("equipment") and not pl["equipment"] is Dictionary:
+		pl["equipment"] = {}
+	var cp: Variant = pl.get("checkpoint")
+	if cp != null and not (cp is Array and (cp as Array).size() == 3 and _finite_coords(cp)):
+		pl.erase("checkpoint")
+
+
+static func _finite_coords(a: Array) -> bool:
+	for c in a:
+		if not (c is float or c is int) or is_nan(float(c)) or absf(float(c)) > 100000.0:
+			return false
+	return true
 
 
 static func validate(data: Variant) -> bool:

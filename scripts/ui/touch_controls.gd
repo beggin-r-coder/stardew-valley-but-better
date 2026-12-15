@@ -74,6 +74,13 @@ func is_active() -> bool:
 	return visible and _canvas.visible
 
 
+func button_pos(id: String) -> Vector2:
+	for b in _buttons:
+		if b.id == id:
+			return b.pos
+	return Vector2.INF
+
+
 func _layout() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	_safe = Rect2(Vector2.ZERO, vs)

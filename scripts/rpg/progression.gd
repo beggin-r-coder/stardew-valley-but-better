@@ -57,7 +57,7 @@ func farm_factor(key: String) -> float:
 	var n := float(_farm.get(key, 0.0))
 	if n < FARM_FREE_EVENTS:
 		return 1.0
-	return clampf(1.0 - (n - FARM_FREE_EVENTS) * 0.25, 0.0, 1.0)
+	return clampf(1.0 - (n - FARM_FREE_EVENTS + 1.0) * 0.25, 0.0, 1.0)
 
 
 ## Repeatable XP (enemy kills, gathering). Returns XP actually granted.

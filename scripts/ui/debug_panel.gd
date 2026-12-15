@@ -26,6 +26,20 @@ func _ready() -> void:
 		["+Tools", func() -> void: game.debug_give_tools()],
 		["Clear", func() -> void: game.player.inventory.clear(); _say("Inventory cleared")],
 	])
+	_section(v, "Combat / AI")
+	_buttons(v, [
+		["Slime", func() -> void: game.debug_spawn_enemy(&"forest_slime")],
+		["Boar", func() -> void: game.debug_spawn_enemy(&"wild_boar")],
+		["Spirit", func() -> void: game.debug_spawn_enemy(&"corrupted_spirit")],
+		["AI debug", func() -> void:
+			Enemy.debug_draw = not Enemy.debug_draw
+			_say("AI debug " + ("on" if Enemy.debug_draw else "off"))],
+		["Heal", func() -> void:
+			if not game.player.is_dead():
+				game.player.stats.revive(1.0)
+				_say("Healed")],
+		["+100 XP", func() -> void: game.player.progression.add_once_xp(100, "debug_%d" % Time.get_ticks_msec(), "debug")],
+	])
 	_section(v, "Teleport")
 	var tp := HFlowContainer.new()
 	tp.custom_minimum_size.x = 330

@@ -23,6 +23,7 @@ var hud: HUD
 var touch: TouchControls
 var inventory_panel: InventoryPanel
 var crafting_panel: CraftingPanel
+var storage_panel: StoragePanel
 var settings_panel: SettingsPanel
 var pause_menu: PauseMenu
 var main_menu: MainMenu
@@ -34,6 +35,8 @@ var _autosave_t := 0.0
 var _menu_t := 0.0
 var _menu_points: Array[Vector3] = []
 var _settings_return := ""
+var _death_t := -1.0        # >= 0 while counting down to the death screen
+var _penalty_text := ""
 var _web_hide_cb: JavaScriptObject   # kept alive: the browser holds only a weak handle
 
 
@@ -87,6 +90,10 @@ func _spawn_ambient_particles() -> void:
 		p.kind = k
 		p.follow = game_camera
 		world.add_child(p)
+	var bugs := Butterflies.new()
+	bugs.name = "Butterflies"
+	bugs.follow = game_camera
+	world.add_child(bugs)
 	# wind gusts, leaves shed by nearby trees, river glints and ripples
 	var wind := WindSystem.new()
 	wind.name = "Wind"
@@ -126,6 +133,12 @@ func _build_ui() -> void:
 	_menu_layer.add_child(crafting_panel)
 	crafting_panel.bind(player)
 	crafting_panel.closed.connect(_on_panel_closed)
+	crafting_panel.crafted.connect(_on_crafted)
+	storage_panel = StoragePanel.new()
+	_menu_layer.add_child(storage_panel)
+	storage_panel.bind(player)
+	storage_panel.closed.connect(_on_panel_closed)
+	hud.respawn_pressed.connect(_on_respawn_pressed)
 	main_menu = MainMenu.new()
 	_menu_layer.add_child(main_menu)
 	main_menu.continue_pressed.connect(_on_continue)
@@ -157,6 +170,100 @@ func _connect_world() -> void:
 	for r in get_tree().get_nodes_in_group(&"readables"):
 		(r as ReadableSign).read.connect(_on_sign_read)
 	player.place_requested.connect(_on_place_requested)
+	player.died.connect(_on_player_died)
+	player.rest_completed.connect(_on_rest_completed)
+	for c in get_tree().get_nodes_in_group(&"storage_chests"):
+		_hook_chest(c)
+	if region.content:
+		if region.content.built:
+			_hook_discoveries()
+		else:
+			region.content.ready_built.connect(_hook_discoveries, CONNECT_ONE_SHOT)
+
+
+func _hook_discoveries() -> void:
+	for d in get_tree().get_nodes_in_group(&"discoveries"):
+		var area := d as DiscoveryArea
+		if area and not area.discovered.is_connected(_on_discovered):
+			area.discovered.connect(_on_discovered)
+
+
+func _hook_chest(c: Node) -> void:
+	var chest := c as StorageChest
+	if chest and not chest.opened.is_connected(_on_chest_opened):
+		chest.opened.connect(_on_chest_opened)
+
+
+func _on_discovered(area: DiscoveryArea) -> void:
+	hud.show_title(area.title, area.subtitle)
+	if area.xp > 0:
+		hud.notify("Discovered %s  (+%d XP)" % [area.title, area.xp])
+
+
+func _on_chest_opened(chest: StorageChest) -> void:
+	if mode != Mode.PLAYING or player.is_dead():
+		return
+	_close_panels()
+	player.set_controls_enabled(false)
+	touch.set_active(false)
+	storage_panel.open(chest)
+
+
+func _on_crafted(rec: Variant) -> void:
+	var id := String(rec.get("id")) if rec is Object else str(rec)
+	var r: int = player.progression.table.xp_rewards.get("first_craft", 15)
+	player.progression.add_once_xp(r, "craft_%s" % id, "first_craft")
+	player.item_crafted.emit(StringName(id))
+
+
+# ================================================================== death / rest
+func _on_player_died() -> void:
+	_close_panels()
+	hud.close_dialog()
+	touch.set_active(false)
+	_penalty_text = _apply_death_penalty()
+	_death_t = 1.3
+
+
+## Loses a share of carried materials (Settings.death_penalty). Tools, weapons,
+## equipment and consumables are never taken. Returns the text for the death screen.
+func _apply_death_penalty() -> String:
+	var frac: float = [0.0, 0.10, 0.25][clampi(Settings.death_penalty, 0, 2)]
+	if frac <= 0.0:
+		return "Nothing was lost."
+	var lost := 0
+	for i in player.inventory.capacity:
+		var st := player.inventory.get_slot(i)
+		if st == null or st.item.category != ItemDefinition.Category.MATERIAL:
+			continue
+		var n := int(floor(st.quantity * frac))
+		if n > 0 and player.inventory.remove_from_slot(i, n):
+			lost += n
+	return "You dropped %d materials in the scramble." % lost if lost > 0 else "Nothing was lost."
+
+
+func respawn_point() -> Vector3:
+	if player.checkpoint != Vector3.INF:
+		return player.checkpoint + Vector3(0, 0.3, 1.4)
+	return region.get_spawn_transform().origin
+
+
+func _on_respawn_pressed() -> void:
+	if not player.is_dead():
+		return
+	hud.hide_death()
+	player.respawn(respawn_point(), 0.6)
+	game_camera.snap_to_target()
+	touch.set_active(mode == Mode.PLAYING)
+	player.set_controls_enabled(true)
+	hud.notify("You wake by the fire, bruised but alive.")
+	save_game()
+
+
+func _on_rest_completed(spot: Node3D) -> void:
+	player.checkpoint = spot.global_position
+	var msg := save_game()
+	hud.notify("Rested. Checkpoint set. %s" % msg)
 
 
 # ================================================================== modes
@@ -189,9 +296,16 @@ func _on_new_game() -> void:
 	region.reset_state()
 	for c in _placed_root.get_children():
 		c.queue_free()
+	for d in get_tree().get_nodes_in_group(&"world_drops"):
+		d.queue_free()
+	_death_t = -1.0
+	hud.hide_death()
+	player.equipment.load_dict({}, Registry.item_resolver())
+	player.progression.load_dict({})
 	player.inventory.clear()
 	player.stats.load_dict({})
 	player.load_dict({"position": _v3(region.get_spawn_transform().origin), "facing": 2})
+	player.stats.revive(1.0)
 	world_time.day = 1
 	world_time.set_hour(8.5)
 	_begin_play()
@@ -209,6 +323,7 @@ func _pause() -> void:
 	if mode != Mode.PLAYING:
 		return
 	mode = Mode.PAUSED
+	CombatFeel.clear_hitstop()
 	get_tree().paused = true
 	touch.set_active(false)
 	pause_menu.open()
@@ -256,11 +371,12 @@ func _on_settings_closed() -> void:
 
 # ================================================================== panels
 func _any_panel_open() -> bool:
-	return inventory_panel.visible or crafting_panel.visible or hud.is_dialog_open()
+	return inventory_panel.visible or crafting_panel.visible or storage_panel.visible \
+		or hud.is_dialog_open() or hud.is_death_open()
 
 
 func _open_panel(p: Control, arg: Variant = null) -> void:
-	if mode != Mode.PLAYING or player.is_busy():
+	if mode != Mode.PLAYING or player.is_busy() or player.is_dead():
 		return
 	_close_panels()
 	player.set_controls_enabled(false)
@@ -276,6 +392,8 @@ func _close_panels() -> void:
 		inventory_panel.close()
 	if crafting_panel.visible:
 		crafting_panel.close()
+	if storage_panel.visible:
+		storage_panel.close()
 
 
 func _on_panel_closed() -> void:
@@ -332,8 +450,13 @@ func _process(delta: float) -> void:
 	if mode == Mode.MENU:
 		_menu_camera(delta)
 	elif mode == Mode.PLAYING:
+		if _death_t >= 0.0:
+			_death_t -= delta
+			if _death_t < 0.0:
+				hud.show_death(_penalty_text)
 		_autosave_t += delta
-		if _autosave_t >= AUTOSAVE_SECONDS and not player.is_busy() and not crafting_panel.visible:
+		if _autosave_t >= AUTOSAVE_SECONDS and not player.is_busy() and not crafting_panel.visible \
+				and not player.is_dead() and not player.is_in_combat_action():
 			_autosave_t = 0.0
 			save_game()
 			hud.notify("Autosaved")
@@ -360,7 +483,9 @@ func _on_place_requested(item: ItemDefinition, at: Vector3) -> void:
 	var slot := player.inventory.hotbar[player.inventory.selected_hotbar]
 	if slot < 0 or not player.inventory.remove_from_slot(slot, 1):
 		return
-	_spawn_placed(item, pos)
+	var placed := _spawn_placed(item, pos)
+	if placed:
+		_hook_chest(placed)
 	player.face_point(pos)
 	player.notify_text("Placed %s" % item.display_name)
 	Sound.play_at(&"craft", pos)
@@ -447,11 +572,19 @@ func apply_save_data(data: Dictionary) -> void:
 			var p: Array = e.get("pos", [])
 			if item and p.size() == 3:
 				var placed := _spawn_placed(item, Vector3(float(p[0]), float(p[1]), float(p[2])))
+				if placed:
+					_hook_chest(placed)
 				if placed and placed.has_method("apply_save_state") and e.get("state") is Dictionary:
 					placed.call("apply_save_state", e["state"])
 	player.inventory.load_dict(data.get("inventory", {}), Registry.item_resolver())
 	player.load_dict(data.get("player", {}))
 	world_time.load_dict(data.get("world_time", {}))
+	_death_t = -1.0
+	hud.hide_death()
+	for d in get_tree().get_nodes_in_group(&"world_drops"):
+		d.queue_free()
+	if player.is_dead():  # saved while down (should not happen): wake at the checkpoint
+		player.respawn(respawn_point(), 0.6)
 	game_camera.snap_to_target()
 
 
@@ -476,9 +609,24 @@ func debug_give_resources() -> void:
 
 
 func debug_give_tools() -> void:
-	for id in [&"wooden_axe", &"stone_pickaxe", &"campfire_kit"]:
+	for id in [&"wooden_axe", &"stone_pickaxe", &"campfire_kit", &"wooden_sword", &"stone_sword",
+			&"iron_sword", &"storage_chest", &"healing_potion", &"leather_cap", &"hide_vest", &"spirit_charm"]:
 		player.inventory.add_item(Registry.get_item(id), 1)
-	hud.notify("+ axe, pickaxe, campfire kit")
+	hud.notify("+ tools, swords, armour, potion, chest, campfire kit")
+
+
+func debug_spawn_enemy(id: StringName) -> Enemy:
+	var def := load("res://data/enemies/%s.tres" % id) as EnemyDefinition
+	if def == null:
+		hud.notify("Unknown enemy %s" % id)
+		return null
+	var at := player.global_position + player.facing_vector() * 5.0
+	var e: Enemy = EncounterZone.ARCHETYPE_SCRIPTS[def.archetype].new()
+	e.setup(def, at, 12.0, 1.0)
+	e.name = "debug_%s" % id
+	world.add_child(e)
+	e.global_position = at + Vector3.UP * 0.3
+	return e
 
 
 func teleport_points() -> Dictionary:

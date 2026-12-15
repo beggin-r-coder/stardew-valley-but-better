@@ -1,0 +1,129 @@
+class_name Butterflies
+extends Node3D
+## Daytime butterflies drifting around the camera focus. A handful of billboard
+## quads with a tiny procedural pixel-art wing texture (two colourways); each one
+## flaps by squashing its X scale and wanders between random points near flowers'
+## height. Count = MAX * Settings.ambient_life * particle quality, none at night.
+## They flee (speed up and climb) when the player runs past.
+
+const MAX := 10
+const RADIUS := 11.0
+
+@export var follow: Node3D
+
+var _bugs: Array[Dictionary] = []
+var _night := 0.0
+var _rng := RandomNumberGenerator.new()
+var _mats: Array[StandardMaterial3D] = []
+
+
+func _ready() -> void:
+	add_to_group(&"night_listeners")
+	_rng.randomize()
+	for pal in [[Color(0.98, 0.78, 0.25), Color(0.55, 0.3, 0.08)], [Color(0.75, 0.88, 1.0), Color(0.25, 0.35, 0.6)],
+			[Color(1.0, 0.98, 0.92), Color(0.55, 0.5, 0.45)]]:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _wing_texture(pal[0], pal[1])
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats.append(m)
+	Settings.changed.connect(_apply_count)
+	_apply_count()
+
+
+static func _wing_texture(main: Color, edge: Color) -> ImageTexture:
+	# 8x6 pixel butterfly, symmetric wings around a 1-px dark body
+	var rows := [
+		"XX....XX",
+		"XmX..XmX",
+		"XmmBBmmX",
+		".XmBBmX.",
+		".XmBBmX.",
+		"..X..X..",
+	]
+	var img := Image.create(8, 6, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in rows.size():
+		var r: String = rows[y]
+		for x in r.length():
+			match r[x]:
+				"X":
+					img.set_pixel(x, y, edge)
+				"m":
+					img.set_pixel(x, y, main)
+				"B":
+					img.set_pixel(x, y, Color(0.12, 0.1, 0.08))
+	return ImageTexture.create_from_image(img)
+
+
+func _target_count() -> int:
+	var day := 1.0 - _night
+	return int(round(MAX * clampf(Settings.ambient_life, 0.0, 1.0) * Settings.particle_quality * (1.0 if day > 0.5 else 0.0)))
+
+
+func _apply_count() -> void:
+	var want := _target_count()
+	while _bugs.size() > want:
+		var b: Dictionary = _bugs.pop_back()
+		(b.node as Node3D).queue_free()
+	while _bugs.size() < want:
+		_bugs.append(_spawn())
+
+
+func _spawn() -> Dictionary:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.24, 0.18)
+	mi.mesh = q
+	mi.material_override = _mats[_rng.randi() % _mats.size()]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var c := _center()
+	var p := c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
+	mi.global_position = p
+	return {"node": mi, "goal": p, "phase": _rng.randf() * TAU, "speed": _rng.randf_range(0.6, 1.1), "flee": 0.0}
+
+
+func _center() -> Vector3:
+	return follow.global_position if follow else Vector3.ZERO
+
+
+func set_night(f: float) -> void:
+	var was := _night > 0.5
+	_night = f
+	if (f > 0.5) != was:
+		_apply_count()
+
+
+func _process(delta: float) -> void:
+	if _bugs.is_empty():
+		return
+	var c := _center()
+	var players := get_tree().get_nodes_in_group(&"player")
+	var pp: Vector3 = (players[0] as Node3D).global_position if not players.is_empty() else Vector3.INF
+	for b in _bugs:
+		var n: Node3D = b.node
+		var pos := n.global_position
+		# recycle bugs left far behind by the camera
+		if Vector2(pos.x - c.x, pos.z - c.z).length() > RADIUS * 1.6:
+			pos = c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
+			b.goal = pos
+		var flee: float = maxf(float(b.flee) - delta, 0.0)
+		if pp != Vector3.INF and pos.distance_to(pp) < 1.6 and flee <= 0.0:
+			flee = 1.6
+			var away := (pos - pp).normalized()
+			b.goal = pos + Vector3(away.x * 4.0, 1.6, away.z * 4.0)
+		b.flee = flee
+		var to: Vector3 = b.goal - pos
+		if to.length() < 0.25:
+			b.goal = c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
+		var spd: float = b.speed * (2.6 if flee > 0.0 else 1.0)
+		b.phase = float(b.phase) + delta * (15.0 if flee > 0.0 else 9.0)
+		var bob := Vector3(0, sin(float(b.phase) * 0.35) * 0.25, 0)
+		pos += (to.normalized() * spd + bob) * delta
+		n.global_position = pos
+		n.scale = Vector3(0.25 + 0.75 * absf(sin(float(b.phase))), 1, 1)

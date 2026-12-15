@@ -60,6 +60,7 @@ var _current_palette: Object = null
 
 func _init() -> void:
 	inventory = Inventory.new(inventory_capacity, hotbar_size)
+	add_to_group(&"player")
 
 
 func _ready() -> void:
@@ -165,6 +166,11 @@ func _now() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Touch screens also emit an emulated left click for every finger (needed for the
+	# UI). It must not count as the "attack" mouse binding, or steering the joystick
+	# would swing the weapon: on-screen buttons send real actions instead.
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if not input_enabled:
 		if event.is_action_released("attack"):
 			_attack_down_at = -1.0

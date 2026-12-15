@@ -83,7 +83,13 @@ func gather(rn: ResourceNode) -> bool:
 		print("    (focus was %s)" % [p.detector.focus])
 		return false
 	p.request_interact()
-	await wait(rn.get_duration(p) + 0.8)
+	# strike-based nodes take several swings: wait until the player is done
+	await wait(0.5)
+	var t := 0.0
+	while p.is_busy() and t < 15.0:
+		await wait(0.25)
+		t += 0.25
+	await wait(0.4)
 	return true
 
 
@@ -248,6 +254,7 @@ func _run() -> void:
 	drag.position = Vector2(290, 520)
 	Input.parse_input_event(drag)
 	await wait(0.8)
+	print("    joystick: state=%s vec=%s" % [p.machine.current_name, game.touch._joy_vec])
 	var up := InputEventScreenTouch.new()
 	up.index = 0
 	up.position = drag.position
@@ -269,7 +276,7 @@ func _run() -> void:
 	p.detector.refresh()
 	var btn := InputEventScreenTouch.new()
 	btn.index = 1
-	btn.position = game.touch._buttons[0].pos
+	btn.position = game.touch.button_pos("interact")
 	btn.pressed = true
 	Input.parse_input_event(btn)
 	await wait(0.1)

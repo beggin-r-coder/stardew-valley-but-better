@@ -23,6 +23,10 @@ func _ready() -> void:
 	for t in tests:
 		_current = t
 		call(t)
+	var p2 := preload("res://tests/phase2_tests.gd").new(self)
+	for t in p2.tests():
+		_current = t
+		p2.call(t)
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -141,11 +145,12 @@ func test_tools() -> void:
 # ------------------------------------------------------------------ crafting
 func test_craft_success() -> void:
 	var inv := Inventory.new(6, 2)
+	# wooden axe: 3 wood + 2 fibre (Phase 2 data)
 	inv.add_item(item("wood"), 5)
-	inv.add_item(item("stone"), 3)
+	inv.add_item(item("fiber"), 3)
 	var r := CraftingService.craft(recipe("wooden_axe"), inv, &"workbench")
 	check(r == CraftingService.Result.OK, "craft ok")
-	check(inv.count_item(&"wood") == 2 and inv.count_item(&"stone") == 1, "ingredients consumed exactly")
+	check(inv.count_item(&"wood") == 2 and inv.count_item(&"fiber") == 1, "ingredients consumed exactly")
 	check(inv.count_item(&"wooden_axe") == 1, "axe granted")
 
 
@@ -161,11 +166,11 @@ func test_craft_no_space_keeps_ingredients() -> void:
 	# ingredients are not fully consumed (stack remains) and every slot is occupied
 	var inv := Inventory.new(3, 2)
 	inv.add_item(item("wood"), 10)
-	inv.add_item(item("stone"), 10)
+	inv.add_item(item("fiber"), 10)
 	inv.add_item(item("berries"), 1)
 	var r := CraftingService.craft(recipe("wooden_axe"), inv, &"workbench")
 	check(r == CraftingService.Result.NO_SPACE, "no space reported")
-	check(inv.count_item(&"wood") == 10 and inv.count_item(&"stone") == 10, "ingredients preserved")
+	check(inv.count_item(&"wood") == 10 and inv.count_item(&"fiber") == 10, "ingredients preserved")
 	check(inv.count_item(&"wooden_axe") == 0, "no axe created")
 
 
@@ -264,7 +269,8 @@ func test_direction_hysteresis() -> void:
 	check(ac.direction == 1, "36 deg switches to south-east")
 	ac.set_facing_screen(Vector2(cos(deg_to_rad(20.0)), sin(deg_to_rad(20.0))))
 	check(ac.direction == 1, "back to 20 deg keeps south-east")
-	check(ac.library.frame_index(&"walk", 2, 3) == (8 + 2) * 8 + 3, "atlas frame index for walk/S/3")
+	# walk is packed at atlas row 0, col 0 of the 26-column shelf-packed atlas
+	check(ac.library.frame_index(&"walk", 2, 3) == 2 * 26 + 3, "atlas frame index for walk/S/3")
 	ac.free()
 
 
