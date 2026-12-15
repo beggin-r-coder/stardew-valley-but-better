@@ -70,12 +70,44 @@ func surface_at(p: Vector3) -> StringName:
 func footstep_event() -> StringName:
 	if body == null:
 		return &"footstep"
+	if _on_structure():
+		return &"footstep_stone"
 	match surface_at(body.global_position):
 		&"water":
 			return &"splash"
 		&"path", &"sand":
 			return &"footstep_dirt"
 	return &"footstep"
+
+
+## Standing on built stone (ruins floor, bridge, shrine) rather than terrain?
+func _on_structure() -> bool:
+	var from := body.global_position + Vector3(0, 0.3, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -0.8, 0), 1)
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return false
+	var n := String((hit.collider as Node).name).to_lower()
+	return not n.contains("terrain")
+
+
+## Dodge / landing puff matching the ground under the player.
+func puff(amount: int) -> void:
+	if body == null or Settings.particle_quality <= 0.0:
+		return
+	var pos := body.global_position
+	var col := DUST_GRASS
+	match surface_at(pos):
+		&"path":
+			col = DUST_PATH
+		&"sand":
+			col = DUST_SAND
+		&"forest":
+			col = DUST_FOREST
+		&"water":
+			_splash(pos, true, Settings.particle_quality)
+			return
+	_dust(pos, col, true, Settings.particle_quality, clampf(amount / 8.0, 0.4, 1.4))
 
 
 func _on_frame(anim: StringName, frame: int) -> void:

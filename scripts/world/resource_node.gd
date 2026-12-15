@@ -12,6 +12,8 @@ signal depleted_changed(is_depleted: bool)
 
 var harvests_left := 1
 var respawn_left := 0.0
+var strike_health := 0.0
+var _since_strike := 0.0
 var sprite: Sprite3D
 var _body: StaticBody3D
 var _rng := RandomNumberGenerator.new()
@@ -19,10 +21,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	kind = Kind.TIMED
-	player_animation = &"gather"
 	if data == null:
 		push_error("ResourceNode %s has no data" % name)
 		return
+	player_animation = data.gather_animation
+	strike_health = data.strike_health
 	display_name = data.display_name
 	prompt_verb = data.prompt_verb
 	add_to_group(&"persistent")
@@ -62,7 +65,47 @@ func is_depleted() -> bool:
 
 
 func _tool_ok(player: Node) -> bool:
-	return data.required_tool == &"" or (player is Player and (player as Player).inventory.has_tool(data.required_tool))
+	return data.required_tool == &"" or (player is Player and (player as Player).has_tool(data.required_tool))
+
+
+func uses_strikes() -> bool:
+	return data.strike_health > 0.0
+
+
+## Damage one strike does: gather power x the best matching tool's efficiency
+## (bare hands on a rock that merely prefers a pickaxe: half power).
+func strike_power(player: Player) -> float:
+	var eff := 0.5
+	for t in [data.required_tool, data.bonus_tool]:
+		if t != &"":
+			var tool := player.best_tool(t)
+			if tool:
+				eff = tool.tool_efficiency
+				break
+	if data.required_tool == &"" and data.bonus_tool == &"":
+		eff = 1.0
+	return player.stats.gather_power * eff
+
+
+## One tool strike (from the impact frame of the chop/mine animation).
+## Returns true when this strike finished a harvest (reward granted).
+func strike(player: Player) -> bool:
+	if is_depleted():
+		return true
+	strike_health -= strike_power(player)
+	_since_strike = 0.0
+	set_process(true)
+	play_hit_feedback(player)
+	if strike_health <= 0.0:
+		complete(player)
+		strike_health = data.strike_health
+		return true
+	return false
+
+
+## 0..1 remaining strike health (HUD progress for strike nodes).
+func strike_fraction() -> float:
+	return clampf(strike_health / maxf(data.strike_health, 0.01), 0.0, 1.0) if uses_strikes() else 1.0
 
 
 func can_interact(player: Node) -> bool:
@@ -100,13 +143,27 @@ func get_focus_point() -> Vector3:
 	return global_position
 
 
-func play_hit_feedback(_player: Node) -> void:
+func play_hit_feedback(player: Node) -> void:
 	Sound.play_at(data.gather_sound, global_position)
-	Effects.burst(self, global_position + Vector3(0, 0.35, 0), data.particle_color, 10)
+	var h := 0.35 if data.collision_height < 1.5 else 0.9
+	Effects.burst(self, global_position + Vector3(0, h, 0), data.particle_color, 12 if uses_strikes() else 10)
 	if sprite:
 		var tw := create_tween()
-		sprite.scale = Vector3(1.06, 0.92, 1.0)
-		tw.tween_property(sprite, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if uses_strikes():
+			# shake away from the striker: a quick lean and wobble back
+			var away := 1.0
+			if player is Node3D:
+				var cam := get_viewport().get_camera_3d()
+				if cam:
+					away = signf((global_position - (player as Node3D).global_position).dot(cam.global_basis.x))
+			sprite.rotation.z = -0.06 * away
+			sprite.scale = Vector3(1.03, 0.97, 1.0)
+			tw.set_parallel(true)
+			tw.tween_property(sprite, "rotation:z", 0.0, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(sprite, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:
+			sprite.scale = Vector3(1.06, 0.92, 1.0)
+			tw.tween_property(sprite, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_completed(player: Node) -> void:
@@ -122,6 +179,12 @@ func _on_completed(player: Node) -> void:
 	if data.bonus_item and _rng.randf() < data.bonus_chance:
 		if p.inventory.add_item_atomic(data.bonus_item, data.bonus_amount):
 			p.notify_text("+%d %s" % [data.bonus_amount, data.bonus_item.display_name], false, data.bonus_item.icon)
+	if data.ore_item and (data.bonus_tool == &"" or p.has_tool(data.bonus_tool)) and _rng.randf() < data.ore_chance:
+		if p.inventory.add_item_atomic(data.ore_item, 1):
+			p.notify_text("+1 %s" % data.ore_item.display_name, false, data.ore_item.icon)
+			CombatFeel.text_popup(global_position + Vector3(0, 1.0, 0), data.ore_item.display_name, Color(0.95, 0.75, 0.45))
+	p.progression.add_repeatable_xp(int(p.progression.table.xp_rewards.get(String(data.xp_kind), 2)),
+		"gather_%s" % data.id, String(data.xp_kind))
 	Sound.play(&"pickup")
 	harvests_left -= 1
 	if is_depleted():
@@ -136,11 +199,20 @@ func _process(delta: float) -> void:
 		respawn_left -= delta
 		if respawn_left <= 0.0:
 			respawn()
+		return
+	if uses_strikes() and strike_health < data.strike_health:
+		_since_strike += delta
+		if _since_strike >= data.strike_heal_delay:
+			strike_health = data.strike_health  # left alone: the cut heals over
+			set_process(false)
+	else:
+		set_process(false)
 
 
 func respawn() -> void:
 	harvests_left = data.max_harvests
 	respawn_left = 0.0
+	strike_health = data.strike_health
 	set_process(false)
 	_refresh_visual()
 

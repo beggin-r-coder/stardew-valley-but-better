@@ -3,7 +3,9 @@ extends Resource
 ## Describes a directional sprite atlas exported by tools/art/character_gen.py
 ## (or any tool producing the same JSON manifest, e.g. an Aseprite export script).
 ##
-## Atlas layout: rows = animation-major x direction, columns = frames.
+## Atlas layout: each animation is a block of rows (one per direction) starting at
+## (atlas_row, atlas_col); frames run left to right. Blocks are shelf-packed, so
+## several short animations can share the same rows.
 ## Supports 8-direction sheets, 4-direction sheets (E,S,W,N) and "half" sheets that
 ## rely on horizontal mirroring for the west-facing directions.
 
@@ -17,11 +19,24 @@ const MIRROR := {"W": "E", "SW": "SE", "NW": "NE", "E": "W", "SE": "SW", "NE": "
 @export var rows: int = 40
 @export var pixels_per_meter: float = 48.0
 @export var directions: PackedStringArray = PackedStringArray(DIR8)
-## name -> {frames:int, fps:float, loop:bool, atlas_row:int}
+## name -> {frames:int, fps:float, loop:bool, atlas_row:int, atlas_col:int, weapon:String}
 @export var animations: Dictionary = {}
 
 
+static var _cache: Dictionary = {}
+
+
+## Libraries are immutable after loading, so every sprite using a manifest shares one.
 static func from_manifest(json_path: String) -> SpriteAnimationLibrary:
+	if _cache.has(json_path):
+		return _cache[json_path]
+	var lib := _parse_manifest(json_path)
+	if lib.atlas != null:
+		_cache[json_path] = lib
+	return lib
+
+
+static func _parse_manifest(json_path: String) -> SpriteAnimationLibrary:
 	var lib := SpriteAnimationLibrary.new()
 	var f := FileAccess.open(json_path, FileAccess.READ)
 	if f == null:
@@ -42,7 +57,7 @@ static func from_manifest(json_path: String) -> SpriteAnimationLibrary:
 	for anim_name in data.animations.keys():
 		var a: Dictionary = data.animations[anim_name]
 		lib.animations[StringName(anim_name)] = {"frames": int(a.frames), "fps": float(a.fps), "loop": bool(a.loop),
-			"atlas_row": int(a.atlas_row)}
+			"atlas_row": int(a.atlas_row), "atlas_col": int(a.get("atlas_col", 0)), "weapon": str(a.get("weapon", ""))}
 	return lib
 
 
@@ -75,7 +90,7 @@ func frame_index(anim: StringName, dir8: int, frame: int) -> int:
 		return 0
 	var r: Array = resolve_direction(dir8)
 	var row: int = a.atlas_row + int(r[0])
-	return row * columns + clampi(frame, 0, a.frames - 1)
+	return row * columns + int(a.get("atlas_col", 0)) + clampi(frame, 0, a.frames - 1)
 
 
 func is_flipped(dir8: int) -> bool:

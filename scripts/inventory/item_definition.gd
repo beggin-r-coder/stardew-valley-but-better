@@ -14,8 +14,10 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 @export var category: Category = Category.MATERIAL
 @export var rarity: Rarity = Rarity.COMMON
 @export_range(1, 999) var max_stack_size: int = 99
-## Future equipment system hook (e.g. &"main_hand", &"head"). Empty = not equippable.
+## Equipment slot (&"main_hand", &"head", &"body", &"accessory"). Empty = not equippable.
 @export var equipment_slot: StringName = &""
+## Player level needed to equip (or to use as a weapon).
+@export_range(1, 10) var required_level := 1
 @export var tags: PackedStringArray = PackedStringArray()
 ## Optional scene used when the item exists in the world (drops, placement).
 @export var world_visual: PackedScene
@@ -25,6 +27,11 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 @export var tool_type: StringName = &""
 ## Multiplier applied to gathering speed for resources that accept this tool.
 @export_range(0.1, 5.0) var tool_efficiency: float = 1.0
+
+@export_group("Equipment stats")
+## Flat bonuses applied exactly once while equipped: keys from CharacterStats.STAT_KEYS
+## (max_health, max_stamina, attack, defense, speed, crit_chance, gather_power).
+@export var stat_bonuses: Dictionary = {}
 
 @export_group("Use")
 ## Health restored when consumed from the hotbar (0 = not consumable for health).
@@ -45,6 +52,14 @@ func is_consumable() -> bool:
 
 func is_placeable() -> bool:
 	return placeable_scene != null
+
+
+func is_equippable() -> bool:
+	return equipment_slot != &""
+
+
+func is_weapon() -> bool:
+	return false
 
 
 func rarity_color() -> Color:

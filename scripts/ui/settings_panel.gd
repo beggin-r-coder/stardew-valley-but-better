@@ -137,9 +137,18 @@ func _build_controls() -> void:
 		func(on: bool) -> void: Settings.set_value("force_touch_controls", on)))
 	_row(p, "Joystick dead zone", _slider("joystick_deadzone", 0.05, 0.4, 0.01,
 		func(x: float) -> void: Settings.set_value("joystick_deadzone", x)))
-	var help := UIKit.label("Keyboard: WASD / arrows move, Shift sprint, E / Space interact, Q use item,\n"
-		+ "Tab inventory, C crafting (at a workbench: interact), 1-6 hotbar, mouse wheel zoom, Esc pause.\n"
-		+ "Controller: left stick move, A interact, B sprint, X use, Y inventory, Start pause.", 14, UIKit.TEXT_DIM)
+	_row(p, "Camera shake on hits", _check("camera_shake",
+		func(on: bool) -> void: Settings.set_value("camera_shake", on)))
+	_row(p, "Damage numbers", _check("damage_numbers",
+		func(on: bool) -> void: Settings.set_value("damage_numbers", on)))
+	_row(p, "Wildlife (butterflies, fireflies)", _slider("ambient_life", 0.0, 1.0, 0.05,
+		func(x: float) -> void: Settings.set_value("ambient_life", x)))
+	_row(p, "Death penalty", _option("death_penalty", ["None", "Light (10 %)", "Harsh (25 %)"],
+		func(i: int) -> void: Settings.set_value("death_penalty", i)))
+	var help := UIKit.label("Keyboard: WASD / arrows move, Shift sprint, E interact, Q use item,\n"
+		+ "J / left click attack (hold = heavy), Space / K dodge, Tab inventory, I equipment, C crafting,\n"
+		+ "1-6 hotbar, mouse wheel zoom, Esc pause.\n"
+		+ "Controller: left stick move, A interact, X attack (hold = heavy), B dodge, RT sprint, Y inventory, Start pause.", 14, UIKit.TEXT_DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	p.add_child(help)
 
@@ -161,6 +170,10 @@ func _sync() -> void:
 		_widgets["vol_" + bus].value = Settings.volumes.get(bus, 1.0)
 	_widgets.force_touch_controls.button_pressed = Settings.force_touch_controls
 	_widgets.joystick_deadzone.value = Settings.joystick_deadzone
+	_widgets.camera_shake.button_pressed = Settings.camera_shake
+	_widgets.damage_numbers.button_pressed = Settings.damage_numbers
+	_widgets.ambient_life.value = Settings.ambient_life
+	_widgets.death_penalty.selected = Settings.death_penalty
 	_refreshing = false
 
 

@@ -259,6 +259,110 @@ def music_loop():
     return loop_crossfade(onepole_lp(out, 4200), 0.6)
 
 
+# ---------------------------------------------------------------- Phase 2: combat + world
+def swing(seed, heavy=False):
+    """Blade swish: band-limited noise sweeping upward, heavier = longer and lower."""
+    global RNG
+    RNG = np.random.default_rng(100 + seed)
+    d = 0.32 if heavy else 0.2
+    n = noise(d)
+    k = np.linspace(0, 1, len(n))
+    e = np.sin(np.pi * np.minimum(k * 1.25, 1.0)) ** 1.6
+    lo = onepole_lp(n, 900 if heavy else 1500)
+    hi = highpass(onepole_lp(n, 5200), 1600) * k
+    return (lo * 0.7 + hi * 0.6) * e
+
+
+def impact(seed, flesh=True):
+    """Hit on a creature: soft thump + short wet/tonal crack."""
+    global RNG
+    RNG = np.random.default_rng(200 + seed)
+    d = 0.28
+    tt = t(d)
+    thump = np.sin(2 * np.pi * (95 + seed * 9) * tt * (1 - tt)) * env(len(tt), 0.001, 0.06)
+    crack = onepole_lp(noise(d), 2600 if flesh else 4200) * env(len(tt), 0.0005, 0.02) * 1.6
+    return thump + crack
+
+
+def enemy_attack(seed):
+    """Creature lunge: growly low burr with a short breath."""
+    global RNG
+    RNG = np.random.default_rng(300 + seed)
+    d = 0.42
+    tt = t(d)
+    f = 70 + 30 * np.sin(2 * np.pi * 9 * tt)
+    burr = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.4
+    breath = onepole_lp(noise(d), 1200) * 0.6
+    return onepole_lp(burr + breath, 1600) * env(len(tt), 0.04, 0.18)
+
+
+def slime_squish(seed):
+    global RNG
+    RNG = np.random.default_rng(350 + seed)
+    d = 0.3
+    tt = t(d)
+    blob = np.sin(2 * np.pi * (220 - 300 * tt) * tt) * env(len(tt), 0.005, 0.09)
+    return blob + onepole_lp(noise(d), 900) * env(len(tt), 0.002, 0.05) * 0.6
+
+
+def defeat():
+    """Enemy defeated: falling tone + airy puff."""
+    d = 0.7
+    tt = t(d)
+    tone = np.sin(2 * np.pi * (520 * np.exp(-tt * 3.2)) * tt) * env(len(tt), 0.005, 0.25)
+    puff = onepole_lp(noise(d), 2000) * env(len(tt), 0.05, 0.2) * 0.5
+    return tone + puff
+
+
+def dodge():
+    n = noise(0.26)
+    e = np.sin(np.linspace(0, np.pi, len(n))) ** 3
+    return (onepole_lp(n, 700) * 0.9 + highpass(n, 3000) * 0.15) * e
+
+
+def footstep_stone(seed):
+    global RNG
+    RNG = np.random.default_rng(400 + seed)
+    d = 0.12
+    tt = t(d)
+    tap = highpass(noise(d), 1800) * env(len(tt), 0.0005, 0.012)
+    body = np.sin(2 * np.pi * (330 + seed * 20) * tt) * env(len(tt), 0.001, 0.02) * 0.4
+    return tap + body
+
+
+def item_drop():
+    d = 0.25
+    tt = t(d)
+    return np.sin(2 * np.pi * 330 * tt * (1 + tt)) * env(len(tt), 0.001, 0.04) + \
+        onepole_lp(noise(d), 1500) * env(len(tt), 0.001, 0.02) * 0.5
+
+
+def player_hurt():
+    d = 0.3
+    tt = t(d)
+    return onepole_lp(np.sign(np.sin(2 * np.pi * (180 - 160 * tt) * tt)), 1400) * env(len(tt), 0.002, 0.08) * 0.6 + \
+        onepole_lp(noise(d), 2400) * env(len(tt), 0.001, 0.03)
+
+
+def main_phase2():
+    for i in range(3):
+        write(f"swing_{i + 1}", swing(i))
+        write(f"impact_{i + 1}", impact(i))
+        write(f"footstep_stone_{i + 1}", footstep_stone(i))
+    write("swing_heavy", swing(9, True))
+    write("enemy_attack_1", enemy_attack(1))
+    write("enemy_attack_2", enemy_attack(2))
+    write("slime_1", slime_squish(1))
+    write("slime_2", slime_squish(2))
+    write("defeat", defeat())
+    write("dodge", dodge())
+    write("item_drop", item_drop())
+    write("player_hurt", player_hurt())
+    write("level_up", chime([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.7, 0.09, 0.35))
+    write("discovery", chime([392.0, 587.33, 783.99, 1174.66], 1.1, 0.16, 0.5))
+    write("rest", chime([349.23, 440.0, 523.25], 1.2, 0.22, 0.6))
+
+
 def main():
     for i in range(4):
         write(f"footstep_grass_{i + 1}", footstep(i + 1))
@@ -285,4 +389,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--phase2" in sys.argv:
+        main_phase2()  # only the Phase 2 sounds (Phase 1 files stay byte-identical)
+    else:
+        main()
+        main_phase2()

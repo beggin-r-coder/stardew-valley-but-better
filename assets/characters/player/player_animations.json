@@ -19,45 +19,149 @@
   ],
   "animations": {
     "idle": {
-      "sheet": "player_idle.png",
       "frames": 4,
       "fps": 5,
       "loop": true,
-      "atlas_row": 0
+      "atlas_row": 16,
+      "atlas_col": 22
     },
     "walk": {
-      "sheet": "player_walk.png",
       "frames": 8,
       "fps": 10,
       "loop": true,
-      "atlas_row": 8
+      "atlas_row": 0,
+      "atlas_col": 0
     },
     "run": {
-      "sheet": "player_run.png",
       "frames": 8,
       "fps": 14,
       "loop": true,
-      "atlas_row": 16
+      "atlas_row": 0,
+      "atlas_col": 8
     },
     "gather": {
-      "sheet": "player_gather.png",
       "frames": 6,
       "fps": 10,
       "loop": false,
-      "atlas_row": 24
+      "atlas_row": 8,
+      "atlas_col": 7
     },
     "interact": {
-      "sheet": "player_interact.png",
       "frames": 4,
       "fps": 9,
       "loop": false,
-      "atlas_row": 32
+      "atlas_row": 24,
+      "atlas_col": 5
+    },
+    "attack1": {
+      "frames": 5,
+      "fps": 14,
+      "loop": false,
+      "atlas_row": 16,
+      "atlas_col": 12,
+      "weapon": "sword"
+    },
+    "attack2": {
+      "frames": 5,
+      "fps": 14,
+      "loop": false,
+      "atlas_row": 16,
+      "atlas_col": 17,
+      "weapon": "sword"
+    },
+    "attack3": {
+      "frames": 6,
+      "fps": 13,
+      "loop": false,
+      "atlas_row": 8,
+      "atlas_col": 13,
+      "weapon": "sword"
+    },
+    "heavy": {
+      "frames": 8,
+      "fps": 11,
+      "loop": false,
+      "atlas_row": 0,
+      "atlas_col": 16,
+      "weapon": "sword"
+    },
+    "punch": {
+      "frames": 4,
+      "fps": 14,
+      "loop": false,
+      "atlas_row": 24,
+      "atlas_col": 9
+    },
+    "chop": {
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "atlas_row": 8,
+      "atlas_col": 19,
+      "weapon": "axe"
+    },
+    "mine": {
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "atlas_row": 16,
+      "atlas_col": 0,
+      "weapon": "pick"
+    },
+    "dodge": {
+      "frames": 6,
+      "fps": 18,
+      "loop": false,
+      "atlas_row": 16,
+      "atlas_col": 6
+    },
+    "hurt": {
+      "frames": 3,
+      "fps": 12,
+      "loop": false,
+      "atlas_row": 32,
+      "atlas_col": 0
+    },
+    "death": {
+      "frames": 7,
+      "fps": 9,
+      "loop": false,
+      "atlas_row": 8,
+      "atlas_col": 0
+    },
+    "pickup": {
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "atlas_row": 24,
+      "atlas_col": 13
+    },
+    "sit": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "atlas_row": 24,
+      "atlas_col": 17
+    },
+    "rest": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "atlas_row": 24,
+      "atlas_col": 21
+    },
+    "use": {
+      "frames": 5,
+      "fps": 9,
+      "loop": false,
+      "atlas_row": 24,
+      "atlas_col": 0
     }
   },
   "generator": "tools/art/character_gen.py",
   "atlas": {
     "file": "player_atlas.png",
-    "columns": 8,
+    "columns": 26,
     "rows": 40
   }
 }

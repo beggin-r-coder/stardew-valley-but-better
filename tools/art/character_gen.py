@@ -95,7 +95,28 @@ RAMPS = {
     "mushcap": ["#4a1414", "#7a2420", "#a8382c", "#c85a44", "#e88a6a"],
     "mushstem": ["#6a5a4a", "#b0a08a", "#d0c2a8", "#e8dcc4", "#f8f0e0"],
 }
-EMISSIVE = {"glass", "fire"}
+# Weapon key colours: weapon pixels are written in reserved magenta keys
+# (R=255, G=0, B=4+8k) so one atlas serves every weapon; the sprite shader swaps
+# the 12 keys for the equipped weapon's palette (k 0-4 head/blade tones, 5 head
+# outline, 6-10 haft/grip tones, 11 haft outline).
+# ---- creatures and Phase 2 items ----
+RAMPS["slime"] = ["#173a1c", "#2c6a2a", "#45963a", "#6cbe4a", "#a8e478"]
+RAMPS["slime_hi"] = ["#4a8a3a", "#8ccc66", "#b8ec8e", "#dcfab8", "#f6ffe8"]
+RAMPS["fur"] = ["#22140e", "#3e2618", "#5a3a24", "#764e30", "#92663e"]
+RAMPS["fur_dark"] = ["#140c0a", "#24160f", "#352217", "#4a3020", "#5e3e2a"]
+RAMPS["tusk"] = ["#5a5040", "#a89a80", "#d2c4a6", "#ece0c4", "#fffaea"]
+RAMPS["snout"] = ["#4a2422", "#7a3c34", "#a05448", "#c07060", "#d88e7c"]
+RAMPS["spirit"] = ["#120e1e", "#241a36", "#362650", "#4a3466", "#62487e"]
+RAMPS["spirit_leaf"] = ["#141a1a", "#22302a", "#334434", "#4a5a3a", "#66704a"]
+RAMPS["glow_v"] = ["#5a1e7a", "#9a3ac8", "#c46cf0", "#e2a6ff", "#fae6ff"]
+RAMPS["eye_k"] = ["#0c0808", "#140e0e", "#1e1616", "#2a2020", "#3a2c2c"]
+RAMPS["meat"] = ["#4a1418", "#8a2a2c", "#b8463e", "#d6705e", "#eea08a"]
+RAMPS["potion"] = ["#5a0e1e", "#a01e36", "#d63a4a", "#f2686a", "#ffb4a8"]
+RAMPS["ore"] = ["#3a2418", "#7a4a2a", "#b06e3a", "#d8944e", "#f2be78"]
+RAMPS["wkh"] = ["#ff0004", "#ff000c", "#ff0014", "#ff001c", "#ff0024"]
+RAMPS["wkf"] = ["#ff0034", "#ff003c", "#ff0044", "#ff004c", "#ff0054"]
+WEAPON_OUTLINE = {"wkh": (255, 0, 44), "wkf": (255, 0, 92)}
+EMISSIVE = {"glass", "fire", "glow_v", "potion"}
 EYE_DARK = "#2d1a1a"
 EYE_IRIS = "#4a2620"
 EYE_LIGHT = "#7a4434"
@@ -274,7 +295,15 @@ def default_pose():
         thigh_l=0.0, thigh_r=0.0, knee_l=4.0, knee_r=4.0, spread=3.0,
         arm_l=4.0, arm_r=4.0, elbow_l=10.0, elbow_r=10.0, abd_l=7.0, abd_r=7.0,
         pony_x=0.0, pony_z=0.0, scarf=0.0, lift=0.0, toe_l=0.0, toe_r=0.0,
+        wg=0.0,
     )
+
+
+def _keys(p, i, keys, names):
+    """Apply keyframe tuple i (clamped) to the named pose fields."""
+    k = keys[min(i, len(keys) - 1)]
+    for n, v in zip(names, k):
+        p[n] = v
 
 
 def anim_pose(anim: str, i: int, n: int):
@@ -347,7 +376,176 @@ def anim_pose(anim: str, i: int, n: int):
         p["pony_x"] = 3 * math.sin(ph)
         p["scarf"] = 2 * math.sin(ph)
         p["head_pitch"] = 3.0
+    elif anim in ACTION_POSES:
+        ACTION_POSES[anim](p, i, n)
     return p
+
+
+# --------------------------------------------------------------- action poses
+# fields: twist, arm_r, elbow_r, abd_r, wg (weapon grip), lean, lift
+SW = ("twist", "arm_r", "elbow_r", "abd_r", "wg", "lean", "lift")
+
+
+def _legs(p, crouch=0.0, stride=0.0):
+    p["thigh_l"] = crouch + stride
+    p["thigh_r"] = crouch - stride
+    p["knee_l"] = p["knee_r"] = 4 + crouch * 2.0
+    p["spread"] = 5.0
+
+
+def pose_attack1(p, i, n):   # forehand horizontal slash, right -> left
+    _keys(p, i, [(48, 64, 30, 34, -70, 4, 0), (34, 72, 22, 30, -82, 6, 0), (-8, 80, 12, 26, -92, 9, -0.5),
+                 (-46, 74, 16, 22, -86, 8, -0.5), (-24, 50, 24, 14, -60, 4, 0)], SW)
+    _legs(p, 10 if 1 <= i <= 3 else 4, 10)
+    p["arm_l"], p["abd_l"] = -20 + p["twist"] * 0.3, 18
+    p["scarf"] = -p["twist"] * 0.2
+    p["pony_x"] = -p["twist"] * 0.15
+
+
+def pose_attack2(p, i, n):   # backhand slash, left -> right
+    _keys(p, i, [(-44, 70, 70, 2, -60, 3, 0), (-30, 78, 48, 6, -76, 6, 0), (10, 84, 16, 26, -92, 9, -0.5),
+                 (50, 72, 14, 40, -86, 7, -0.5), (26, 48, 22, 20, -60, 3, 0)], SW)
+    _legs(p, 10 if 1 <= i <= 3 else 4, -10)
+    p["arm_l"], p["abd_l"] = -14 - p["twist"] * 0.3, 16
+    p["scarf"] = -p["twist"] * 0.2
+    p["pony_x"] = -p["twist"] * 0.15
+
+
+def pose_attack3(p, i, n):   # overhead finisher with a small hop
+    _keys(p, i, [(14, 118, 64, 26, 30, -6, 0), (20, 134, 56, 30, 46, -10, 1.5), (6, 112, 14, 16, -50, 10, 1.0),
+                 (0, 44, 8, 10, -100, 22, -1.2), (0, 36, 10, 10, -100, 20, -1.2), (0, 20, 20, 8, -70, 8, 0)], SW)
+    _legs(p, 20 if i >= 3 else 6, 12)
+    p["arm_l"], p["elbow_l"] = p["arm_r"] * 0.6, 30
+    p["head_pitch"] = p["lean"] * 0.3
+    p["scarf"] = -6 - p["lift"] * 3
+
+
+def pose_heavy(p, i, n):     # coiled wind-up, explosive full sweep, long recovery
+    _keys(p, i, [(40, 40, 30, 30, -40, 6, -0.5), (66, 36, 40, 34, -30, 12, -1.5), (72, 34, 44, 36, -28, 14, -2.0),
+                 (30, 70, 20, 34, -80, 16, -1.0), (-30, 86, 10, 30, -92, 18, -1.0), (-74, 80, 12, 26, -90, 16, -1.5),
+                 (-74, 70, 16, 22, -80, 12, -1.0), (-36, 40, 24, 14, -60, 6, 0)], SW)
+    _legs(p, 26 if i in (1, 2, 5, 6) else 14, 14)
+    p["arm_l"], p["abd_l"] = 30 - p["twist"] * 0.2, 24
+    p["scarf"] = -p["twist"] * 0.25
+    p["pony_x"] = -p["twist"] * 0.2
+    p["head_pitch"] = 4
+
+
+def pose_punch(p, i, n):
+    _keys(p, i, [(26, 10, 100, 8, 0, 4, 0), (4, 70, 40, 6, 0, 8, 0), (-22, 96, 6, 6, 0, 10, -0.4),
+                 (-6, 40, 50, 8, 0, 4, 0)], SW)
+    _legs(p, 8, 10)
+    p["arm_l"], p["elbow_l"] = 30, 90
+
+
+def pose_chop(p, i, n):      # axe: raise back, swing level into the trunk
+    _keys(p, i, [(30, 116, 60, 28, 20, -2, 0), (46, 130, 56, 32, 36, -6, 0), (20, 110, 16, 22, -60, 8, 0),
+                 (-14, 70, 10, 16, -92, 14, -0.6), (-18, 66, 12, 14, -92, 13, -0.6), (0, 30, 24, 10, -50, 4, 0)], SW)
+    _legs(p, 14 if i >= 3 else 6, 10)
+    p["arm_l"], p["elbow_l"] = p["arm_r"] * 0.7, 26
+    p["scarf"] = -p["twist"] * 0.2
+
+
+def pose_mine(p, i, n):      # pickaxe: overhead, drive down into the rock
+    _keys(p, i, [(6, 118, 60, 24, 30, -4, 0), (8, 134, 54, 28, 44, -10, 0.5), (4, 112, 14, 14, -50, 10, 0),
+                 (0, 50, 6, 10, -110, 26, -1.5), (0, 46, 8, 10, -110, 25, -1.5), (0, 24, 20, 8, -60, 8, 0)], SW)
+    _legs(p, 24 if i in (3, 4) else 8, 12)
+    p["arm_l"], p["elbow_l"] = p["arm_r"] * 0.85, 20
+    p["head_pitch"] = p["lean"] * 0.35
+
+
+def pose_dodge(p, i, n):     # quick low dash
+    ks = [(10, 20, 30, -30, 6, 0), (28, 40, 70, -50, 4, 0.5), (34, 20, 64, -64, 2, 1.8), (32, 12, 60, -60, 3, 1.4),
+          (18, 30, 50, -30, 10, 0), (6, 12, 24, -6, 10, 0)]
+    lean, crouch, stride, arms, el, lift = ks[min(i, 5)]
+    p["lean"], p["lift"] = lean, lift
+    _legs(p, crouch, stride * 0.5)
+    p["knee_l"] = 10 + crouch * 1.6
+    p["knee_r"] = 20 + crouch * 2.2 + stride * 0.5
+    p["arm_r"] = p["arm_l"] = arms
+    p["elbow_r"] = p["elbow_l"] = el + 20
+    p["scarf"] = -18 - lean * 0.4
+    p["pony_x"] = 8
+    p["pony_z"] = -6
+    p["head_pitch"] = -lean * 0.2
+
+
+def pose_hurt(p, i, n):
+    ks = [(-14, -8, 24, 40, 6), (-18, -12, 32, 46, 8), (-6, -4, 14, 20, 4)]
+    p["lean"], p["head_pitch"], p["arm_r"], p["abd_r"], crouch = ks[min(i, 2)]
+    p["arm_l"], p["abd_l"] = p["arm_r"], p["abd_r"]
+    p["elbow_r"] = p["elbow_l"] = 30
+    p["head_roll"] = 6 if i == 1 else 0
+    _legs(p, crouch, -6)
+    p["scarf"] = 10
+    p["pony_x"] = 6
+
+
+def pose_death(p, i, n):     # stagger, knees buckle, kneel, slump
+    ks = [(-12, -8, 6, 8, 20), (-6, -4, 30, 60, 14), (6, 4, 60, 110, 8), (16, 12, 82, 150, 0),
+          (26, 20, 86, 162, -6), (32, 28, 88, 166, -10), (32, 28, 88, 166, -10)]
+    lean, hp, th, kn, arm = ks[min(i, 6)]
+    p["lean"], p["head_pitch"] = lean, hp
+    p["thigh_l"] = p["thigh_r"] = th
+    p["knee_l"] = p["knee_r"] = kn
+    p["spread"] = 6
+    p["arm_r"] = p["arm_l"] = arm
+    p["elbow_r"] = p["elbow_l"] = 10
+    p["abd_r"] = p["abd_l"] = 4
+    p["scarf"] = 4
+    p["head_roll"] = 4 * min(i, 4) / 4.0
+
+
+def pose_pickup(p, i, n):
+    pose = [(16, 30, 56, 40, 20, 6), (30, 46, 88, 70, 10, 12), (24, 40, 70, 44, 60, 8), (8, 12, 24, 10, 30, 0)]
+    lean, th, kn, ar, er, hp = pose[min(i, 3)]
+    p["lean"], p["head_pitch"] = lean * 0.6, hp * 0.5
+    p["thigh_l"] = p["thigh_r"] = th
+    p["knee_l"] = p["knee_r"] = kn
+    p["arm_r"], p["elbow_r"] = ar, er
+    p["spread"] = 6.0
+
+
+def _seiza(p, t):
+    p["thigh_l"] = p["thigh_r"] = 86 * t
+    p["knee_l"] = p["knee_r"] = 4 + 160 * t
+    p["spread"] = 4 + 3 * t
+
+
+def pose_sit(p, i, n):
+    t = [0.25, 0.55, 0.85, 1.0][min(i, 3)]
+    _seiza(p, t)
+    p["lean"] = 10 * (1 - t) + 3
+    p["arm_r"] = p["arm_l"] = 20 * t
+    p["elbow_r"] = p["elbow_l"] = 30 + 20 * t
+
+
+def pose_rest(p, i, n):
+    ph = 2 * math.pi * i / n
+    _seiza(p, 1.0)
+    p["lean"] = 3 + 1.5 * math.sin(ph)
+    p["head_pitch"] = 6 + 2.5 * math.sin(ph - 0.5)
+    p["arm_r"] = p["arm_l"] = 22
+    p["elbow_r"] = p["elbow_l"] = 52
+    p["scarf"] = 3 * math.sin(ph)
+    p["lift"] = 0.4 * math.sin(ph)
+
+
+def pose_use(p, i, n):       # drink / eat
+    ks = [(30, 60, 0), (80, 110, -2), (98, 128, -8), (98, 130, -10), (40, 60, -2)]
+    p["arm_r"], p["elbow_r"], p["head_pitch"] = ks[min(i, 4)]
+    p["abd_r"] = 2
+    p["arm_l"], p["elbow_l"] = 8, 20
+
+
+ACTION_POSES = {
+    "attack1": pose_attack1, "attack2": pose_attack2, "attack3": pose_attack3, "heavy": pose_heavy,
+    "punch": pose_punch, "chop": pose_chop, "mine": pose_mine, "dodge": pose_dodge, "hurt": pose_hurt,
+    "death": pose_death, "pickup": pose_pickup, "sit": pose_sit, "rest": pose_rest, "use": pose_use,
+}
+# which weapon shape (key-coloured) an animation shows in the right hand
+ANIM_WEAPON = {"attack1": "sword", "attack2": "sword", "attack3": "sword", "heavy": "sword",
+               "chop": "axe", "mine": "pick"}
 
 
 # ---------------------------------------------------------------------------
@@ -407,6 +605,7 @@ def build_bones(pose):
         al = chain(au, T(0, -5.6, 0), Rx(-el))
         bones["arm_u_" + nm] = au
         bones["arm_l_" + nm] = al
+    bones["weapon"] = chain(bones["arm_l_r"], T(0, -7.4, 0.8), Rx(-pose["wg"]))
     return bones
 
 
@@ -530,6 +729,27 @@ def build_model():
 
 MODEL = build_model()
 
+
+def weapon_prims(kind):
+    """Key-coloured held weapon on the 'weapon' bone (blade along +Z)."""
+    P = []
+    if kind == "sword":
+        P.append(Prim("cap", ((0, 0, -3.0), (0, 0, 2.2), 1.05), "wkf", "weapon", group="whilt"))
+        P.append(Prim("box", ((0, 0, 3.0), (0.9, 3.4, 0.8), 0.3), "wkf", "weapon", group="wguard"))
+        P.append(Prim("box", ((0, 0, 12.6), (0.6, 2.1, 9.0), 0.45), "wkh", "weapon", group="wblade"))
+        P.append(Prim("ell", ((0, 0, 21.6), (0.6, 1.6, 2.2)), "wkh", "weapon", group="wblade"))
+    elif kind == "axe":
+        P.append(Prim("cap", ((0, 0, -3.0), (0, 0, 15.0), 1.05), "wkf", "weapon", group="whaft"))
+        P.append(Prim("box", ((0, 2.4, 12.8), (1.0, 3.4, 2.4), 0.6), "wkh", "weapon", group="whead"))
+    elif kind == "pick":
+        P.append(Prim("cap", ((0, 0, -3.0), (0, 0, 14.0), 1.05), "wkf", "weapon", group="whaft"))
+        P.append(Prim("cap", ((0, -7.0, 12.0), (0, 7.0, 13.4), (1.8, 0.6)), "wkh", "weapon", group="whead"))
+    return P
+
+
+MODELS = {"none": MODEL, "sword": MODEL + weapon_prims("sword"), "axe": MODEL + weapon_prims("axe"),
+          "pick": MODEL + weapon_prims("pick")}
+
 # facial features in head space: big anime eyes
 EYES = [((5.0, HEAD_C[1] - 4.2, HEAD_C[2] + 10.2), "r"), ((-5.0, HEAD_C[1] - 4.2, HEAD_C[2] + 10.2), "l")]
 MOUTH_POS = (0.8, HEAD_C[1] - 9.4, HEAD_C[2] + 9.6)
@@ -635,7 +855,8 @@ def render_frame(args):
     pose = anim_pose(anim, frame, nframes)
     bones = build_bones(pose)
     yaw = rotation_for_dir(direction)
-    tone, mat, grp, depth, (view, up, right) = raymarch(MODEL, bones, yaw, FRAME_W, FRAME_H, ANCHOR_X, ANCHOR_Y,
+    model = MODELS[ANIM_WEAPON.get(anim, "none")]
+    tone, mat, grp, depth, (view, up, right) = raymarch(model, bones, yaw, FRAME_W, FRAME_H, ANCHOR_X, ANCHOR_Y,
                                                         ELEVATION_DEG, scale=CHAR_SCALE)
     img = compose(tone, mat, grp, depth)
     paint_face(img, bones, yaw, view, up, right, depth - 70.0 + 70.0, mat)
@@ -730,6 +951,10 @@ def compose(tone, mat, grp, depth):
     glass = mat[ys, xs] == MAT_ID["glass"]
     img[ys, xs, :3] = out_rgb
     img[ys[glass], xs[glass], :3] = RAMP_RGB[MAT_ID["metal"], 0]
+    for wm, col in WEAPON_OUTLINE.items():
+        if wm in MAT_ID:
+            sel = mat[ys, xs] == MAT_ID[wm]
+            img[ys[sel], xs[sel], :3] = col
     return img
 
 
@@ -811,7 +1036,41 @@ ANIMS = {
     "run": (8, 14, True),
     "gather": (6, 10, False),
     "interact": (4, 9, False),
+    "attack1": (5, 14, False),
+    "attack2": (5, 14, False),
+    "attack3": (6, 13, False),
+    "heavy": (8, 11, False),
+    "punch": (4, 14, False),
+    "chop": (6, 12, False),
+    "mine": (6, 12, False),
+    "dodge": (6, 18, False),
+    "hurt": (3, 12, False),
+    "death": (7, 9, False),
+    "pickup": (4, 12, False),
+    "sit": (4, 8, False),
+    "rest": (4, 3, True),
+    "use": (5, 9, False),
 }
+ATLAS_COLUMNS = 26
+
+
+def pack_shelves(anims, cols):
+    """Packs per-animation strips (8 rows x frames) into shelves of `cols` frames.
+    Returns {anim: (row, col)}; the largest strips go first (first-fit decreasing)."""
+    order = sorted(anims, key=lambda a: -anims[a][0])
+    shelves = []   # [used columns]
+    place = {}
+    for a in order:
+        w = anims[a][0]
+        for si, used in enumerate(shelves):
+            if used + w <= cols:
+                place[a] = (si, used)
+                shelves[si] += w
+                break
+        else:
+            place[a] = (len(shelves), 0)
+            shelves.append(w)
+    return place, len(shelves)
 
 
 def main():
@@ -819,6 +1078,7 @@ def main():
     ap.add_argument("--out", default="assets/characters/player")
     ap.add_argument("--preview", default=None, help="optional directory for upscaled previews")
     ap.add_argument("--only", default=None, help="render a single animation")
+    ap.add_argument("--sheets", default=None, help="optional directory for per-animation strip sheets")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -849,8 +1109,9 @@ def main():
             for f in range(nf):
                 sheet[r * FRAME_H:(r + 1) * FRAME_H, f * FRAME_W:(f + 1) * FRAME_W] = frames[(anim, f, d)]
         fn = f"player_{anim}.png"
-        Image.fromarray(sheet, "RGBA").save(os.path.join(a.out, fn))
-        manifest["animations"][anim] = {"sheet": fn, "frames": nf, "fps": fps, "loop": loop}
+        if a.sheets:
+            Image.fromarray(sheet, "RGBA").save(os.path.join(a.sheets, fn))
+        manifest["animations"][anim] = {"frames": nf, "fps": fps, "loop": loop}
         if a.preview:
             os.makedirs(a.preview, exist_ok=True)
             big = Image.fromarray(sheet, "RGBA").resize((sheet.shape[1] * 3, sheet.shape[0] * 3), Image.NEAREST)
@@ -858,17 +1119,23 @@ def main():
             bg.alpha_composite(big)
             bg.save(os.path.join(a.preview, f"preview_{anim}.png"))
     if not a.only:
-        # combined atlas: rows = animation-major x direction, columns = max frame count
-        cols = max(v[0] for v in ANIMS.values())
-        rows = len(ANIMS) * len(DIRECTIONS)
+        # combined atlas: each animation is an 8-row strip (one row per direction);
+        # strips are shelf-packed into ATLAS_COLUMNS frames to keep the texture compact
+        place, nshelves = pack_shelves(ANIMS, ATLAS_COLUMNS)
+        cols = ATLAS_COLUMNS
+        rows = nshelves * len(DIRECTIONS)
         atlas = np.zeros((rows * FRAME_H, cols * FRAME_W, 4), dtype=np.uint8)
-        row = 0
         for anim, (nf, fps, loop) in ANIMS.items():
-            manifest["animations"][anim]["atlas_row"] = row
-            for d in DIRECTIONS:
+            shelf, col = place[anim]
+            row0 = shelf * len(DIRECTIONS)
+            manifest["animations"][anim]["atlas_row"] = row0
+            manifest["animations"][anim]["atlas_col"] = col
+            if anim in ANIM_WEAPON:
+                manifest["animations"][anim]["weapon"] = ANIM_WEAPON[anim]
+            for r, d in enumerate(DIRECTIONS):
                 for f in range(nf):
-                    atlas[row * FRAME_H:(row + 1) * FRAME_H, f * FRAME_W:(f + 1) * FRAME_W] = frames[(anim, f, d)]
-                row += 1
+                    y, x = (row0 + r) * FRAME_H, (col + f) * FRAME_W
+                    atlas[y:y + FRAME_H, x:x + FRAME_W] = frames[(anim, f, d)]
         Image.fromarray(atlas, "RGBA").save(os.path.join(a.out, "player_atlas.png"))
         manifest["atlas"] = {"file": "player_atlas.png", "columns": cols, "rows": rows}
         with open(os.path.join(a.out, "player_animations.json"), "w") as fh:

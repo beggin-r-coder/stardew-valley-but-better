@@ -35,6 +35,11 @@ uniform bool use_instance_uv = false; // MultiMesh atlas: INSTANCE_CUSTOM = uv r
 // draw call per chunk) serves trees, bushes and rocks alike:
 // r = sway_px / 2, g = wind_strength * 10, b = occlusion cut-out (0/1), a = tint
 uniform bool use_instance_params = false;
+// Player weapon palette swap: weapon pixels in the character atlas are key colours
+// (R=255, G=0, B=4+8k for palette index k). 0-4 head/blade tones, 5 head outline,
+// 6-10 haft tones, 11 haft outline. Lets one atlas show every sword / axe / pickaxe.
+uniform bool use_weapon_palette = false;
+uniform vec4 weapon_palette[12] : source_color;
 
 varying vec3 v_world;
 varying flat float v_lean;
@@ -117,6 +122,10 @@ void fragment() {
 				discard;
 			}
 		}
+	}
+	if (use_weapon_palette && c.r > 0.98 && c.g < 0.02 && c.b < 0.4) {
+		int k = int(round((c.b * 255.0 - 4.0) / 8.0));
+		c.rgb = weapon_palette[clamp(k, 0, 11)].rgb;
 	}
 	vec3 col = mix(c.rgb * tint.rgb * v_tint, vec3(1.0), hit_flash);
 	ALBEDO = col;

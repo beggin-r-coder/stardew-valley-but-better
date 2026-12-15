@@ -6,6 +6,8 @@ var running := false
 
 
 func physics_update(delta: float) -> void:
+	if _handle_combat_input():
+		return
 	var input := player.read_move_input()
 	var wants_run := Input.is_action_pressed("sprint") and input.length() > 0.2 and player.stats.can_sprint()
 	player.movement.step(delta, input, wants_run)
@@ -34,6 +36,18 @@ func _update_anim_speed(speed: float) -> void:
 		player.anim.speed_scale = clampf(speed / player.movement.walk_speed, 0.6, 1.3)
 	elif machine.current_name == &"run":
 		player.anim.speed_scale = clampf(speed / player.movement.run_speed, 0.7, 1.2)
+
+
+## Buffered combat commands start from any locomotion state.
+func _handle_combat_input() -> bool:
+	var buf := player.input_buffer
+	if buf.consume(&"dodge"):
+		return player.try_dodge()
+	if buf.consume(&"heavy"):
+		return player.start_heavy()
+	if buf.consume(&"light"):
+		return player.start_attack(player.next_combo_attack(0), 0, false)
+	return false
 
 
 func on_interact_pressed() -> bool:

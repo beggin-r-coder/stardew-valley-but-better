@@ -41,6 +41,11 @@ var force_touch_controls: bool = false
 var show_perf_overlay: bool = false
 var camera_zoom: float = 1.0
 var joystick_deadzone: float = 0.18
+# ---- Phase 2 gameplay / accessibility
+var camera_shake: bool = true        # directional impact shake (off = no camera motion on hits)
+var damage_numbers: bool = true      # floating combat numbers
+var ambient_life: float = 1.0        # butterflies / fireflies / critters density 0..1
+var death_penalty: int = 1           # 0 none, 1 lose 10 % of carried materials, 2 lose 25 %
 
 
 func _ready() -> void:
@@ -155,4 +160,5 @@ func to_dict() -> Dictionary:
 func _keys() -> PackedStringArray:
 	return PackedStringArray(["quality", "render_scale", "shadow_quality", "vegetation_density", "particle_quality",
 		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_perf_overlay",
-		"camera_zoom", "joystick_deadzone", "depth_of_field", "dof_strength"])
+		"camera_zoom", "joystick_deadzone", "depth_of_field", "dof_strength", "camera_shake", "damage_numbers",
+		"ambient_life", "death_penalty"])

@@ -64,11 +64,15 @@ var _look := Vector3.ZERO
 var _size := 10.0
 var _target_size := 10.0
 var cinematic := false  ## when true the caller drives `focus` directly (menu pan)
+var _shake_trauma := 0.0
+var _shake_dir := Vector2.ZERO
+var _shake_t := 0.0
 
 
 func _ready() -> void:
 	# driven every rendered frame from interpolated data; must not be interpolated again
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_to_group(&"game_camera")
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE if perspective else Camera3D.PROJECTION_ORTHOGONAL
 	cam.fov = fov_deg
 	cam.near = 0.5
@@ -145,6 +149,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_zoom(zoom_level - 1)
 
 
+## Directional impact kick (world direction of the hit) + a short decaying tremble.
+## Strength 0..1. Settings.camera_shake = false turns every shake off.
+func add_shake(direction: Vector3, strength: float) -> void:
+	if not Settings.camera_shake:
+		return
+	var d := Vector2(direction.dot(cam.global_basis.x), -direction.dot(cam.global_basis.y))
+	_shake_dir = d.normalized() if d.length() > 0.01 else Vector2.ZERO
+	_shake_trauma = clampf(maxf(_shake_trauma, strength), 0.0, 1.0)
+
+
+func _shake_offset(delta: float) -> Vector3:
+	if _shake_trauma <= 0.0:
+		return Vector3.ZERO
+	_shake_t += delta
+	_shake_trauma = maxf(_shake_trauma - delta * 3.2, 0.0)
+	var k := _shake_trauma * _shake_trauma * 0.16 * (_size / base_view_height)
+	var kick := _shake_dir * k * 1.4
+	var tremble := Vector2(sin(_shake_t * 71.0), cos(_shake_t * 53.0)) * k * 0.5
+	var o := kick + tremble
+	return cam.global_basis.x * o.x + cam.global_basis.y * -o.y
+
+
 func _process(delta: float) -> void:
 	_size = lerpf(_size, _target_size, 1.0 - exp(-zoom_sharpness * delta))
 	_apply_lens()
@@ -210,4 +236,4 @@ func _apply_position() -> void:
 		var y := snappedf(p.dot(b.y), tex)
 		var z := p.dot(b.z)
 		p = b.x * x + b.y * y + b.z * z
-	global_position = p
+	global_position = p + _shake_offset(get_process_delta_time())

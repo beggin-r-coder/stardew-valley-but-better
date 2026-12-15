@@ -18,6 +18,7 @@ extends Node
 
 var body: CharacterBody3D
 var camera_basis := Basis.IDENTITY  ## yaw-only basis of the active camera
+var speed_multiplier := 1.0  ## from CharacterStats.speed (equipment / level)
 
 
 func setup(p_body: CharacterBody3D) -> void:
@@ -44,7 +45,7 @@ func world_direction(input: Vector2) -> Vector3:
 
 func step(delta: float, input: Vector2, running: bool, can_move := true) -> void:
 	var dir := world_direction(input) if can_move else Vector3.ZERO
-	var target_speed := run_speed if running else walk_speed
+	var target_speed := (run_speed if running else walk_speed) * speed_multiplier
 	var target := dir * target_speed
 	var hv := Vector3(body.velocity.x, 0.0, body.velocity.z)
 	var rate := acceleration if dir != Vector3.ZERO else deceleration

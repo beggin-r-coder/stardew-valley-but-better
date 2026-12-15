@@ -31,3 +31,17 @@ extends Resource
 @export var collision_height := 1.0
 @export var wind := 0.0
 @export var occlude := false
+
+@export_group("Strikes")
+## > 0: gathered by repeated tool strikes instead of a timed bar. Each strike removes
+## the striker's gather power x tool efficiency; at 0 one harvest is granted.
+@export var strike_health := 0.0
+## Player animation for strikes (&"chop", &"mine") or a quick pick (&"pickup").
+@export var gather_animation: StringName = &"gather"
+## Seconds without strikes before a damaged node heals back to full.
+@export var strike_heal_delay := 12.0
+## Optional ore yielded with every harvest when the right tool is used.
+@export var ore_item: ItemDefinition
+@export_range(0.0, 1.0) var ore_chance := 0.0
+## XP source kind for Progression (&"chop", &"mine", &"gather").
+@export var xp_kind: StringName = &"gather"
