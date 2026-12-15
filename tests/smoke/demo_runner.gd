@@ -28,6 +28,10 @@ func _ready() -> void:
 	SaveService.delete_save()
 	game = load("res://scenes/core/game.tscn").instantiate()
 	add_child(game)
+	# watchdog: a script error aborts the coroutine; fail instead of hanging
+	get_tree().create_timer(540.0, true, false, true).timeout.connect(func() -> void:
+		print("== demo: WATCHDOG timeout after %d checks (%d failed)" % [checks, failures.size()])
+		get_tree().quit(2))
 	_run.call_deferred()
 
 
@@ -240,6 +244,8 @@ func _run() -> void:
 		await shot("d05_slime_loot")
 		# loot pickup: walk onto the drops
 		for d in get_tree().get_nodes_in_group(&"world_drops"):
+			if not is_instance_valid(d):
+				continue
 			p().global_position = (d as Node3D).global_position + Vector3.UP * 0.2
 			await wait(0.6)
 		check(inv.count_item(&"slime_gel") > 0, "slime gel picked up")
@@ -316,6 +322,8 @@ func _run() -> void:
 		check(cache.opened, "reward cache opened")
 		await shot("d08_cache")
 		for d in get_tree().get_nodes_in_group(&"world_drops"):
+			if not is_instance_valid(d):
+				continue  # already magnetised into the bag
 			p().global_position = (d as Node3D).global_position + Vector3.UP * 0.2
 			p().reset_physics_interpolation()
 			await wait(0.7)
@@ -389,6 +397,24 @@ func _run() -> void:
 		check(cache.opened, "opened cache stays opened after load")
 	await shot("d11_continued")
 	await perf("continued")
+
+	print("== demo: crowd perf")
+	game.teleport("Spawn")
+	p().global_position += Vector3(0, 0, 14)
+	await wait(0.5)
+	var crowd: Array = []
+	for id in [&"forest_slime", &"forest_slime", &"forest_slime", &"wild_boar", &"corrupted_spirit", &"forest_slime"]:
+		var e := game.debug_spawn_enemy(id)
+		if e:
+			e.global_position += Vector3(randf_range(-3, 3), 0, randf_range(-2, 2))
+			crowd.append(e)
+	p().stats.invulnerable = true
+	for i in 6:
+		p().request_attack(i % 3 == 2)
+		await wait(0.35)
+	await perf("crowd_6")
+	await shot("d12_crowd")
+	p().stats.invulnerable = false
 
 	SaveService.delete_save()
 	print("== demo: %d checks, %d failed" % [checks, failures.size()])

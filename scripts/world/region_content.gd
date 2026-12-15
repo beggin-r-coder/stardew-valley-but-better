@@ -134,15 +134,37 @@ func face_camera_yaw(yaw: float) -> void:
 			s.global_rotation.y = yaw
 
 
+var _lights: Array[OmniLight3D] = []
+
+
+## Landmark lights follow the campfire rule (off on Low without lighting effects)
+## and fade out with distance, so they cost no extra light passes when far away.
+func _landmark_light(color: Color, rng: float, energy: float, at: Vector3) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.omni_range = rng
+	l.light_energy = energy
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 22.0
+	l.distance_fade_length = 6.0
+	add_child(l)
+	l.global_position = at
+	_lights.append(l)
+	if _lights.size() == 1:
+		Settings.changed.connect(_apply_light_quality)
+	_apply_light_quality()
+	return l
+
+
+func _apply_light_quality() -> void:
+	for l in _lights:
+		l.visible = Settings.lighting_effects or Settings.quality >= Settings.Quality.MEDIUM
+
+
 func _build_shrine() -> void:
 	var c := ground(-30.5, -22.0)
 	_prop("forest_shrine", c, 1.0, 0.0)
-	var l := OmniLight3D.new()
-	l.light_color = Color(0.55, 0.95, 0.85)
-	l.omni_range = 4.5
-	l.light_energy = 0.9
-	add_child(l)
-	l.global_position = c + Vector3(0, 0.7, 0.5)
+	_landmark_light(Color(0.55, 0.95, 0.85), 4.5, 0.9, c + Vector3(0, 0.7, 0.5))
 	var fire: Node3D = load("res://scenes/world/structures/campfire.tscn").instantiate()
 	fire.name = "ShrineCampfire"
 	add_child(fire)
@@ -153,12 +175,7 @@ func _build_grove() -> void:
 	var spots := [[27.0, 23.5], [33.5, 24.0], [29.5, 29.5], [25.5, 28.0], [34.0, 29.0]]
 	for p in spots:
 		_prop("corrupted_tree", ground(p[0], p[1]), 0.35)
-	var l := OmniLight3D.new()
-	l.light_color = Color(0.7, 0.35, 1.0)
-	l.omni_range = 7.0
-	l.light_energy = 0.7
-	add_child(l)
-	l.global_position = ground(30.0, 26.5) + Vector3(0, 1.5, 0)
+	_landmark_light(Color(0.7, 0.35, 1.0), 7.0, 0.7, ground(30.0, 26.5) + Vector3(0, 1.5, 0))
 
 
 func _build_cache() -> void:

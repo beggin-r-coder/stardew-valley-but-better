@@ -5,6 +5,7 @@ extends Node3D
 ## flaps by squashing its X scale and wanders between random points near flowers'
 ## height. Count = MAX * Settings.ambient_life * particle quality, none at night.
 ## They flee (speed up and climb) when the player runs past.
+## Rendering: one MultiMesh per colourway, so at most 3 draw calls for all of them.
 
 const MAX := 10
 const RADIUS := 11.0
@@ -15,6 +16,7 @@ var _bugs: Array[Dictionary] = []
 var _night := 0.0
 var _rng := RandomNumberGenerator.new()
 var _mats: Array[StandardMaterial3D] = []
+var _mm: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -29,8 +31,21 @@ func _ready() -> void:
 		m.alpha_scissor_threshold = 0.5
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		m.billboard_keep_scale = true
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_mats.append(m)
+		var q := QuadMesh.new()
+		q.size = Vector2(0.24, 0.18)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = m
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.top_level = true
+		add_child(mmi)
+		_mm.append(mmi)
 	Settings.changed.connect(_apply_count)
 	_apply_count()
 
@@ -68,24 +83,35 @@ func _target_count() -> int:
 func _apply_count() -> void:
 	var want := _target_count()
 	while _bugs.size() > want:
-		var b: Dictionary = _bugs.pop_back()
-		(b.node as Node3D).queue_free()
+		_bugs.pop_back()
 	while _bugs.size() < want:
-		_bugs.append(_spawn())
+		_bugs.append(_spawn(_bugs.size()))
+	var counts := [0, 0, 0]
+	for b in _bugs:
+		counts[int(b.kind)] += 1
+	for k in _mm.size():
+		_mm[k].multimesh.instance_count = counts[k]
+		_mm[k].visible = counts[k] > 0
+	_write_instances()
 
 
-func _spawn() -> Dictionary:
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.24, 0.18)
-	mi.mesh = q
-	mi.material_override = _mats[_rng.randi() % _mats.size()]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+func _spawn(i: int) -> Dictionary:
 	var c := _center()
 	var p := c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
-	mi.global_position = p
-	return {"node": mi, "goal": p, "phase": _rng.randf() * TAU, "speed": _rng.randf_range(0.6, 1.1), "flee": 0.0}
+	return {"kind": i % _mats.size(), "pos": p, "goal": p, "phase": _rng.randf() * TAU,
+		"speed": _rng.randf_range(0.6, 1.1), "flee": 0.0}
+
+
+func _write_instances() -> void:
+	var idx := [0, 0, 0]
+	for b in _bugs:
+		var k: int = b.kind
+		var mm := _mm[k].multimesh
+		if idx[k] >= mm.instance_count:
+			continue
+		var sx := 0.25 + 0.75 * absf(sin(float(b.phase)))
+		mm.set_instance_transform(idx[k], Transform3D(Basis.from_scale(Vector3(sx, 1, 1)), b.pos))
+		idx[k] += 1
 
 
 func _center() -> Vector3:
@@ -106,8 +132,7 @@ func _process(delta: float) -> void:
 	var players := get_tree().get_nodes_in_group(&"player")
 	var pp: Vector3 = (players[0] as Node3D).global_position if not players.is_empty() else Vector3.INF
 	for b in _bugs:
-		var n: Node3D = b.node
-		var pos := n.global_position
+		var pos: Vector3 = b.pos
 		# recycle bugs left far behind by the camera
 		if Vector2(pos.x - c.x, pos.z - c.z).length() > RADIUS * 1.6:
 			pos = c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
@@ -124,6 +149,5 @@ func _process(delta: float) -> void:
 		var spd: float = b.speed * (2.6 if flee > 0.0 else 1.0)
 		b.phase = float(b.phase) + delta * (15.0 if flee > 0.0 else 9.0)
 		var bob := Vector3(0, sin(float(b.phase) * 0.35) * 0.25, 0)
-		pos += (to.normalized() * spd + bob) * delta
-		n.global_position = pos
-		n.scale = Vector3(0.25 + 0.75 * absf(sin(float(b.phase))), 1, 1)
+		b.pos = pos + (to.normalized() * spd + bob) * delta
+	_write_instances()

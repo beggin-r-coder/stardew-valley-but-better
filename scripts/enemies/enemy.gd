@@ -494,7 +494,8 @@ func build_hit(a: AttackDefinition, hb: Hurtbox) -> HitInfo:
 	var def_val := 0.0
 	if hb.receiver and hb.receiver.get("stats") is CharacterStats:
 		def_val = (hb.receiver.get("stats") as CharacterStats).defense
-	var r := DamageCalculator.compute(a, 0.0, stats.attack, 0.0, def_val, 1.0)
+	# zone difficulty scales the move's flat damage (1.2 = +20 %)
+	var r := DamageCalculator.compute(a, 0.0, stats.attack + a.base_damage * (difficulty - 1.0), 0.0, def_val, 1.0)
 	var info := HitInfo.new()
 	info.attacker = self
 	info.attack = a

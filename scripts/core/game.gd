@@ -236,7 +236,10 @@ func _apply_death_penalty() -> String:
 		var st := player.inventory.get_slot(i)
 		if st == null or st.item.category != ItemDefinition.Category.MATERIAL:
 			continue
-		var n := int(floor(st.quantity * frac))
+		# round, but stacks of 5+ always lose at least one so the setting is felt
+		var n := mini(int(round(st.quantity * frac)), st.quantity)
+		if n == 0 and st.quantity >= 5:
+			n = 1
 		if n > 0 and player.inventory.remove_from_slot(i, n):
 			lost += n
 	return "You dropped %d materials in the scramble." % lost if lost > 0 else "Nothing was lost."

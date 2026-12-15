@@ -28,14 +28,14 @@ func show_shape(shape: Shape, at: Vector3, size: Vector2, facing: Vector3, color
 	_mat.set_shader_parameter(&"shape", shape)
 	_mat.set_shader_parameter(&"color", color)
 	_mat.set_shader_parameter(&"progress", 0.0)
-	_mat.set_shader_parameter(&"px_per_unit", maxf(size.x, size.y) * 24.0)
+	_mat.set_shader_parameter(&"px_count", Vector2(maxf(size.x * 24.0, 8.0), maxf(size.y * 24.0, 8.0)))
 	var f := Vector3(facing.x, 0, facing.z)
 	f = f.normalized() if f.length() > 0.01 else Vector3.FORWARD
 	var basis := Basis.looking_at(f, Vector3.UP)
 	var center := at
 	if shape == Shape.RECT:
 		center = at + f * size.y * 0.5
-	global_transform = Transform3D(basis.scaled(Vector3(size.x, 1.0, size.y)), center + Vector3(0, 0.06, 0))
+	global_transform = Transform3D(basis.scaled_local(Vector3(size.x, 1.0, size.y)), center + Vector3(0, 0.06, 0))
 	visible = true
 
 
