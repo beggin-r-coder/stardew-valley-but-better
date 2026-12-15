@@ -17,6 +17,15 @@ const PHASES := [[5.0, &"night"], [7.0, &"dawn"], [11.0, &"morning"], [16.5, &"a
 var phase: StringName = &""
 
 
+func _ready() -> void:
+	add_to_group(&"world_time")
+
+
+## Night for gameplay purposes (spawns, loot conditions): dusk to dawn.
+func is_night() -> bool:
+	return hour >= 20.5 or hour < 5.5
+
+
 func _process(delta: float) -> void:
 	if paused or not Settings.dynamic_lighting:
 		return

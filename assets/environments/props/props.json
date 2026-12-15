@@ -120,6 +120,18 @@
   ],
   "pixels_per_meter": 48
  },
+ "corrupted_tree": {
+  "file": "corrupted_tree.png",
+  "size": [
+   88,
+   132
+  ],
+  "anchor": [
+   44,
+   116
+  ],
+  "pixels_per_meter": 48
+ },
  "crate": {
   "file": "crate.png",
   "size": [
@@ -261,6 +273,18 @@
   "anchor": [
    14,
    20
+  ],
+  "pixels_per_meter": 48
+ },
+ "forest_shrine": {
+  "file": "forest_shrine.png",
+  "size": [
+   72,
+   90
+  ],
+  "anchor": [
+   36,
+   79
   ],
   "pixels_per_meter": 48
  },
@@ -444,6 +468,30 @@
   ],
   "pixels_per_meter": 48
  },
+ "iron_deposit": {
+  "file": "iron_deposit.png",
+  "size": [
+   70,
+   54
+  ],
+  "anchor": [
+   35,
+   43
+  ],
+  "pixels_per_meter": 48
+ },
+ "iron_deposit_depleted": {
+  "file": "iron_deposit_depleted.png",
+  "size": [
+   36,
+   16
+  ],
+  "anchor": [
+   18,
+   9
+  ],
+  "pixels_per_meter": 48
+ },
  "lantern_post": {
   "file": "lantern_post.png",
   "size": [
@@ -540,6 +588,18 @@
   ],
   "pixels_per_meter": 48
  },
+ "reward_cache": {
+  "file": "reward_cache.png",
+  "size": [
+   40,
+   38
+  ],
+  "anchor": [
+   20,
+   30
+  ],
+  "pixels_per_meter": 48
+ },
  "ruin_pillar": {
   "file": "ruin_pillar.png",
   "size": [
@@ -597,6 +657,18 @@
   "anchor": [
    24,
    9
+  ],
+  "pixels_per_meter": 48
+ },
+ "storage_chest": {
+  "file": "storage_chest.png",
+  "size": [
+   40,
+   38
+  ],
+  "anchor": [
+   20,
+   31
   ],
   "pixels_per_meter": 48
  },

@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_ve5x1"]
+[ext_resource type="Script" path="res://scripts/rpg/loot_entry.gd" id="2_r6sb1"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="3_rlay0"]
+[ext_resource type="Resource" path="res://data/items/boar_hide.tres" id="4_2y62j"]
+[ext_resource type="Script" path="res://scripts/rpg/loot_table.gd" id="5_ohu7h"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_definition.gd" id="6_ag62b"]
+
+[sub_resource type="Resource" id="Resource_88wcw"]
+script = ExtResource("1_ve5x1")
+id = &"boar_charge"
+damage_multiplier = 0.0
+base_damage = 16.0
+windup = 0.0
+active = 0.85
+recovery = 0.2
+attack_range = 0.95
+arc_degrees = 360.0
+knockback = 9.0
+lunge = 0.0
+animation = &"attack"
+sfx = &"enemy_attack"
+vfx = &"none"
+
+[sub_resource type="Resource" id="Resource_one8h"]
+script = ExtResource("2_r6sb1")
+item = ExtResource("3_rlay0")
+max_quantity = 2
+guaranteed = true
+
+[sub_resource type="Resource" id="Resource_tq5t4"]
+script = ExtResource("2_r6sb1")
+item = ExtResource("4_2y62j")
+chance = 0.6
+
+[sub_resource type="Resource" id="Resource_h8lgj"]
+script = ExtResource("2_r6sb1")
+item = ExtResource("4_2y62j")
+guaranteed = true
+condition = "first_kill"
+
+[sub_resource type="Resource" id="Resource_weg2d"]
+script = ExtResource("5_ohu7h")
+entries = Array[ExtResource("2_r6sb1")]([SubResource("Resource_one8h"), SubResource("Resource_tq5t4"), SubResource("Resource_h8lgj")])
+
+[resource]
+script = ExtResource("6_ag62b")
+id = &"wild_boar"
+display_name = "Wild Boar"
+archetype = 1
+sprite_manifest = "res://assets/characters/enemies/boar_animations.json"
+max_health = 70.0
+defense = 3.0
+move_speed = 1.6
+chase_speed = 3.0
+mass = 2.2
+super_armor_when_attacking = true
+detect_radius = 8.0
+attack_trigger_range = 6.5
+attack_def = SubResource("Resource_88wcw")
+telegraph_time = 0.85
+recover_time = 1.0
+attack_cooldown = 2.0
+xp = 35
+loot = SubResource("Resource_weg2d")
+shadow_size = Vector2(1.25, 0.55)
+hurtbox_radius = 0.55
+hurtbox_height = 0.9
+body_radius = 0.45
+health_bar_height = 1.25

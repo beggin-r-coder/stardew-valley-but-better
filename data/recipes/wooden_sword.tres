@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_s46ft"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_8qvvl"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_5dv1n"]
+[ext_resource type="Resource" path="res://data/items/wooden_sword.tres" id="4_236jr"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_1tcl8"]
+
+[sub_resource type="Resource" id="Resource_a2lgo"]
+script = ExtResource("1_s46ft")
+item = ExtResource("2_8qvvl")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_lrm1f"]
+script = ExtResource("1_s46ft")
+item = ExtResource("3_5dv1n")
+quantity = 2
+
+[resource]
+script = ExtResource("5_1tcl8")
+id = &"wooden_sword"
+display_name = "Wooden Sword"
+ingredients = Array[ExtResource("1_s46ft")]([SubResource("Resource_a2lgo"), SubResource("Resource_lrm1f")])
+output_item = ExtResource("4_236jr")
+crafting_duration = 1.0
+unlock_requirements = PackedStringArray()
+sort_order = 25

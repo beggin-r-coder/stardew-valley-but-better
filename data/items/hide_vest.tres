@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hide_vest.png" id="1_hqnov"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_8i2pw"]
+
+[resource]
+script = ExtResource("2_8i2pw")
+id = &"hide_vest"
+display_name = "Hide Vest"
+description = "Bristly boar-hide vest laced with rope."
+icon = ExtResource("1_hqnov")
+category = 4
+rarity = 1
+max_stack_size = 1
+equipment_slot = &"body"
+required_level = 2
+tags = PackedStringArray("armor")
+stat_bonuses = {
+"defense": 4.0,
+"max_health": 15.0
+}

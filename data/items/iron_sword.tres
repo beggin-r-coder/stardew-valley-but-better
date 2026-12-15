@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_fe1x0"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/iron_sword.png" id="2_s3sab"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="3_1adq7"]
+
+[sub_resource type="Resource" id="Resource_5exox"]
+script = ExtResource("1_fe1x0")
+id = &"sword_heavy"
+damage_multiplier = 2.3
+windup = 0.32
+active = 0.14
+recovery = 0.42
+attack_range = 1.7
+arc_degrees = 200.0
+knockback = 8.5
+stamina_cost = 24.0
+hitstop = 0.08
+shake = 0.5
+lunge = 0.7
+animation = &"heavy"
+sfx = &"swing_heavy"
+vfx = &"slash_wide"
+
+[sub_resource type="Resource" id="Resource_x5rtt"]
+script = ExtResource("1_fe1x0")
+id = &"sword_1"
+windup = 0.1
+recovery = 0.24
+attack_range = 1.4
+arc_degrees = 130.0
+knockback = 3.0
+stamina_cost = 6.0
+
+[sub_resource type="Resource" id="Resource_uhblf"]
+script = ExtResource("1_fe1x0")
+id = &"sword_2"
+damage_multiplier = 1.05
+windup = 0.08
+recovery = 0.26
+attack_range = 1.4
+arc_degrees = 130.0
+knockback = 3.5
+stamina_cost = 6.0
+animation = &"attack2"
+
+[sub_resource type="Resource" id="Resource_fgy78"]
+script = ExtResource("1_fe1x0")
+id = &"sword_3"
+damage_multiplier = 1.5
+windup = 0.14
+active = 0.12
+recovery = 0.36
+attack_range = 1.55
+arc_degrees = 160.0
+knockback = 6.5
+stamina_cost = 9.0
+hitstop = 0.07
+shake = 0.35
+lunge = 0.55
+animation = &"attack3"
+sfx = &"swing_heavy"
+vfx = &"slash_wide"
+
+[resource]
+script = ExtResource("3_1adq7")
+damage = 17.0
+attack_speed = 1.05
+palette = PackedColorArray(0.21960784, 0.23529412, 0.26666668, 1, 0.3529412, 0.3764706, 0.41568628, 1, 0.5254902, 0.54901963, 0.5882353, 1, 0.7372549, 0.7607843, 0.7921569, 1, 0.93333334, 0.9490196, 0.9647059, 1, 0.101960786, 0.10980392, 0.13333334, 1, 0.18039216, 0.10980392, 0.078431375, 1, 0.2901961, 0.18039216, 0.11764706, 1, 0.4, 0.2509804, 0.16470589, 1, 0.50980395, 0.3372549, 0.21176471, 1, 0.6117647, 0.42352942, 0.26666668, 1, 0.11764706, 0.07058824, 0.047058824, 1)
+light_combo = Array[ExtResource("1_fe1x0")]([SubResource("Resource_x5rtt"), SubResource("Resource_uhblf"), SubResource("Resource_fgy78")])
+heavy_attack = SubResource("Resource_5exox")
+id = &"iron_sword"
+display_name = "Iron Sword"
+description = "Forged from river-valley ore. Bites deep."
+icon = ExtResource("2_s3sab")
+category = 4
+rarity = 2
+max_stack_size = 1
+equipment_slot = &"main_hand"
+required_level = 4
+tags = PackedStringArray("weapon")
+stat_bonuses = {
+"crit_chance": 0.05
+}

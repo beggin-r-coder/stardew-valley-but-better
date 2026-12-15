@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_k4lt6"]
+[ext_resource type="Resource" path="res://data/items/spirit_essence.tres" id="2_4fd3h"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="3_wbwbx"]
+[ext_resource type="Resource" path="res://data/items/spirit_charm.tres" id="4_3sg6r"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_n14ki"]
+
+[sub_resource type="Resource" id="Resource_nel8o"]
+script = ExtResource("1_k4lt6")
+item = ExtResource("2_4fd3h")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_xty20"]
+script = ExtResource("1_k4lt6")
+item = ExtResource("3_wbwbx")
+
+[resource]
+script = ExtResource("5_n14ki")
+id = &"spirit_charm"
+display_name = "Spirit Charm"
+ingredients = Array[ExtResource("1_k4lt6")]([SubResource("Resource_nel8o"), SubResource("Resource_xty20")])
+output_item = ExtResource("4_3sg6r")
+crafting_duration = 1.6
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 90

@@ -377,6 +377,12 @@ def young_tree(seed, depleted=False):
 
 
 PROPS = {
+    "storage_chest": (lambda: chest(2), 0),
+    "reward_cache": (lambda: chest(5, True), 20),
+    "forest_shrine": (lambda: shrine(3), 0),
+    "corrupted_tree": (lambda: corrupted_tree(11), 0),
+    "iron_deposit": (lambda: iron_deposit(21), 15),
+    "iron_deposit_depleted": (lambda: iron_deposit(21, True), 15),
     # trees (and the young_tree resource) now come from tree_gen.py
     "bush_a": (lambda: bush(3), 0),
     "bush_b": (lambda: bush(8, mat="foliage"), 30),
@@ -433,6 +439,64 @@ def crop(img, ax, ay, pad=2):
     x0, x1 = max(ax - half, 0), min(ax + half, img.shape[1])
     y1 = max(y1, ay + pad)
     return img[y0:y1, x0:x1], ax - x0, ay - y0
+
+
+# ---- Phase 2 props --------------------------------------------------------------
+def chest(seed, fancy=False):
+    b = Builder(seed)
+    M = Ry(-15)
+    b.add("box", ((0, 9, 0), (16, 9, 10), 1.0), "wood", pattern="grain", group="body", M=M)
+    b.add("cylx", ((0, 0, 0), 10, 16), "wood", pattern="grain", group="lid", M=chain(M, T(0, 18, 0)))
+    band = "brass" if fancy else "iron"
+    for x in (-10, 10):
+        b.add("box", ((x, 13, 0), (1.6, 13, 10.6), 0.4), band, group=f"band{x}", M=M)
+    b.add("box", ((0, 17, 10.4), (2.4, 2.8, 0.8), 0.4), "brass", group="lock", M=M)
+    if fancy:
+        b.add("ell", ((-14, 3, 8), (8, 3, 5)), "moss", noise=1.0, nfreq=0.4, group="moss")
+    return b
+
+
+def shrine(seed):
+    b = Builder(seed)
+    b.add("box", ((0, 4, 0), (34, 4, 24), 1.5), "stone", pattern="stone", group="base")
+    b.add("box", ((0, 11, 0), (24, 3, 16), 1.2), "stone", pattern="stone", group="step")
+    for x in (-18, 18):
+        b.add("cap", ((x, 8, -6), (x, 70, -6), (6, 5)), "stone", pattern="stone", noise=0.8, nfreq=0.25, group=f"col{x}")
+    b.add("box", ((0, 74, -6), (26, 5, 7), 1.5), "stone", pattern="stone", group="lintel")
+    b.add("ell", ((0, 26, 0), (7, 12, 6)), "stone", noise=1.2, nfreq=0.3, pattern="stone", group="idol")
+    b.add("ell", ((0, 30, 5), (2.6, 2.6, 1.6)), "glass", group="gem")
+    b.add("ell", ((-14, 62, -2), (10, 6, 6)), "moss", noise=1.6, nfreq=0.3, group="moss1")
+    b.add("ell", ((16, 20, 10), (10, 5, 6)), "moss", noise=1.6, nfreq=0.3, group="moss2")
+    b.add("ell", ((20, 72, -4), (8, 5, 6)), "foliage_c", noise=1.4, nfreq=0.3, pattern="leaves", group="vine")
+    return b
+
+
+def corrupted_tree(seed):
+    b = Builder(seed)
+    b.add("cap", ((0, -2, 0), (6, 90, 0), (12, 5)), "spirit", pattern="bark", noise=0.8, nfreq=0.3, group="trunk")
+    for k in range(5):
+        a = k / 5 * 2 * math.pi + 0.4
+        dx, dz = math.cos(a), math.sin(a)
+        y = 50 + k * 9
+        b.add("cap", ((dx * 3, y, dz * 3), (dx * 34, y + 22 + b.r(-6, 6), dz * 22), (4, 1.4)), "spirit",
+              pattern="bark", group=f"br{k}")
+        b.add("ell", ((dx * 34, y + 24, dz * 22), (9, 6, 8)), "spirit_leaf", noise=2.0, nfreq=0.2,
+              pattern="leaves", group=f"lf{k}")
+    for k in range(4):
+        a = k / 4 * 2 * math.pi
+        b.add("cap", ((math.cos(a) * 6, 8, math.sin(a) * 5), (math.cos(a) * 22, 0, math.sin(a) * 16), (5, 2)),
+              "spirit", group=f"root{k}")
+    b.add("ell", ((3, 40, 9), (3, 4, 1.6)), "glow_v", group="glow1")
+    b.add("ell", ((-4, 66, 8), (2.4, 3, 1.4)), "glow_v", group="glow2")
+    return b
+
+
+def iron_deposit(seed, depleted=False):
+    b = stone_node(seed, depleted)
+    if not depleted:
+        for k in range(9):
+            b.add("ell", ((b.r(-20, 20), b.r(8, 32), b.r(14, 22)), (4.6, 3.2, 3.0)), "ore", group=f"vein{k}")
+    return b
 
 
 def render_prop(name):
@@ -514,9 +578,110 @@ def icon_berries(b):
     b.add("ell", ((2, 10, -2), (8, 2.4, 4)), "herb", pattern="leaves", group="leaf")
 
 
+def _sword(b, blade, guard="brass", grip="leather"):
+    M = Rz(-45)
+    b.add("box", ((0, 8, 0), (2.4, 16, 0.9), 0.4), blade, M=M, group="blade")
+    b.add("ell", ((0, 25, 0), (2.2, 3.4, 0.8)), blade, M=M, group="tip")
+    b.add("box", ((0, -9, 0), (7, 1.4, 1.6), 0.5), guard, M=M, group="guard")
+    b.add("cap", ((0, -11, 0), (0, -19, 0), 1.5), grip, M=M, group="grip")
+    b.add("ell", ((0, -21, 0), (2.2, 2.2, 2.2)), guard, M=M, group="pommel")
+
+
+def icon_wooden_sword(b):
+    _sword(b, "woodcut", "wood", "rope")
+
+
+def icon_stone_sword(b):
+    _sword(b, "stone", "wood", "leather")
+
+
+def icon_iron_sword(b):
+    _sword(b, "iron", "brass", "leather")
+
+
+def icon_wood_axe(b):
+    b.add("cap", ((-14, -20, 0), (10, 20, 0), 2.4), "wood", pattern="grain", group="h")
+    b.add("box", ((0, 0, 0), (9, 6, 2.4), 1.0), "woodcut", M=chain(T(7, 15, 0), Rz(30)), pattern="grain", group="head")
+    b.add("tor", ((0, 0, 0), 3.0, 1.2), "rope", M=chain(T(8, 15, 0), Rz(30)), group="wrap")
+
+
+def icon_gel(b):
+    b.add("ell", ((0, -4, 0), (16, 12, 14)), "slime", group="g")
+    b.add("ell", ((-6, 2, 9), (4, 3, 2)), "slime_hi", group="hi")
+
+
+def icon_meat(b):
+    b.add("ell", ((2, 0, 0), (15, 11, 8)), "meat", noise=0.6, nfreq=0.4, group="m")
+    b.add("cap", ((-10, -6, 0), (-22, -14, 0), 2.6), "tusk", group="bone")
+    b.add("ell", ((-23, -15, 0), (3.6, 3.6, 3.6)), "tusk", group="knob")
+
+
+def icon_hide(b):
+    b.add("ell", ((0, 0, 0), (20, 15, 3)), "fur", noise=2.4, nfreq=0.25, pattern="folds", group="h", M=Rx(20))
+    b.add("ell", ((4, 4, 3), (8, 4, 1.5)), "fur_dark", group="d", M=Rx(20))
+
+
+def icon_essence(b):
+    b.add("ell", ((0, 0, 0), (9, 9, 9)), "glow_v", group="o")
+    for k in range(3):
+        a = k / 3 * 2 * math.pi
+        b.add("cap", ((math.cos(a) * 8, math.sin(a) * 8, 0), (math.cos(a + 0.9) * 17, math.sin(a + 0.9) * 17, 0), 1.6),
+              "spirit", group=f"w{k}")
+
+
+def icon_heartwood(b):
+    b.add("box", ((0, 0, 0), (16, 9, 7), 2.0), "spirit", pattern="bark", group="w", M=Rz(20))
+    b.add("cap", ((-10, -2, 7), (8, 4, 7), 1.0), "glow_v", group="v1", M=Rz(20))
+    b.add("ell", ((6, 4, 7), (2.4, 2.4, 1.2)), "glow_v", group="v2", M=Rz(20))
+
+
+def icon_iron_ore(b):
+    b.add("ell", ((0, 0, 0), (16, 12, 13)), "stone", noise=1.6, nfreq=0.18, pattern="stone", group="s")
+    for k, (x, y) in enumerate(((-5, 4), (6, -2), (1, 8), (8, 6))):
+        b.add("ell", ((x, y, 9), (3.2, 2.6, 2.2)), "ore", group=f"o{k}")
+
+
+def icon_potion(b):
+    b.add("ell", ((0, -6, 0), (12, 12, 12)), "potion", group="liquid")
+    b.add("ell", ((-5, -1, 9), (2.4, 3.4, 1.6)), "petal_w", group="shine")
+    b.add("cap", ((0, 4, 0), (0, 14, 0), 4.0), "glass", group="neck")
+    b.add("cap", ((0, 14, 0), (0, 19, 0), 4.4), "woodcut", group="cork")
+
+
+def icon_chest(b):
+    M = Ry(-20)
+    b.add("box", ((0, -4, 0), (18, 9, 11), 1.0), "wood", pattern="grain", group="body", M=M)
+    b.add("cylx", ((0, 0, 0), 11, 18), "wood", pattern="grain", group="lid", M=chain(M, T(0, 5, 0)))
+    b.add("box", ((0, 3, 11.2), (2.6, 3, 0.8), 0.4), "brass", group="lock", M=M)
+
+
+def icon_cap(b):
+    b.add("ell", ((0, 0, 0), (16, 11, 15)), "leather", group="c")
+    b.add("box", ((0, -9, 6), (16, 2.2, 8), 1.0), "leather", group="brim")
+    b.add("box", ((0, -2, 0), (16.4, 1.6, 15.4), 0.6), "strap", group="band")
+
+
+def icon_vest(b):
+    b.add("box", ((0, 0, 0), (14, 17, 6), 4.0), "fur", pattern="folds", noise=0.8, nfreq=0.4, group="v")
+    b.add("box", ((0, 0, 6), (2, 17, 1), 0.4), "leather", group="lace")
+    for x in (-9, 9):
+        b.add("box", ((x, 15, 0), (4, 3, 6.4), 1.0), "leather", group=f"s{x}")
+
+
+def icon_charm(b):
+    b.add("tor", ((0, 8, 0), 10, 1.0), "rope", M=Rx(80), group="cord")
+    b.add("ell", ((0, -8, 0), (6, 8, 3)), "glow_v", group="gem")
+    b.add("tor", ((0, -8, 0), 6.5, 1.2), "brass", M=Rx(90), group="frame")
+
+
 ICONS = {
+    "wooden_sword": icon_wooden_sword, "stone_sword": icon_stone_sword, "iron_sword": icon_iron_sword,
+    "stone_axe": icon_axe, "slime_gel": icon_gel, "raw_meat": icon_meat, "boar_hide": icon_hide,
+    "spirit_essence": icon_essence, "corrupted_heartwood": icon_heartwood, "iron_ore": icon_iron_ore,
+    "healing_potion": icon_potion, "storage_chest": icon_chest, "leather_cap": icon_cap, "hide_vest": icon_vest,
+    "spirit_charm": icon_charm,
     "wood": icon_wood, "stone": icon_stone, "fiber": icon_fiber, "herb": icon_herb, "planks": icon_planks,
-    "rope": icon_rope, "campfire_kit": icon_campfire, "wooden_axe": icon_axe, "stone_pickaxe": icon_pickaxe,
+    "rope": icon_rope, "campfire_kit": icon_campfire, "wooden_axe": icon_wood_axe, "stone_pickaxe": icon_pickaxe,
     "berries": icon_berries,
 }
 
@@ -568,10 +733,16 @@ def main():
     ap.add_argument("--props", default="assets/environments/props")
     ap.add_argument("--icons", default="assets/ui/icons")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--list", default=None, help="comma list: render only these props and icons")
     a = ap.parse_args()
     os.makedirs(a.props, exist_ok=True)
     os.makedirs(a.icons, exist_ok=True)
     names = [a.only] if a.only else list(PROPS.keys())
+    icon_names = list(ICONS.keys())
+    if a.list:
+        want = a.list.split(",")
+        names = [n for n in want if n in PROPS]
+        icon_names = [n for n in want if n in ICONS]
     manifest_path = os.path.join(a.props, "props.json")
     manifest = {}
     if os.path.exists(manifest_path):
@@ -583,7 +754,7 @@ def main():
                               "anchor": [int(ax), int(ay)], "pixels_per_meter": PPM}
             print("prop", name, img.shape[1], "x", img.shape[0])
         if not a.only:
-            for name, img in pool.imap_unordered(render_icon, list(ICONS.keys())):
+            for name, img in pool.imap_unordered(render_icon, icon_names):
                 Image.fromarray(img, "RGBA").save(os.path.join(a.icons, f"{name}.png"))
                 print("icon", name)
     fl = flames()

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_tj4ee"]
+[ext_resource type="Resource" path="res://data/items/boar_hide.tres" id="2_tph6g"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_g5262"]
+[ext_resource type="Resource" path="res://data/items/leather_cap.tres" id="4_txcnu"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_ce8ye"]
+
+[sub_resource type="Resource" id="Resource_qp4rx"]
+script = ExtResource("1_tj4ee")
+item = ExtResource("2_tph6g")
+
+[sub_resource type="Resource" id="Resource_gflqw"]
+script = ExtResource("1_tj4ee")
+item = ExtResource("3_g5262")
+quantity = 2
+
+[resource]
+script = ExtResource("5_ce8ye")
+id = &"leather_cap"
+display_name = "Hide Cap"
+ingredients = Array[ExtResource("1_tj4ee")]([SubResource("Resource_qp4rx"), SubResource("Resource_gflqw")])
+output_item = ExtResource("4_txcnu")
+crafting_duration = 1.0
+unlock_requirements = PackedStringArray()
+sort_order = 38

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/spirit_essence.png" id="1_uk5qt"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_qt72h"]
+
+[resource]
+script = ExtResource("2_qt72h")
+id = &"spirit_essence"
+display_name = "Spirit Essence"
+description = "A cold violet wisp that hums in your hand."
+icon = ExtResource("1_uk5qt")
+rarity = 1
+max_stack_size = 30
+tags = PackedStringArray("material", "monster")

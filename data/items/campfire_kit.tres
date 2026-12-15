@@ -8,7 +8,7 @@
 script = ExtResource("3_od86u")
 id = &"campfire_kit"
 display_name = "Campfire Kit"
-description = "Stones and kindling. Use it from the hotbar to build a campfire."
+description = "Stones and kindling. Use it from the hotbar to build a campfire you can rest at."
 icon = ExtResource("1_l58e8")
 category = 3
 max_stack_size = 5

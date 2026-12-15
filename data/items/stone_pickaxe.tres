@@ -1,18 +1,52 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/ui/icons/stone_pickaxe.png" id="1_pblgl"]
-[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_tqugp"]
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_tqugp"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/stone_pickaxe.png" id="2_cyfp4"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="3_wmdso"]
+
+[sub_resource type="Resource" id="Resource_noye2"]
+script = ExtResource("1_tqugp")
+id = &"mine_heavy"
+damage_multiplier = 1.8
+windup = 0.3
+active = 0.12
+recovery = 0.4
+attack_range = 1.45
+knockback = 7.0
+stamina_cost = 20.0
+hitstop = 0.07
+shake = 0.4
+animation = &"mine"
+impact_frame = 3
+sfx = &"swing_heavy"
+
+[sub_resource type="Resource" id="Resource_rpih0"]
+script = ExtResource("1_tqugp")
+id = &"mine_swing"
+windup = 0.18
+recovery = 0.34
+arc_degrees = 100.0
+knockback = 4.5
+stamina_cost = 8.0
+animation = &"mine"
+impact_frame = 3
 
 [resource]
-script = ExtResource("2_tqugp")
+script = ExtResource("3_wmdso")
+weapon_visual = 2
+damage = 7.0
+attack_speed = 0.9
+palette = PackedColorArray(0.23529412, 0.23529412, 0.26666668, 1, 0.34117648, 0.34117648, 0.36862746, 1, 0.47058824, 0.4627451, 0.45490196, 1, 0.6117647, 0.5921569, 0.5568628, 1, 0.76862746, 0.74509805, 0.69803923, 1, 0.10980392, 0.10980392, 0.13333334, 1, 0.21176471, 0.12941177, 0.101960786, 1, 0.3529412, 0.22745098, 0.13333334, 1, 0.47843137, 0.32156864, 0.1882353, 1, 0.6117647, 0.42352942, 0.24313726, 1, 0.72156864, 0.53333336, 0.30980393, 1, 0.11764706, 0.07058824, 0.047058824, 1)
+light_combo = Array[ExtResource("1_tqugp")]([SubResource("Resource_rpih0")])
+heavy_attack = SubResource("Resource_noye2")
 id = &"stone_pickaxe"
 display_name = "Stone Pickaxe"
-description = "Breaks rock far faster than bare hands."
-icon = ExtResource("1_pblgl")
+description = "Breaks rock far faster than bare hands and can split ore veins."
+icon = ExtResource("2_cyfp4")
 category = 2
 rarity = 1
 max_stack_size = 1
 equipment_slot = &"main_hand"
-tags = PackedStringArray("tool")
+tags = PackedStringArray("weapon", "tool")
 tool_type = &"pickaxe"
-tool_efficiency = 2.2
+tool_efficiency = 1.6

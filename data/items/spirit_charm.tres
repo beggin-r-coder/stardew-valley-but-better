@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/spirit_charm.png" id="1_dd5xf"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_refox"]
+
+[resource]
+script = ExtResource("2_refox")
+id = &"spirit_charm"
+display_name = "Spirit Charm"
+description = "Captured essence in a brass loop. Your strikes find weak spots."
+icon = ExtResource("1_dd5xf")
+category = 4
+rarity = 2
+max_stack_size = 1
+equipment_slot = &"accessory"
+required_level = 3
+tags = PackedStringArray("accessory")
+stat_bonuses = {
+"attack": 2.0,
+"crit_chance": 0.08,
+"max_stamina": 10.0
+}

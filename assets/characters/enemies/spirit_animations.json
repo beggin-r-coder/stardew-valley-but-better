@@ -1,0 +1,67 @@
+{
+  "frame_width": 64,
+  "frame_height": 84,
+  "anchor": [
+    32,
+    76
+  ],
+  "pixels_per_meter": 48,
+  "sprite_elevation_deg": 24.0,
+  "directions": [
+    "E",
+    "SE",
+    "S",
+    "N",
+    "NE"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "atlas_row": 0,
+      "atlas_col": 0
+    },
+    "move": {
+      "frames": 6,
+      "fps": 7,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 0
+    },
+    "cast": {
+      "frames": 6,
+      "fps": 7,
+      "loop": false,
+      "atlas_row": 10,
+      "atlas_col": 0
+    },
+    "attack": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 15,
+      "atlas_col": 0
+    },
+    "hurt": {
+      "frames": 2,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 20,
+      "atlas_col": 0
+    },
+    "death": {
+      "frames": 6,
+      "fps": 8,
+      "loop": false,
+      "atlas_row": 25,
+      "atlas_col": 0
+    }
+  },
+  "generator": "tools/art/enemy_gen.py",
+  "atlas": {
+    "file": "spirit_atlas.png",
+    "columns": 6,
+    "rows": 30
+  }
+}

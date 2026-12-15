@@ -17,6 +17,9 @@ var _frame_t := 0.0
 
 func _ready() -> void:
 	add_to_group(&"billboards")
+	var rest := RestSpot.new()
+	rest.name = "RestSpot"
+	add_child(rest)
 	var base := Sprite3D.new()
 	PixelProps.configure(base, "campfire")
 	add_child(base)

@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_iojms"]
+[ext_resource type="Script" path="res://scripts/rpg/loot_entry.gd" id="2_e54ca"]
+[ext_resource type="Resource" path="res://data/items/spirit_essence.tres" id="3_p5xfk"]
+[ext_resource type="Resource" path="res://data/items/corrupted_heartwood.tres" id="4_awurd"]
+[ext_resource type="Script" path="res://scripts/rpg/loot_table.gd" id="5_vicxd"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_definition.gd" id="6_l2712"]
+
+[sub_resource type="Resource" id="Resource_7pyj8"]
+script = ExtResource("1_iojms")
+id = &"spirit_blast"
+damage_multiplier = 0.0
+base_damage = 20.0
+windup = 0.0
+recovery = 0.2
+attack_range = 1.7
+arc_degrees = 360.0
+knockback = 6.0
+lunge = 0.0
+animation = &"attack"
+sfx = &"enemy_attack"
+vfx = &"none"
+
+[sub_resource type="Resource" id="Resource_77rx7"]
+script = ExtResource("2_e54ca")
+item = ExtResource("3_p5xfk")
+max_quantity = 2
+guaranteed = true
+
+[sub_resource type="Resource" id="Resource_pae0r"]
+script = ExtResource("2_e54ca")
+item = ExtResource("4_awurd")
+chance = 0.2
+
+[sub_resource type="Resource" id="Resource_5mekf"]
+script = ExtResource("2_e54ca")
+item = ExtResource("4_awurd")
+chance = 0.3
+condition = "night"
+
+[sub_resource type="Resource" id="Resource_4ya5r"]
+script = ExtResource("2_e54ca")
+item = ExtResource("4_awurd")
+guaranteed = true
+condition = "first_kill"
+
+[sub_resource type="Resource" id="Resource_vpxif"]
+script = ExtResource("5_vicxd")
+entries = Array[ExtResource("2_e54ca")]([SubResource("Resource_77rx7"), SubResource("Resource_pae0r"), SubResource("Resource_5mekf"), SubResource("Resource_4ya5r")])
+
+[resource]
+script = ExtResource("6_l2712")
+id = &"corrupted_spirit"
+display_name = "Corrupted Forest Spirit"
+archetype = 2
+sprite_manifest = "res://assets/characters/enemies/spirit_animations.json"
+max_health = 95.0
+defense = 4.0
+move_speed = 1.3
+chase_speed = 2.2
+mass = 1.4
+detect_radius = 9.0
+attack_trigger_range = 7.0
+wander_radius = 7.0
+attack_def = SubResource("Resource_7pyj8")
+telegraph_time = 1.15
+recover_time = 0.9
+attack_cooldown = 2.6
+xp = 70
+loot = SubResource("Resource_vpxif")
+shadow_size = Vector2(0.9, 0.42)
+hurtbox_radius = 0.45
+hurtbox_height = 1.5
+health_bar_height = 1.85

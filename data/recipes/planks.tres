@@ -20,4 +20,4 @@ output_quantity = 3
 crafting_duration = 0.8
 required_station = &"workbench"
 unlock_requirements = PackedStringArray()
-sort_order = 10
+sort_order = 40

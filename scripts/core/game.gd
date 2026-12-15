@@ -446,7 +446,9 @@ func apply_save_data(data: Dictionary) -> void:
 			var item := Registry.get_item(StringName(str(e.get("item", ""))))
 			var p: Array = e.get("pos", [])
 			if item and p.size() == 3:
-				_spawn_placed(item, Vector3(float(p[0]), float(p[1]), float(p[2])))
+				var placed := _spawn_placed(item, Vector3(float(p[0]), float(p[1]), float(p[2])))
+				if placed and placed.has_method("apply_save_state") and e.get("state") is Dictionary:
+					placed.call("apply_save_state", e["state"])
 	player.inventory.load_dict(data.get("inventory", {}), Registry.item_resolver())
 	player.load_dict(data.get("player", {}))
 	world_time.load_dict(data.get("world_time", {}))

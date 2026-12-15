@@ -33,7 +33,7 @@ var _safe := Rect2()
 func _ready() -> void:
 	layer = 5
 	for n in ["joystick_base", "joystick_knob", "touch_button", "glyph_hand", "glyph_run", "glyph_bag",
-			"glyph_pause", "glyph_craft"]:
+			"glyph_pause", "glyph_craft", "glyph_sword", "glyph_dodge"]:
 		_tex[n] = load(SKIN + n + ".png")
 	_canvas = Control.new()
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,7 +42,9 @@ func _ready() -> void:
 	add_child(_canvas)
 	# radius in px, glyph, action
 	_buttons = [
-		{"id": "interact", "action": &"interact", "glyph": "glyph_hand", "r": 54.0},
+		{"id": "attack", "action": &"attack", "glyph": "glyph_sword", "r": 60.0},
+		{"id": "dodge", "action": &"dodge", "glyph": "glyph_dodge", "r": 42.0},
+		{"id": "interact", "action": &"interact", "glyph": "glyph_hand", "r": 44.0},
 		{"id": "sprint", "action": &"sprint", "glyph": "glyph_run", "r": 40.0},
 		{"id": "use", "action": &"use_item", "glyph": "glyph_craft", "r": 36.0},
 		{"id": "bag", "action": &"inventory", "glyph": "glyph_bag", "r": 32.0},
@@ -81,11 +83,15 @@ func _layout() -> void:
 		var k := vs / Vector2(ws)
 		_safe = Rect2(Vector2(sa.position) * k, Vector2(sa.size) * k).intersection(_safe)
 	var br := _safe.end - Vector2(40, 40)
+	# right thumb fights: attack is the big resting-thumb button, dodge and interact
+	# sit one short reach away, utility buttons further out
 	var pos := {
-		"interact": br + Vector2(-70, -80),
-		"sprint": br + Vector2(-190, -40),
-		"use": br + Vector2(-60, -210),
-		"bag": br + Vector2(-175, -160),
+		"attack": br + Vector2(-70, -70),
+		"dodge": br + Vector2(-195, -30),
+		"interact": br + Vector2(-60, -200),
+		"sprint": br + Vector2(-300, -30),
+		"use": br + Vector2(-175, -170),
+		"bag": br + Vector2(-80, -310),
 		"pause": Vector2(_safe.end.x - 46, _safe.position.y + 96),
 	}
 	for b in _buttons:

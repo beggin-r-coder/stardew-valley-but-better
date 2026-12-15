@@ -1,0 +1,67 @@
+{
+  "frame_width": 48,
+  "frame_height": 44,
+  "anchor": [
+    24,
+    39
+  ],
+  "pixels_per_meter": 48,
+  "sprite_elevation_deg": 24.0,
+  "directions": [
+    "E",
+    "SE",
+    "S",
+    "N",
+    "NE"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "atlas_row": 0,
+      "atlas_col": 0
+    },
+    "move": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 0
+    },
+    "windup": {
+      "frames": 4,
+      "fps": 8,
+      "loop": false,
+      "atlas_row": 10,
+      "atlas_col": 0
+    },
+    "attack": {
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "atlas_row": 15,
+      "atlas_col": 0
+    },
+    "hurt": {
+      "frames": 2,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 20,
+      "atlas_col": 0
+    },
+    "death": {
+      "frames": 6,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 25,
+      "atlas_col": 0
+    }
+  },
+  "generator": "tools/art/enemy_gen.py",
+  "atlas": {
+    "file": "slime_atlas.png",
+    "columns": 6,
+    "rows": 30
+  }
+}

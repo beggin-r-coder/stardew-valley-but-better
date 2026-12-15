@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/iron_ore.png" id="1_hpw1d"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_a6rib"]
+
+[resource]
+script = ExtResource("2_a6rib")
+id = &"iron_ore"
+display_name = "Iron Ore"
+description = "Rust-streaked rock from a deep vein. Enough of it makes a real blade."
+icon = ExtResource("1_hpw1d")
+rarity = 1
+max_stack_size = 50
+tags = PackedStringArray("material", "ore")

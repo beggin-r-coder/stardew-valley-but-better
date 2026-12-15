@@ -632,6 +632,19 @@ def glyph(name, size=16):
     elif name == "pause":
         for y in range(3, 13):
             pts += [(5, y), (6, y), (9, y), (10, y)]
+    elif name == "sword":
+        for k in range(3, 12):
+            pts += [(k, 14 - k), (k + 1, 14 - k)]  # blade, diagonal
+        pts += [(2, 10), (3, 11), (4, 12), (5, 13), (3, 9), (6, 14)]  # guard
+        pts += [(2, 13), (1, 14)]  # pommel
+    elif name == "dodge":
+        for y in range(4, 12):
+            for x in range(4, 9):
+                if (x - 6) ** 2 + (y - 8) ** 2 <= 9:
+                    pts.append((x, y))
+        for k in range(3):
+            y = 5 + k * 3
+            pts += [(10 + k % 2, y), (12 + k % 2, y), (14, y)]
     elif name == "craft":
         for k in range(3, 13):
             pts += [(k, k), (k + 1, k), (15 - k, k)]
@@ -736,7 +749,7 @@ def main():
     save(ui_circle(48, 2, 90), U("joystick_base.png"))
     save(ui_circle(22, 2, 220, ring_col=UI_GOLD, fill=UI_MID), U("joystick_knob.png"))
     save(ui_circle(32, 2, 170), U("touch_button.png"))
-    for g in ("hand", "bag", "run", "pause", "craft"):
+    for g in ("hand", "bag", "run", "pause", "craft", "sword", "dodge"):
         save(glyph(g), U(f"glyph_{g}.png"))
     particle_textures(os.path.join(root, "assets", "particles"))
     print("textures + ui skin written")

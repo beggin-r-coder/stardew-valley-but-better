@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_q4h6c"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/wooden_sword.png" id="2_krrqc"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="3_h3r1l"]
+
+[sub_resource type="Resource" id="Resource_5exox"]
+script = ExtResource("1_q4h6c")
+id = &"sword_heavy"
+damage_multiplier = 2.3
+windup = 0.32
+active = 0.14
+recovery = 0.42
+attack_range = 1.7
+arc_degrees = 200.0
+knockback = 8.5
+stamina_cost = 24.0
+hitstop = 0.08
+shake = 0.5
+lunge = 0.7
+animation = &"heavy"
+sfx = &"swing_heavy"
+vfx = &"slash_wide"
+
+[sub_resource type="Resource" id="Resource_x5rtt"]
+script = ExtResource("1_q4h6c")
+id = &"sword_1"
+windup = 0.1
+recovery = 0.24
+attack_range = 1.4
+arc_degrees = 130.0
+knockback = 3.0
+stamina_cost = 6.0
+
+[sub_resource type="Resource" id="Resource_uhblf"]
+script = ExtResource("1_q4h6c")
+id = &"sword_2"
+damage_multiplier = 1.05
+windup = 0.08
+recovery = 0.26
+attack_range = 1.4
+arc_degrees = 130.0
+knockback = 3.5
+stamina_cost = 6.0
+animation = &"attack2"
+
+[sub_resource type="Resource" id="Resource_fgy78"]
+script = ExtResource("1_q4h6c")
+id = &"sword_3"
+damage_multiplier = 1.5
+windup = 0.14
+active = 0.12
+recovery = 0.36
+attack_range = 1.55
+arc_degrees = 160.0
+knockback = 6.5
+stamina_cost = 9.0
+hitstop = 0.07
+shake = 0.35
+lunge = 0.55
+animation = &"attack3"
+sfx = &"swing_heavy"
+vfx = &"slash_wide"
+
+[resource]
+script = ExtResource("3_h3r1l")
+damage = 7.0
+attack_speed = 1.1
+palette = PackedColorArray(0.3529412, 0.22745098, 0.13333334, 1, 0.47843137, 0.32156864, 0.1882353, 1, 0.6117647, 0.42352942, 0.24313726, 1, 0.72156864, 0.53333336, 0.30980393, 1, 0.83137256, 0.65882355, 0.41568628, 1, 0.16470589, 0.09411765, 0.0627451, 1, 0.18039216, 0.10980392, 0.078431375, 1, 0.2901961, 0.18039216, 0.11764706, 1, 0.4, 0.2509804, 0.16470589, 1, 0.50980395, 0.3372549, 0.21176471, 1, 0.6117647, 0.42352942, 0.26666668, 1, 0.11764706, 0.07058824, 0.047058824, 1)
+light_combo = Array[ExtResource("1_q4h6c")]([SubResource("Resource_x5rtt"), SubResource("Resource_uhblf"), SubResource("Resource_fgy78")])
+heavy_attack = SubResource("Resource_5exox")
+id = &"wooden_sword"
+display_name = "Wooden Sword"
+description = "A carved training blade. Light and quick."
+icon = ExtResource("2_krrqc")
+category = 4
+max_stack_size = 1
+equipment_slot = &"main_hand"
+tags = PackedStringArray("weapon")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/raw_meat.png" id="1_brm3g"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_axc3e"]
+
+[resource]
+script = ExtResource("2_axc3e")
+id = &"raw_meat"
+display_name = "Raw Meat"
+description = "Gamey and tough. Better than nothing in a pinch."
+icon = ExtResource("1_brm3g")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "consumable", "monster")
+restores_health = 12.0
+restores_stamina = 20.0

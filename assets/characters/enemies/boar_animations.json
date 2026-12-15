@@ -1,0 +1,74 @@
+{
+  "frame_width": 72,
+  "frame_height": 60,
+  "anchor": [
+    36,
+    52
+  ],
+  "pixels_per_meter": 48,
+  "sprite_elevation_deg": 24.0,
+  "directions": [
+    "E",
+    "SE",
+    "S",
+    "N",
+    "NE"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 5,
+      "loop": true,
+      "atlas_row": 0,
+      "atlas_col": 0
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 9,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 0
+    },
+    "windup": {
+      "frames": 4,
+      "fps": 6,
+      "loop": false,
+      "atlas_row": 10,
+      "atlas_col": 0
+    },
+    "charge": {
+      "frames": 4,
+      "fps": 14,
+      "loop": true,
+      "atlas_row": 15,
+      "atlas_col": 0
+    },
+    "recover": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "atlas_row": 20,
+      "atlas_col": 0
+    },
+    "hurt": {
+      "frames": 2,
+      "fps": 10,
+      "loop": false,
+      "atlas_row": 25,
+      "atlas_col": 0
+    },
+    "death": {
+      "frames": 5,
+      "fps": 9,
+      "loop": false,
+      "atlas_row": 30,
+      "atlas_col": 0
+    }
+  },
+  "generator": "tools/art/enemy_gen.py",
+  "atlas": {
+    "file": "boar_atlas.png",
+    "columns": 6,
+    "rows": 35
+  }
+}

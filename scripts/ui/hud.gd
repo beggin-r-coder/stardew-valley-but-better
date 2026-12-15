@@ -5,6 +5,7 @@ extends CanvasLayer
 ## the Player / Inventory / WorldTime through signals.
 
 signal dialog_closed
+signal respawn_pressed
 
 var player: Player
 var world_time: WorldTime
@@ -26,6 +27,17 @@ var _dialog_body: Label
 var _top_right: HBoxContainer
 var _hint: Label
 var _dialog_open := false
+var _level_label: Label
+var _xp_bar: ProgressBar
+var _vignette: ColorRect
+var _title_box: VBoxContainer
+var _title_label: Label
+var _subtitle_label: Label
+var _banner: Label
+var _death: Control
+var _death_sub: Label
+var _stamina_flash := 0.0
+var _title_tw: Tween
 
 
 func _ready() -> void:
@@ -40,6 +52,7 @@ func _ready() -> void:
 	_build_notifications()
 	_build_dialog()
 	_build_top_right()
+	_build_phase2()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
@@ -61,6 +74,10 @@ func bind(p: Player, t: WorldTime, region_name: String) -> void:
 	_set_bar(_health_bar, p.stats.health, p.stats.max_health)
 	_set_bar(_stamina_bar, p.stats.stamina, p.stats.max_stamina)
 	_refresh_hotbar()
+	p.progression.xp_changed.connect(_on_xp)
+	p.progression.leveled_up.connect(_on_level_up)
+	p.hit_taken.connect(_on_hit_taken)
+	_on_xp(p.progression.xp, p.progression.xp_needed(), p.progression.level)
 
 
 # ------------------------------------------------------------------ build
@@ -104,6 +121,16 @@ func _build_vitals() -> void:
 			_health_bar = bar
 		else:
 			_stamina_bar = bar
+	var xrow := HBoxContainer.new()
+	xrow.add_theme_constant_override("separation", 8)
+	_level_label = UIKit.label("Lv 1", 12, UIKit.GOLD, true)
+	_level_label.custom_minimum_size.x = 22
+	xrow.add_child(_level_label)
+	_xp_bar = _bar(Color(0.55, 0.72, 0.95))
+	_xp_bar.custom_minimum_size = Vector2(170, 6)
+	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xrow.add_child(_xp_bar)
+	box.add_child(xrow)
 	_clock = UIKit.label("", 13, UIKit.TEXT_DIM, true)
 	box.add_child(_clock)
 
@@ -192,8 +219,142 @@ func _build_top_right() -> void:
 	_top_right.add_theme_constant_override("separation", 8)
 	root.add_child(_top_right)
 	_hint = UIKit.label("", 12, UIKit.TEXT_DIM, true)
-	_hint.text = "[Tab] Inventory   [C] Craft   [Esc] Menu"
+	_hint.text = "[J/Click] Attack (hold: heavy)   [Space] Dodge   [Tab] Bag & gear   [C] Craft   [Esc] Menu"
 	_top_right.add_child(_hint)
+
+
+func _build_phase2() -> void:
+	_vignette = ColorRect.new()
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float strength = 0.0;
+void fragment() {
+	vec2 d = UV - 0.5;
+	float v = smoothstep(0.25, 0.75, length(d * vec2(1.3, 1.0)));
+	COLOR = vec4(0.55, 0.05, 0.04, v * strength);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	_vignette.material = m
+	_vignette.visible = false
+	root.add_child(_vignette)
+	root.move_child(_vignette, 0)
+	_title_box = VBoxContainer.new()
+	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title_label = UIKit.label("", 40, UIKit.GOLD, true)
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.add_theme_constant_override("outline_size", 8)
+	_subtitle_label = UIKit.label("", 17, UIKit.TEXT, true)
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rule := ColorRect.new()
+	rule.color = Color(UIKit.GOLD, 0.7)
+	rule.custom_minimum_size = Vector2(260, 2)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_title_box.add_child(_title_label)
+	_title_box.add_child(rule)
+	_title_box.add_child(_subtitle_label)
+	_title_box.modulate.a = 0.0
+	root.add_child(_title_box)
+	_banner = UIKit.label("", 26, Color(0.75, 0.9, 1.0), true)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.modulate.a = 0.0
+	root.add_child(_banner)
+	# death screen
+	_death = Control.new()
+	_death.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_death.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.02, 0.02, 0.62)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_death.add_child(dim)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.add_theme_constant_override("separation", 14)
+	var t := UIKit.label("You were defeated", 38, UIKit.BAD, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t)
+	_death_sub = UIKit.label("", 16, UIKit.TEXT, true)
+	_death_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_death_sub)
+	var b := UIKit.button("Rise again", 220)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func() -> void:
+		Sound.play(&"ui_click")
+		respawn_pressed.emit())
+	col.add_child(b)
+	_death.add_child(col)
+	root.add_child(_death)
+
+
+func _on_xp(xp: int, needed: int, level: int) -> void:
+	_level_label.text = "Lv %d" % level
+	_xp_bar.max_value = maxi(needed, 1)
+	_xp_bar.value = xp if needed > 0 else needed
+
+
+func _on_level_up(level: int) -> void:
+	Sound.play(&"level_up")
+	if player:
+		CombatFeel.ring(player.global_position + Vector3(0, 0.8, 0), 0.6)
+	show_banner("Level up!  Lv %d" % level)
+	notify("Level %d: you feel stronger" % level)
+
+
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_layout()
+	var tw := _banner.create_tween()
+	_banner.modulate.a = 0.0
+	tw.tween_property(_banner, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(1.6)
+	tw.tween_property(_banner, "modulate:a", 0.0, 0.6)
+
+
+## Cinematic location title (discoveries).
+func show_title(title: String, subtitle: String) -> void:
+	_title_label.text = title
+	_subtitle_label.text = subtitle
+	_layout()
+	if _title_tw and _title_tw.is_valid():
+		_title_tw.kill()
+	_title_tw = _title_box.create_tween()
+	_title_box.modulate.a = 0.0
+	_title_box.scale = Vector2(0.96, 0.96)
+	_title_tw.set_parallel(true)
+	_title_tw.tween_property(_title_box, "modulate:a", 1.0, 0.8)
+	_title_tw.tween_property(_title_box, "scale", Vector2.ONE, 1.2).set_ease(Tween.EASE_OUT)
+	_title_tw.chain().tween_interval(2.4)
+	_title_tw.chain().tween_property(_title_box, "modulate:a", 0.0, 1.0)
+
+
+func _on_hit_taken(_amount: float) -> void:
+	_vignette.visible = true
+	var m := _vignette.material as ShaderMaterial
+	var low := player != null and player.stats.health < player.stats.max_health * 0.3
+	var tw := _vignette.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("strength", v), 0.85, 0.35 if low else 0.0, 0.5)
+	if not low:
+		tw.tween_callback(func() -> void: _vignette.visible = false)
+
+
+func show_death(penalty_text: String) -> void:
+	_death_sub.text = penalty_text
+	_death.visible = true
+	_death.modulate.a = 0.0
+	_death.create_tween().tween_property(_death, "modulate:a", 1.0, 0.8)
+
+
+func hide_death() -> void:
+	_death.visible = false
+	_vignette.visible = false
+
+
+func is_death_open() -> bool:
+	return _death.visible
 
 
 func _layout() -> void:
@@ -209,6 +370,12 @@ func _layout() -> void:
 	_top_right.position = Vector2(safe.end.x - _top_right.size.x - 18, safe.position.y + 14)
 	_hint.visible = not Settings.uses_touch_controls()
 	_position_prompt()
+	if _title_box:
+		_title_box.size = _title_box.get_combined_minimum_size()
+		_title_box.pivot_offset = _title_box.size * 0.5
+		_title_box.position = Vector2(vs.x * 0.5 - _title_box.size.x * 0.5, vs.y * 0.24)
+		_banner.size = _banner.get_combined_minimum_size()
+		_banner.position = Vector2(vs.x * 0.5 - _banner.size.x * 0.5, vs.y * 0.38)
 	_dialog.size = _dialog.get_combined_minimum_size()
 	_dialog.position = Vector2(vs.x * 0.5 - _dialog.size.x * 0.5, vs.y - _dialog.size.y - 150)
 

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_4d5hd"]
 [ext_resource type="Resource" path="res://data/items/wood.tres" id="2_nawra"]
-[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_1sw5j"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_1sw5j"]
 [ext_resource type="Resource" path="res://data/items/wooden_axe.tres" id="4_dxple"]
 [ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_8p3p8"]
 
@@ -19,10 +19,9 @@ quantity = 2
 [resource]
 script = ExtResource("5_8p3p8")
 id = &"wooden_axe"
-display_name = "Stone Axe"
+display_name = "Wooden Axe"
 ingredients = Array[ExtResource("1_4d5hd")]([SubResource("Resource_lmf1y"), SubResource("Resource_bycrm")])
 output_item = ExtResource("4_dxple")
-crafting_duration = 1.2
-required_station = &"workbench"
+crafting_duration = 1.0
 unlock_requirements = PackedStringArray()
-sort_order = 40
+sort_order = 20

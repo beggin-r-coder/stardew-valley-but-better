@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_oek86"]
+[ext_resource type="Resource" path="res://data/items/iron_ore.tres" id="2_g4sgk"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_qeef8"]
+[ext_resource type="Resource" path="res://data/items/boar_hide.tres" id="4_d3qji"]
+[ext_resource type="Resource" path="res://data/items/iron_sword.tres" id="5_2a676"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_8l56f"]
+
+[sub_resource type="Resource" id="Resource_kniuj"]
+script = ExtResource("1_oek86")
+item = ExtResource("2_g4sgk")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_nshrg"]
+script = ExtResource("1_oek86")
+item = ExtResource("3_qeef8")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_cx8du"]
+script = ExtResource("1_oek86")
+item = ExtResource("4_d3qji")
+
+[resource]
+script = ExtResource("6_8l56f")
+id = &"iron_sword"
+display_name = "Iron Sword"
+ingredients = Array[ExtResource("1_oek86")]([SubResource("Resource_kniuj"), SubResource("Resource_nshrg"), SubResource("Resource_cx8du")])
+output_item = ExtResource("5_2a676")
+crafting_duration = 2.0
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 80

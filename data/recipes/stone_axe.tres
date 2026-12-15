@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_51jor"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_htliq"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_v6h6s"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_ycqhf"]
+[ext_resource type="Resource" path="res://data/items/stone_axe.tres" id="5_t4sag"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_umbuw"]
+
+[sub_resource type="Resource" id="Resource_tcupp"]
+script = ExtResource("1_51jor")
+item = ExtResource("2_htliq")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_v5bnm"]
+script = ExtResource("1_51jor")
+item = ExtResource("3_v6h6s")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_0n4fc"]
+script = ExtResource("1_51jor")
+item = ExtResource("4_ycqhf")
+
+[resource]
+script = ExtResource("6_umbuw")
+id = &"stone_axe"
+display_name = "Stone Axe"
+ingredients = Array[ExtResource("1_51jor")]([SubResource("Resource_tcupp"), SubResource("Resource_v5bnm"), SubResource("Resource_0n4fc")])
+output_item = ExtResource("5_t4sag")
+crafting_duration = 1.2
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 55

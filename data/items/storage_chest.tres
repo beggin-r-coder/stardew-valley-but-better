@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/storage_chest.png" id="1_vfliq"]
+[ext_resource type="PackedScene" path="res://scenes/world/structures/storage_chest.tscn" id="2_670ri"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_ivlwd"]
+
+[resource]
+script = ExtResource("3_ivlwd")
+id = &"storage_chest"
+display_name = "Storage Chest"
+description = "A sturdy chest. Place it and store up to 12 stacks."
+icon = ExtResource("1_vfliq")
+category = 3
+max_stack_size = 5
+tags = PackedStringArray("placeable", "storage")
+placeable_scene = ExtResource("2_670ri")
