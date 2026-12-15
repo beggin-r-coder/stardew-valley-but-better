@@ -38,6 +38,12 @@ func _run(at: String) -> void:
 		"leaf_fall": [game.world.get_node_or_null("LeafFall")],
 		"river_fx": [game.world.get_node_or_null("RiverFX")],
 		"player": [game.player],
+		"p3_surface(pond,mine_entrance)": [game.systems.surface],
+		"p3_seed_box": [game.systems.seed_box],
+		"p3_farm": [game.systems.farm],
+		"p3_construction": [game.systems.construction],
+		"p3_mine(underground)": [game.systems.mine],
+		"p3_weather": [game.systems.weather],
 		"hud_and_ui": [],
 	}
 	for g in groups:
@@ -50,7 +56,7 @@ func _run(at: String) -> void:
 		if hidden.is_empty():
 			continue
 		var c := await _calls()
-		print("  %-16s %3d draw calls" % [g, total - c])
+		print("  %-32s %3d draw calls" % [g, total - c])
 		for n in hidden:
 			(n as Node3D).visible = true
 	get_tree().quit()

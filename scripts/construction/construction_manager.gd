@@ -850,7 +850,8 @@ func _process(delta: float) -> void:
 		return
 	_indoor_poll = 0.12
 	var p := player.global_position
-	var inside := not records.is_empty() and is_indoors(p)
+	# underground the camera-side rock is cut the same way as house walls
+	var inside := (not records.is_empty() and is_indoors(p)) or is_underground_at(p)
 	if inside != _indoors or inside:
 		_indoors = inside
 		RenderingServer.global_shader_parameter_set(&"build_cut", Vector4(p.x, p.y, p.z, 1.0 if inside else 0.0))
@@ -898,7 +899,9 @@ func load_dict(d: Dictionary) -> void:
 		if def:
 			rec.hp = clampi(int(rec.get("hp", def.max_health)), 1, def.max_health)
 			if def.container_slots > 0:
-				var inv := container_for(id)
+				var inv := Inventory.new(def.container_slots, 0)
+				inv.accept_filter = filter_for(def.container_filter)
+				containers[id] = inv
 				if rec.get("inv") is Dictionary:
 					inv.load_dict(rec["inv"], Registry.item_resolver())
 		rec.erase("inv")

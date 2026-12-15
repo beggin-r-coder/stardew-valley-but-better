@@ -307,7 +307,7 @@ func _run() -> void:
 	await shot("d07_ruins_title")
 	var cache: RewardCache = null
 	for c in get_tree().get_nodes_in_group(&"persistent"):
-		if c is RewardCache:
+		if c is RewardCache and (c as RewardCache).persistent_id != "seed_box":
 			cache = c
 	check(cache != null, "reward cache exists")
 	if cache:
@@ -383,6 +383,10 @@ func _run() -> void:
 	var wood_before := inv.count_item(&"wood")
 	p().stats.take_damage(9999.0)
 	await wait(2.0)
+	var dt := 0.0
+	while not game.hud.is_death_open() and dt < 4.0:
+		await wait(0.25)
+		dt += 0.25
 	check(p().is_dead() and game.hud.is_death_open(), "death screen shown")
 	check(Settings.death_penalty == 0 or inv.count_item(&"wood") <= wood_before, "death penalty applied to materials")
 	await shot("d10_death")

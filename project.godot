@@ -231,6 +231,14 @@ wind_gust={
 "type": "float",
 "value": 0.0
 }
+farm_mask={
+"type": "sampler2D",
+"value": ""
+}
+farm_mask_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 grass_trail_0={
 "type": "vec4",
 "value": Vector4(0, 0, 100, 0)

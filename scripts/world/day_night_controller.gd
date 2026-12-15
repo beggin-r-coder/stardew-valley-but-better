@@ -100,6 +100,11 @@ func apply_time(h: float) -> void:
 		env.background_color = s[4]
 		env.fog_light_color = s[4]
 		env.fog_density = _base_fog_density() + weather_fog * 0.035 + (0.02 if underground else 0.0)
+		# the mine lies 30 m below the surface: height fog (tuned for valleys) would
+		# black it out completely, so it is off underground
+		if _height_fog_base < 0.0:
+			_height_fog_base = env.fog_height_density
+		env.fog_height_density = 0.0 if underground else _height_fog_base
 	if sun:
 		sun.visible = not underground
 	get_tree().call_group(&"night_listeners", &"set_night", night_factor)
@@ -113,6 +118,7 @@ func apply_time(h: float) -> void:
 
 
 var _fog_base := -1.0
+var _height_fog_base := -1.0
 
 
 func _base_fog_density() -> float:

@@ -13,7 +13,8 @@ const WATER_SHADER := preload("res://assets/shaders/water.gdshader")
 const POND_CANDIDATES := [Vector2(-3.0, 11.0), Vector2(-6.0, 23.0), Vector2(-21.0, 11.0), Vector2(-15.0, -19.0)]
 const POND_RADIUS := 2.6
 ## Mine entrance candidates (rocky ground in the north-west).
-const MINE_CANDIDATES := [Vector2(-15.0, -22.0), Vector2(-24.0, -22.0), Vector2(-15.0, -19.0)]
+const MINE_CANDIDATES := [Vector2(-15.0, -22.0), Vector2(-24.0, -22.0), Vector2(-21.0, -22.0), Vector2(-24.0, -19.0),
+	Vector2(-18.0, -25.0), Vector2(-24.0, -25.0), Vector2(-21.0, -25.0), Vector2(-15.0, -19.0)]
 
 var river_zone: FishingZone
 var pond_zone: FishingZone
@@ -133,15 +134,12 @@ func _build_pond(avoid: Array) -> void:
 	body.collision_layer = 1
 	root.add_child(body)
 	var n := 16
+	var rim_parts: Array = []
+	var rim_box := BuildMaterials.box(Vector3(0.55, 0.5, 1.15))
 	for i in n:
 		var a := TAU * i / n
 		var p := Vector3(cos(a), 0, sin(a)) * (POND_RADIUS + 0.25)
-		var mi := MeshInstance3D.new()
-		mi.mesh = BuildMaterials.box(Vector3(0.55, 0.5, 1.15))
-		mi.material_override = rim_mat
-		mi.position = p + Vector3(0, 0.1, 0)
-		mi.rotation.y = -a
-		root.add_child(mi)
+		rim_parts.append([rim_box, Transform3D(Basis(Vector3.UP, -a), p + Vector3(0, 0.1, 0))])
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = Vector3(0.55, 0.8, 1.15)
@@ -149,6 +147,7 @@ func _build_pond(avoid: Array) -> void:
 		cs.position = p + Vector3(0, 0.25, 0)
 		cs.rotation.y = -a
 		body.add_child(cs)
+	_add_merged(root, rim_parts, rim_mat, "Rim")
 	# inner blocker so nobody walks on the water
 	var inner := CollisionShape3D.new()
 	var ic := CylinderShape3D.new()
@@ -212,7 +211,16 @@ func _build_mine_entrance(avoid: Array) -> void:
 			h = hh
 			break
 	if site == Vector2.INF:
-		site = MINE_CANDIDATES[0]
+		# no clear site: take the candidate farthest from everything we must avoid
+		var best := -INF
+		for c in MINE_CANDIDATES:
+			var clear := INF
+			for a in avoid:
+				clear = minf(clear, c.distance_to(a[0]) - float(a[1]))
+			if clear > best:
+				best = clear
+				site = c
+		push_warning("SurfaceFeatures: no clear mine site, using %s" % site)
 		var g := _ground(site.x, site.y)
 		h = (g.position as Vector3).y if not g.is_empty() else 0.0
 	var root := Node3D.new()
@@ -234,21 +242,24 @@ func _build_mine_entrance(avoid: Array) -> void:
 		[Vector3(0.22, 1.9, 0.22), Vector3(0.95, 0, 1.25), beam],
 		[Vector3(2.3, 0.24, 0.28), Vector3(0, 1.9, 1.25), beam],
 	]
+	var rock_parts: Array = []
+	var beam_parts: Array = []
 	for pc in pieces:
 		var size: Vector3 = pc[0]
-		var at: Vector3 = pc[1]
-		var mi := MeshInstance3D.new()
-		mi.mesh = BuildMaterials.box(size)
-		mi.material_override = pc[2]
-		mi.position = at + Vector3(0, size.y * 0.5, 0)
-		root.add_child(mi)
+		var at: Vector3 = pc[1] + Vector3(0, size.y * 0.5, 0)
+		var part := [BuildMaterials.box(size), Transform3D(Basis.IDENTITY, at)]
 		if pc[2] == rock:
+			rock_parts.append(part)
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = size
 			cs.shape = bs
-			cs.position = mi.position
+			cs.position = at
 			body.add_child(cs)
+		else:
+			beam_parts.append(part)
+	_add_merged(root, rock_parts, rock, "Rock")
+	_add_merged(root, beam_parts, beam, "Timber")
 	# dark mouth
 	var mouth := MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -265,6 +276,21 @@ func _build_mine_entrance(avoid: Array) -> void:
 	mine_entrance.surface = true
 	mine_entrance.position = Vector3(0, 0.6, 1.3)
 	root.add_child(mine_entrance)
+
+
+## One MeshInstance (one draw call) for many static boxes sharing a material.
+func _add_merged(root: Node3D, parts: Array, mat: Material, label: String) -> void:
+	if parts.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pt in parts:
+		st.append_from(pt[0] as Mesh, 0, pt[1] as Transform3D)
+	var mi := MeshInstance3D.new()
+	mi.name = label
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	root.add_child(mi)
 
 
 ## Where the player appears when climbing out of the mine.

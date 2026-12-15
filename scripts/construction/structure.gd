@@ -146,7 +146,8 @@ func set_night(f: float) -> void:
 
 
 func _apply_lights() -> void:
-	var on: bool = _night > 0.3 or bool(manager.call(&"is_underground_at", global_position))
+	var at := global_position if is_inside_tree() else BuildMaterials.v3(record.pos)
+	var on: bool = _night > 0.3 or bool(manager.call(&"is_underground_at", at))
 	var allowed := Settings.lighting_effects or Settings.quality >= Settings.Quality.MEDIUM
 	for l in lights:
 		(l as OmniLight3D).visible = on and allowed

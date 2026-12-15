@@ -27,6 +27,12 @@ func _ready() -> void:
 	for t in p2.tests():
 		_current = t
 		p2.call(t)
+	var p3 := preload("res://tests/phase3_tests.gd").new(self)
+	await p3.setup()
+	for t in p3.tests():
+		_current = t
+		p3.call(t)
+	p3.teardown()
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

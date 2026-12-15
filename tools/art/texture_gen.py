@@ -645,6 +645,13 @@ def glyph(name, size=16):
         for k in range(3):
             y = 5 + k * 3
             pts += [(10 + k % 2, y), (12 + k % 2, y), (14, y)]
+    elif name == "hammer":
+        for x in range(3, 13):  # head
+            for y in range(3, 6):
+                pts.append((x, y))
+        pts += [(12, 6), (3, 6)]
+        for y in range(6, 15):  # handle
+            pts += [(7, y), (8, y)]
     elif name == "craft":
         for k in range(3, 13):
             pts += [(k, k), (k + 1, k), (15 - k, k)]

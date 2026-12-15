@@ -22,6 +22,10 @@ global uniform vec3 player_position;
 global uniform float wind_time_scale;
 global uniform float wind_gust;      // 0..1 gust event (WindSystem)
 global uniform float sprite_stretch;
+// tilled farmland (FarmManager): 1 texel per metre over farm_mask_rect (x, z, w, d);
+// blades rooted on a tilled cell are collapsed so the soil stays visible
+global uniform sampler2D farm_mask : filter_nearest, repeat_disable;
+global uniform vec4 farm_mask_rect;
 global uniform vec4 grass_trail_0;
 global uniform vec4 grass_trail_1;
 global uniform vec4 grass_trail_2;
@@ -59,6 +63,12 @@ void vertex() {
 	v_wind = wind_px * (0.25 + gust + flutter) * (1.0 + wind_gust * 1.1) + wind_gust * wind_px * 0.8;
 	vec3 v = VERTEX;
 	v.y *= sprite_stretch;
+	if (farm_mask_rect.z > 0.0) {
+		vec2 fuv = (v_base.xz - farm_mask_rect.xy) / farm_mask_rect.zw;
+		if (fuv.x > 0.0 && fuv.y > 0.0 && fuv.x < 1.0 && fuv.y < 1.0 && textureLod(farm_mask, fuv, 0.0).r > 0.5) {
+			v = vec3(0.0);
+		}
+	}
 	VERTEX = v;
 	NORMAL = normalize(vec3(0.0, 0.55, 1.0));
 	v_world = (MODEL_MATRIX * vec4(v, 1.0)).xyz;

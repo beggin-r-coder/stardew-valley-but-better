@@ -9,7 +9,7 @@ Same pipeline and palette discipline as the earlier generators:
   * crops: hand-placed 2D pixel art, 32x48 cells, anchored bottom-centre
 No baked shadows or glow: lighting comes from the engine.
 
-Usage: python3 tools/art/phase3_gen.py [--only icons|props|textures|crops]
+Usage: python3 tools/art/phase3_gen.py [--only icons|props|textures|crops|glyphs]
 """
 from __future__ import annotations
 
@@ -643,6 +643,9 @@ def main():
         for n, fn in TEXTURES.items():
             tg.save(fn(), os.path.join(tex_dir, f"{n}.png"))
             print("texture", n)
+    if a.only in (None, "glyphs"):
+        tg.save(tg.glyph("hammer"), os.path.join(root, "assets/ui/skin/glyph_build.png"))
+        print("glyph build")
     if a.only in (None, "crops"):
         os.makedirs(crop_dir, exist_ok=True)
         Image.fromarray(crop_atlas(), "RGBA").save(os.path.join(crop_dir, "crops.png"))

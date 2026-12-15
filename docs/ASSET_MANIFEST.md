@@ -35,6 +35,10 @@ python3 tools/audio/audio_gen.py --phase2
 ```
 
 ```bash
+python3 tools/art/phase3_gen.py
+```
+
+```bash
 godot --headless --path . --import
 ```
 
@@ -52,6 +56,25 @@ godot --headless --path . --import
 | `environments/props/*.png` + `props.json` | `env_gen.py`, `tree_gen.py`, `grass_gen.py` | Trees, bushes, rocks, logs, camp, cottage props and signs from Phase 1. Phase 2 adds storage chest, reward cache (open and closed), forest shrine, corrupted tree, iron deposit and depleted iron deposit. |
 | `textures/terrain/*`, `textures/structures/*` | `texture_gen.py` | Ground, path, river bed, stone and plank textures. |
 | `particles/*` | `texture_gen.py` | Dust, leaf, glow and splash sprites. |
+
+## Phase 3 (`tools/art/phase3_gen.py`)
+`phase3_gen.py` extends the shared colour ramps of `common_gen.py` (copper, coal, crystal, crop and fish colours, cloth and brick). It then reuses the Phase 1 texture and prop generators, so the new art matches the existing palette.
+
+| Asset | Contents |
+|---|---|
+| `textures/structures/{soil, cave_rock, cave_floor, cave_water, floorboards, thatch, linen, rug, iron_plate, red_bricks, leaves}.png` | Tiling 64×64 pixel textures for farmland, the mine, building pieces and furniture. The Phase 1 planks, stone bricks and timber are reused. |
+| `environments/crops/crops.png` | Crop atlas: 6 rows (wheat, carrot, potato, tomato, turnip, medicinal herb) × 5 growth stages, in 32×48 cells. |
+| `environments/props/{coal,copper,crystal}_deposit.png` (+ `props.json`) | Mine deposits, in the style of the Phase 2 iron deposit. |
+| `ui/icons/*.png` (+77) | Icons for every Phase 3 item (ores, ingots, coal, crystal, tools, seeds, crops, fish, foods) and every buildable (`b_<id>.png`). |
+| `ui/skin/glyph_build.png` | Hammer glyph for the touch Build button (`texture_gen.glyph("hammer")`, written by `phase3_gen.py --only glyphs`). |
+| Shaders `build_piece`, `build_ghost`, `farm_soil` | Hand-written: building pieces with the indoor cut-away, the placement ghost (valid/invalid), and wet/dry soil. |
+
+Placeholder-quality Phase 3 art (in the refinement backlog):
+- The roof and thatch icons and several food icons are readable but rough.
+- Buildings are made of textured boxes; there are no bespoke models.
+- There is no dedicated art for the fishing bobber or line beyond simple meshes.
+
+Phase 3 adds **no new audio**. Hoeing, watering, reeling, cooking, the furnace, doors and rain reuse existing sounds (craft, chop, splash, pickup) or are silent. See the audio gaps below.
 
 ## Effects and UI
 | Asset | Generator | Contents |
@@ -74,6 +97,8 @@ godot --headless --path . --import
 | Phase 2 (`--phase2`) | swing_1–3, swing_heavy, impact_1–3, enemy_attack_1–2, slime_1–2, defeat, dodge, footstep_stone_1–3, item_drop, player_hurt, level_up, discovery, rest |
 
 ### Missing or placeholder audio (documented gaps)
+Phase 3 gaps: hoe, watering can, cast and reel, fish splash and catch, sizzling food, furnace roar, door creak, bed, rain loop and thunder, and mine ambience (drips, echo).
+
 These hooks exist and play a shared sound today; dedicated sounds would improve them:
 * **Enemy voices.** There are no boar- or spirit-specific vocalisations. Both use `enemy_attack` (pitched); only the slime has its own sounds.
 * **Spirit cast.** There is no charge-up hum for the spirit's delayed blast; the telegraph is visual only.

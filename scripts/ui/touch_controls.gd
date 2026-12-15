@@ -6,7 +6,7 @@ extends CanvasLayer
 ##
 ## * Dynamic joystick: appears wherever the left thumb lands (left 45% of the screen)
 ##   and drives move_left/right/up/down with analogue strength.
-## * Buttons on the right: Interact (large), Sprint (hold), Use, Bag, Pause.
+## * Buttons on the right: Attack, Dodge, Interact, Sprint (hold), Use, Bag, Build, Pause.
 ## * Multi-touch: every finger is tracked by its touch index.
 ## * Safe area aware (notches / rounded corners).
 ## On desktop it can be forced on (Settings.force_touch_controls); the mouse then
@@ -33,7 +33,7 @@ var _safe := Rect2()
 func _ready() -> void:
 	layer = 5
 	for n in ["joystick_base", "joystick_knob", "touch_button", "glyph_hand", "glyph_run", "glyph_bag",
-			"glyph_pause", "glyph_craft", "glyph_sword", "glyph_dodge"]:
+			"glyph_pause", "glyph_craft", "glyph_sword", "glyph_dodge", "glyph_build"]:
 		_tex[n] = load(SKIN + n + ".png")
 	_canvas = Control.new()
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,6 +48,7 @@ func _ready() -> void:
 		{"id": "sprint", "action": &"sprint", "glyph": "glyph_run", "r": 40.0},
 		{"id": "use", "action": &"use_item", "glyph": "glyph_craft", "r": 36.0},
 		{"id": "bag", "action": &"inventory", "glyph": "glyph_bag", "r": 32.0},
+		{"id": "build", "action": &"build", "glyph": "glyph_build", "r": 30.0},
 		{"id": "pause", "action": &"pause", "glyph": "glyph_pause", "r": 26.0},
 	]
 	for b in _buttons:
@@ -99,6 +100,7 @@ func _layout() -> void:
 		"sprint": br + Vector2(-300, -30),
 		"use": br + Vector2(-175, -170),
 		"bag": br + Vector2(-80, -310),
+		"build": br + Vector2(-190, -300),
 		"pause": Vector2(_safe.end.x - 46, _safe.position.y + 96),
 	}
 	for b in _buttons:

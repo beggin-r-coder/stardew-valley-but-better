@@ -366,7 +366,38 @@ func _process(_delta: float) -> void:
 		_rebuild_view()
 
 
+## Grass blades rooted on tilled cells are hidden by the grass shader (farm_mask).
+var _mask_img: Image
+var _mask_tex: ImageTexture
+
+
+func _update_grass_mask() -> void:
+	var w := int(bounds.size.x)
+	var h := int(bounds.size.y)
+	if w <= 0 or h <= 0:
+		return
+	if _mask_img == null or _mask_img.get_width() != w or _mask_img.get_height() != h:
+		_mask_img = Image.create(w, h, false, Image.FORMAT_L8)
+		_mask_tex = null
+	_mask_img.fill(Color.BLACK)
+	var ox := int(floor(bounds.position.x))
+	var oz := int(floor(bounds.position.y))
+	for c in plots:
+		var px: int = c.x - ox
+		var pz: int = c.y - oz
+		if px >= 0 and pz >= 0 and px < w and pz < h:
+			_mask_img.set_pixel(px, pz, Color.WHITE)
+	if _mask_tex == null:
+		_mask_tex = ImageTexture.create_from_image(_mask_img)
+	else:
+		_mask_tex.update(_mask_img)
+	RenderingServer.global_shader_parameter_set(&"farm_mask", _mask_tex)
+	RenderingServer.global_shader_parameter_set(&"farm_mask_rect",
+		Vector4(ox, oz, w, h) if not plots.is_empty() else Vector4.ZERO)
+
+
 func _rebuild_view() -> void:
+	_update_grass_mask()
 	var smm := _soil_mm.multimesh
 	var cmm := _crop_mm.multimesh
 	smm.instance_count = plots.size()

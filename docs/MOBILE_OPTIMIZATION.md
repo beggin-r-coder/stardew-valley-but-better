@@ -135,6 +135,50 @@ Known over-budget areas and next steps (not done in Phase 2):
 * **Shader prewarm.** First use of the telegraph, HP-bar and slash shaders may hitch on mobile GPUs. A prewarm pass in the main menu is recommended.
 * **AI cost.** It has not been profiled on a phone CPU. On llvmpipe the CPU is dominated by software rasterising, so script timings there mean little.
 
+## Phase 3: building, farming, production and the mine
+
+> **No Android device was available in Phase 3 either.** All numbers come from Xvfb + Mesa
+> llvmpipe (a CPU rasteriser) at 1280×720, High preset unless noted. Draw calls, object and
+> node counts are meaningful; FPS (2–14 here) is not. Mobile performance has **not** been verified.
+
+Measured by:
+- `tests/smoke/smoke_runner.tscn`;
+- `tests/smoke/phase3_demo.tscn`;
+- `tests/smoke/demo_runner.tscn`;
+- `tools/debug/draw_probe.tscn` (now with Phase 3 groups);
+- `tools/debug/mine_probe.tscn`.
+
+| View | Phase 2 | Phase 3 | Notes |
+|---|---|---|---|
+| Main menu | 114–118 | 120 | |
+| Spawn clearing | 148–154 | 154–160 | The pond and mine entrance are near spawn: 6 draws after merging (22 before) |
+| Camp, night | 171–175 | 186 | |
+| Cottage | 187–217 | 223 | Still over the 150 budget (Phase 1/2 issue: resource nodes, grass chunks) |
+| Low preset | 83–89 | 102 | |
+| Crowd of 16 enemies (High / Medium) | 236–251 / 196 | 242 / 193 | Unchanged |
+| **Home: 2-cell house + bed + chest + 5 stations + farm** | – | **261** | Was **359** before per-piece mesh merging |
+| The Old Mine | – | 64–84 | All rock is one MultiMesh; the floor is one box per row run |
+
+What keeps Phase 3 cheap:
+* **One simulation loop.** Crops, stations, regrowth, survival and weather are plain data updated by `WorldSimulation` every 0.05–0.25 game hours (2–10 real seconds), not per frame. A night of sleep is one pass per system. There are no Timer nodes per crop or per node.
+* **Farm rendering.** One MultiMesh for soil and one for crops (atlas, billboard), rebuilt only when a stage or wetness changes. A 1 px-per-metre mask texture hides grass on tilled cells (one texture fetch in the grass vertex shader).
+* **Built pieces.**
+  * Static parts that share a material are merged into one mesh per piece (`BuildMaterials._merge_static`): a wall with a window frame is 1–2 draws instead of 5.
+  * Collision stays as separate box shapes on one StaticBody per piece.
+  * The ghost preview reuses a single shared material.
+* **Surface features.** The pond rim and the mine entrance are merged meshes; the river fishing zones are invisible Area3Ds.
+* **Lights.**
+  * Lantern, torch and stove lights follow the night/underground rule and the "Lighting effects" setting.
+  * The player lantern is only on underground.
+  * Each lit object costs an extra pass in the compatibility renderer, so lights stay off when not needed.
+* **Rain.** One CPUParticles3D following the camera, with its amount scaled by the particle quality.
+* **UI.** The production panel refreshes at most every 0.5 s and the build panel list at most every 0.3 s.
+
+Open items (see `docs/REFINEMENT_BACKLOG.md`):
+* **Home view at about 261 draws.** Next steps: merge all pieces of a house per material per cell after placement, and use a MultiMesh for repeated furniture.
+* **Cost of the simulation pass with 150 plots and many stations.** Not measured: neither the time of a long skip nor its cost on a phone CPU has been profiled.
+* **Mine darkness.** The mine is lit by torches and the lantern, and is tuned on llvmpipe only. It needs checking on real displays (brightness and gamma).
+
 ## Quality presets (`scripts/core/settings.gd`)
 
 | | Low | Medium (mobile default) | High | Ultra |
@@ -164,7 +208,7 @@ Every value can also be changed individually in **Settings → Graphics**.
 4. Backgrounding saves immediately (`NOTIFICATION_APPLICATION_PAUSED`) and pauses the game.
 5. The safe area is respected by TouchControls (`DisplayServer.get_display_safe_area`).
 
-## To verify on device (still open after Phase 2)
+## To verify on device (still open after Phase 3)
 
 - [ ] Frame time on Medium on 2–3 reference devices (GPU profiler: Snapdragon Profiler or Arm Performance Studio).
 - [ ] Thermal throttling over a 20 min session.
@@ -172,3 +216,7 @@ Every value can also be changed individually in **Settings → Graphics**.
 - [ ] Shader compile hitches on first view. A shader prewarm pass during the main menu is recommended.
 - [ ] Combat: frame time with 6+ enemies on Medium; hit-stop feel at 30 fps (Low cap).
 - [ ] Touch combat ergonomics: attack/dodge button size and placement, hold-for-heavy timing.
+- [ ] Building on touch: ghost aiming in front of the player, Place/Rotate buttons, accidental taps on the panel.
+- [ ] Fishing on touch: holding to reel, tension feel at 30 fps.
+- [ ] Home view (about 260 draws) and the mine on Medium/Low.
+- [ ] Simulation pass cost after sleeping with a full farm (150 plots) and several stations.

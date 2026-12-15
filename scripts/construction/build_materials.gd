@@ -177,4 +177,42 @@ static func build_parts(def: BuildableDefinition, parent: Node3D, ghost_valid: V
 			body.add_child(cs)
 			if part.get("door", false):
 				out.door_shapes.append(cs)
+	if ghost_valid == null:
+		out.meshes = _merge_static(parent, out.meshes)
 	return out
+
+
+## Static parts that share a material (and shadow mode) become one MeshInstance:
+## a wall with a window frame is one draw call instead of five. Door leaves (on
+## their pivot) and hidden collision-only parts stay separate.
+static func _merge_static(parent: Node3D, meshes: Array) -> Array:
+	var groups := {}
+	var keep: Array = []
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		if mi == null or mi.get_parent() != parent or not mi.visible or mi.material_override == null:
+			keep.append(m)
+			continue
+		var key := "%d:%d" % [mi.material_override.get_instance_id(), mi.cast_shadow]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(mi)
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() == 1:
+			keep.append(list[0])
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for mi in list:
+			st.append_from((mi as MeshInstance3D).mesh, 0, (mi as MeshInstance3D).transform)
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		merged.material_override = (list[0] as MeshInstance3D).material_override
+		merged.cast_shadow = (list[0] as MeshInstance3D).cast_shadow
+		for mi in list:
+			parent.remove_child(mi)
+			(mi as Node).free()
+		parent.add_child(merged)
+		keep.append(merged)
+	return keep

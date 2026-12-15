@@ -1,4 +1,4 @@
-# Verdant Wilds — DashPanda Games (Phase 2)
+# Verdant Wilds — DashPanda Games (Phase 3)
 
 An HD-2D open-world crafting RPG vertical slice built in **Godot 4.7 (GDScript)**.
 It has a real 3D world, hand-pixelled 8-direction sprite characters and props,
@@ -10,6 +10,20 @@ controller) are secondary.
 three enemy types with telegraphed attacks, levels 1–10, equipment, loot, seven
 discoverable locations, campfire rest and checkpoints, and death and respawn. See
 [PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md).
+
+**Phase 3** turns the world into a sandbox:
+- grid building with a ghost preview, support rules and atomic costs;
+- houses with doors, beds, a roof that fades away indoors, and chests;
+- farming with 6 crops, plus fishing (6 fish in river, pond and mine-lake zones);
+- cooking and smelting stations with fuel and queues, and food buffs;
+- optional hunger and fatigue;
+- sleep that advances the world in one simulation pass;
+- weather, tool tiers and durability;
+- the Old Mine.
+
+Saves migrate to version 3. See [PHASE_3_REPORT.md](docs/PHASE_3_REPORT.md).
+
+![Pond and fishing](docs/screenshots/phase3/p05_fishing.png)
 
 ![Crowd fight](docs/screenshots/phase2/d12_crowd.png)
 
@@ -52,21 +66,37 @@ See [WEB_BUILD.md](docs/WEB_BUILD.md).
 | Bag and equipment | Tab / I | Y | Bag button |
 | Crafting | C (at the workbench: recipes for that station) | – | Interact with the workbench |
 | Hotbar | 1–6, mouse wheel = zoom | LB / RB | Tap hotbar slot |
+| Build mode (B again or ✕ closes) | B | Back/Select | Hammer button |
+| In build mode: place / rotate / cancel | Left click or J, Enter / R / Esc | X / RB / B | Panel buttons (Place, ⟳, ✕), or Sword / Use / Dodge |
 | Pause | Esc | Start | Pause button |
 | Debug tools / perf overlay | F3 (debug builds, or web with `?debug`) / F4 | – | – |
 
-The debug panel (F3) can spawn enemies, toggle the AI debug view (states, paths, LOD), heal and grant XP.
+The debug panel (F3) can:
+- spawn enemies, toggle the AI debug view (states, paths, LOD), heal and grant XP;
+- (Phase 3) grant building, seed, fishing and ore kits;
+- toggle free build and clear structures;
+- advance time 6 h, grow or water crops, and cycle weather;
+- force a fish bite, finish station queues, restore deposits, go to or leave the mine, and feed the player.
+
+Farming, fishing, cooking and the stations are used through the hotbar (`Q`/Use) and Interact (`E`). Beds and the campfire (at night) offer Sleep.
 
 ## Tests
 
 ```bash
-# Unit tests: inventory, crafting, save/load (v2 migration), damage, hit arcs, loot, progression, equipment, storage, world time, wind
+# Unit tests: inventory, crafting, saves (v2 + v3 migration), combat, loot, progression, plus Phase 3 construction,
+# storage, farming, fishing, production/fuel, durability, buffs, survival and world simulation
 godot --headless --path . res://tests/run_tests.tscn
 ```
 
 ```bash
 # End-to-end smoke test (boots the real game, plays, saves, loads, takes screenshots)
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/smoke/smoke_runner.tscn -- --out=/tmp/shots
+```
+
+```bash
+# Phase 3 demo: the 33-step loop: gather, craft, build a house (foundations, walls, door, roof, bed, chest),
+# farm, fish, cook, eat, mine, smelt, upgrade a tool, sleep, harvest, save, exit, reload, verify
+xvfb-run -a -s "-screen 0 1280x720x24" godot --path . res://tests/smoke/phase3_demo.tscn -- --out=/tmp/p3
 ```
 
 ```bash
@@ -116,6 +146,17 @@ bash tools/build/check_scripts.sh
 | [RPG_PROGRESSION.md](docs/RPG_PROGRESSION.md) | Stats, levels, anti-farming, equipment, recipes, loot, death penalty |
 | [ASSET_MANIFEST.md](docs/ASSET_MANIFEST.md) | Every asset's origin (all procedural), missing audio |
 | [PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md) | What was built, tests, performance, limitations, Phase 3 recommendations |
+| [PHASE_3_AUDIT.md](docs/PHASE_3_AUDIT.md) | Project state before Phase 3 |
+| [CONSTRUCTION_ARCHITECTURE.md](docs/CONSTRUCTION_ARCHITECTURE.md) | Buildables, records, placement and support rules, costs, demolish policy, housing |
+| [FARMING_SYSTEM.md](docs/FARMING_SYSTEM.md) | Plots, water, growth, harvest, crops |
+| [FISHING_SYSTEM.md](docs/FISHING_SYSTEM.md) | The fishing state, loot rules, zones |
+| [PRODUCTION_SYSTEM.md](docs/PRODUCTION_SYSTEM.md) | Stations, queues, fuel, cooking, smelting, food buffs |
+| [WORLD_SIMULATION.md](docs/WORLD_SIMULATION.md) | The single time source, advancing time, sleep |
+| [SURVIVAL_SYSTEM.md](docs/SURVIVAL_SYSTEM.md) | Hunger, fatigue, sleep, weather, tool tiers, the mine |
+| [SAVE_FORMAT.md](docs/SAVE_FORMAT.md) | Save v3 layout and the v2 → v3 migration |
+| [guides/HOW_TO_ADD_CONTENT.md](docs/guides/HOW_TO_ADD_CONTENT.md) | Adding buildables, crops, fish, recipes, stations, time-based systems |
+| [REFINEMENT_BACKLOG.md](docs/REFINEMENT_BACKLOG.md) | Known limitations and the prioritised refinement list |
+| [PHASE_3_REPORT.md](docs/PHASE_3_REPORT.md) | What was built, tests, performance, limitations, Phase 4 recommendations |
 
 ## Asset origin
 

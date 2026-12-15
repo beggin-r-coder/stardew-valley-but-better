@@ -458,6 +458,6 @@ func load_dict(data: Dictionary, resolver: Callable) -> void:
 	for i in hotbar_size:
 		var v := int(hb[i]) if i < hb.size() else NO_SLOT
 		hotbar[i] = v if v >= 0 and v < capacity and _slots[v] != null else NO_SLOT
-	selected_hotbar = clampi(int(data.get("selected", 0)), 0, hotbar_size - 1)
+	selected_hotbar = clampi(int(data.get("selected", 0)), 0, maxi(hotbar_size - 1, 0))
 	changed.emit()
 	hotbar_changed.emit()
