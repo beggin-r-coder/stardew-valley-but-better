@@ -1,10 +1,15 @@
 # Asset manifest
 
-**No user-supplied assets exist in this project.** No art, audio, fonts beyond
-Godot's built-in default font, or third-party asset packs were provided or used.
-Every image and sound in `assets/` is produced by the Python generators in
-`tools/art` and `tools/audio`. These are committed scripts that seed their random generators, so they
-are reproducible, and they need no external downloads. Nothing in the project is
+**No user-supplied assets exist in this project.** No art, audio, fonts (beyond
+Godot's built-in default font) or third-party asset packs were provided as files or
+used. Every image and sound in `assets/` is produced by the Python generators in
+`tools/art` and `tools/audio`. These are committed scripts that seed their random
+generators, so they are reproducible and need no external downloads.
+
+During Phase 1 the team shared reference pictures (the chibi character, trees and
+ground) as *style guidance*. They were used only as a visual brief for the
+generators; no pixels from them are in the repository. The images in `docs/images/`
+are contact sheets rendered from the generated assets. Nothing in the project is
 copied or traced from an existing game.
 
 Regenerate with Python 3 and Pillow, then run a Godot import:

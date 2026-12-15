@@ -99,7 +99,7 @@ of scope, so the UI shows no dead slots.
 * **Persistence.** World drops are not saved. Collect them before quitting.
 
 ## Death penalty
-**Settings → Death penalty** offers None, Light (default; 10 % of each carried material stack) or Heavy (25 %).
+**Settings → Death penalty** offers None, Light (default; 10 % of each carried material stack) or Harsh (25 %).
 * Stacks are rounded, and any stack of 5 or more loses at least one.
 * Tools, weapons, equipment and consumables are never taken.
 * The death screen says what was lost. *Rise again* respawns at the last rested campfire with 60 % health.

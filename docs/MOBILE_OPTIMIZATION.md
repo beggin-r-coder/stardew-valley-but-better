@@ -81,6 +81,60 @@ The budget we set for Phase 2 content is **≤ 150 draw calls, ≤ 300 visible o
 - **Lighting**: static-lighting mode (Low) freezes day/night and skips per-frame lighting updates.
 - **Frame cap**: 30 fps on Low to save battery and heat, 60 on Medium (mobile default), none on High and Ultra (vsync matches the display, e.g. 120 Hz).
 
+## Phase 2: combat, enemies and living-world cost
+
+> Same honesty note applies: **no Android device was available in Phase 2 either.** Every
+> number below comes from Xvfb + Mesa llvmpipe (a CPU rasteriser) at 1280×720. Draw calls,
+> object and node counts are meaningful; FPS is not. Mobile performance has **not** been
+> verified.
+
+Measured by `tests/smoke/smoke_runner.tscn` and `tests/smoke/demo_runner.tscn`. High is
+the desktop default.
+
+| View | Phase 1 draws | Phase 2 draws | Notes |
+|---|---|---|---|
+| Main menu | 102 | 114–118 | Butterflies, encounter zones and landmark props added. |
+| Spawn clearing | 134 | 148–154 | The clearing is a safe zone, so no enemies are near. |
+| Camp, night | 149 | 171–175 | Night-only zones are active. |
+| Cottage | 178 | 187–217 | Varies with which enemies wandered into view. Still **over** the 150 budget (see below). |
+| Low preset (camp) | 74 | 83–89 | |
+| 15–16 enemies in view, fighting | – | 236–251 | Stress case: 6 debug-spawned enemies plus nearby zones, with HP bars, slashes and damage numbers. |
+| Same crowd, **Medium** (phone default) | – | 196 | No sprite shadows for enemies, no grass shadows. |
+
+A draw-call breakdown at the cottage (`tools/debug/draw_probe.tscn`, High):
+
+| Group | Draws |
+|---|---|
+| Butterflies (3 MultiMeshes) | 5 |
+| Enemies in view (zones nearby) | 9 |
+| Phase 2 landmarks and zones (includes those enemies) | 15 |
+| Leaf fall | 4 |
+| River FX | 5 |
+| Player | 6 |
+
+What was done to keep Phase 2 cheap:
+* **Enemy AI LOD.** Thinking (sight ray, path query) runs at 0.12 s near the player, 0.4 s at 16–32 m and 1 s beyond. Idle enemies beyond 45 m sleep. Timers start at random offsets so enemies do not all think in the same frame.
+* **Population cap.** At most 14 enemies can be alive across the 8 zones. Zones never spawn within 9 m of the player.
+* **Navigation.** The navmesh is baked offline (2,344 polygons) and loaded from a resource, so nothing is baked on the device.
+* **Pooled effects.** Damage numbers (`Label3D`), slashes, sparks and rings are pooled in `CombatFeel`, so a fight allocates no nodes per hit.
+* **HP bars.** Hidden until the enemy is hurt. They use one shared shader material with per-instance uniforms.
+* **Enemy shadows.**
+  * The blob-shadow material is shared by all enemies.
+  * Sprite shadows (one extra shadow-pass draw per enemy) are cast only on High and Ultra.
+* **Butterflies.** One MultiMesh per colourway (at most 3 draws for up to 10 butterflies). The count scales with **Settings → Ambient life** × particle quality, and there are none at night.
+* **Landmark lights** (shrine, grove):
+  * They follow the campfire rule: off on Low without lighting effects.
+  * They fade out beyond 22–28 m. With the compatibility renderer, every lit object costs an extra pass, so lights that are out of range must not be enabled.
+* **Hit-stop.** Implemented as a 40–80 ms `Engine.time_scale` dip with a real-time timer, so it adds no per-frame cost.
+
+Known over-budget areas and next steps (not done in Phase 2):
+* **Cottage view: about 190–215 draws, against the 150 budget.** Phase 1 already noted interactive resource nodes (about 32 draws) and grass chunks (about 26) there. Candidates:
+  * batch resource nodes into per-type MultiMeshes and promote the one being interacted with;
+  * merge cottage props.
+* **Large fights.** With 15 or more enemies in view, the draw count rises to about 240. Enemy sprites cannot be batched yet, because each needs its own hit-flash and palette uniforms. Per-instance shader uniforms would allow MultiMesh enemies.
+* **Shader prewarm.** First use of the telegraph, HP-bar and slash shaders may hitch on mobile GPUs. A prewarm pass in the main menu is recommended.
+* **AI cost.** It has not been profiled on a phone CPU. On llvmpipe the CPU is dominated by software rasterising, so script timings there mean little.
+
 ## Quality presets (`scripts/core/settings.gd`)
 
 | | Low | Medium (mobile default) | High | Ultra |
@@ -110,9 +164,11 @@ Every value can also be changed individually in **Settings → Graphics**.
 4. Backgrounding saves immediately (`NOTIFICATION_APPLICATION_PAUSED`) and pauses the game.
 5. The safe area is respected by TouchControls (`DisplayServer.get_display_safe_area`).
 
-## To verify on device (Phase 2)
+## To verify on device (still open after Phase 2)
 
 - [ ] Frame time on Medium on 2–3 reference devices (GPU profiler: Snapdragon Profiler or Arm Performance Studio).
 - [ ] Thermal throttling over a 20 min session.
 - [ ] Touch ergonomics at 6" and 7" sizes, and safe-area cutouts.
 - [ ] Shader compile hitches on first view. A shader prewarm pass during the main menu is recommended.
+- [ ] Combat: frame time with 6+ enemies on Medium; hit-stop feel at 30 fps (Low cap).
+- [ ] Touch combat ergonomics: attack/dodge button size and placement, hold-for-heavy timing.

@@ -340,6 +340,20 @@ func _run() -> void:
 			fire = r
 	check(fire != null, "campfire rest spot found")
 	if fire:
+		# a threatening enemy nearby blocks resting
+		p().global_position = fire.global_position + Vector3(0, 0.3, 1.2)
+		p().reset_physics_interpolation()
+		var guard := game.debug_spawn_enemy(&"forest_slime")
+		var tt := 0.0
+		while guard and not guard.is_threatening() and tt < 6.0:
+			await wait(0.2)
+			tt += 0.2
+		check(guard != null and not fire.can_interact(p()), "rest refused while an enemy threatens ('%s')" % fire.get_block_reason(p()))
+		# then: no enemies, zones paused so nothing wanders in during the test
+		for z in get_tree().get_nodes_in_group(&"encounter_zones"):
+			z.set_physics_process(false)
+		clear_enemies()
+		await wait(0.3)
 		p().stats.take_damage(30.0)
 		p().global_position = fire.global_position + Vector3(0, 0.3, 1.2)
 		p().reset_physics_interpolation()
@@ -348,7 +362,9 @@ func _run() -> void:
 		p().detector.refresh()
 		check(p().detector.focus is RestSpot, "rest prompt focused (%s)" % p().detector.focus)
 		p().request_interact()
-		await wait(1.5)
+		await wait(0.3)
+		print("    after interact: state=%s threat=%s" % [p().machine.current_name, p().threat_nearby(9.0)])
+		await wait(1.2)
 		await shot("d09_resting")
 		var t := 0.0
 		while p().checkpoint == Vector3.INF and t < 8.0:
@@ -357,6 +373,8 @@ func _run() -> void:
 		check(p().checkpoint != Vector3.INF, "resting sets a checkpoint")
 		check(p().stats.health >= p().stats.max_health - 1.0, "resting heals")
 		check(SaveService.has_save(), "resting saves the game")
+		for z in get_tree().get_nodes_in_group(&"encounter_zones"):
+			z.set_physics_process(true)
 
 	print("== demo: death and respawn")
 	var cp := p().checkpoint
@@ -414,6 +432,11 @@ func _run() -> void:
 		await wait(0.35)
 	await perf("crowd_6")
 	await shot("d12_crowd")
+	var q0 := Settings.quality
+	Settings.set_quality(Settings.Quality.MEDIUM)
+	await wait(0.8)
+	await perf("crowd_6_medium")
+	Settings.set_quality(q0)
 	p().stats.invulnerable = false
 
 	SaveService.delete_save()

@@ -25,6 +25,9 @@ const LOD_NEAR := 16.0
 const LOD_MID := 32.0
 const LOD_SLEEP := 45.0
 
+## One blob-shadow material shared by every enemy.
+static var _shadow_mat: ShaderMaterial
+
 ## Shows state labels and navigation paths (debug panel toggle).
 static var debug_draw := false
 
@@ -104,17 +107,19 @@ func _ready() -> void:
 	_mat.set_shader_parameter(&"light_wrap", 0.65)
 	_mat.set_shader_parameter(&"ambient_boost", 0.25)
 	sprite.material_override = _mat
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	visual.add_child(sprite)
+	_apply_shadow_quality()
+	Settings.changed.connect(_apply_shadow_quality)
 	var shadow := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = def.shadow_size
 	q.orientation = PlaneMesh.FACE_Y
 	shadow.mesh = q
-	var sm := ShaderMaterial.new()
-	sm.shader = SHADOW_SHADER
-	sm.render_priority = -1
-	shadow.material_override = sm
+	if _shadow_mat == null:
+		_shadow_mat = ShaderMaterial.new()
+		_shadow_mat.shader = SHADOW_SHADER
+		_shadow_mat.render_priority = -1
+	shadow.material_override = _shadow_mat
 	shadow.position.y = 0.03
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.add_child(shadow)
@@ -158,6 +163,14 @@ func _ready() -> void:
 
 func _on_spawned() -> void:
 	pass
+
+
+## The blob shadow always grounds the enemy; a real sprite shadow costs one extra
+## shadow-pass draw per enemy, so it is only cast on High and Ultra.
+func _apply_shadow_quality() -> void:
+	if sprite:
+		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Settings.quality >= Settings.Quality.HIGH \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ================================================================== queries
