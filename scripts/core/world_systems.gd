@@ -40,6 +40,7 @@ var weather: WeatherSystem
 var mine: MineArea
 var surface: SurfaceFeatures
 var tool_use: ToolUse
+var civ: Civilization
 var underground := false
 var surface_bounds := Rect2()
 var region: WorldRegion
@@ -117,6 +118,10 @@ func setup(p_game: Node, p_world: Node3D, p_player: Player, p_time: WorldTime, p
 	sim.register(regrowth, ResourceRegrowth.INTERVAL_HOURS, "regrowth")
 	sim.register(player.survival, 0.1, "survival")
 	sim.register(weather, WeatherSystem.INTERVAL_HOURS, "weather")
+	civ = Civilization.new()
+	civ.name = "Civilization"
+	world.add_child(civ)
+	civ.setup(self)
 	player.sleep_requested.connect(sleep)
 	player.tool_use_requested.connect(tool_use.handle)
 	production.job_completed.connect(_on_job_completed)
@@ -178,6 +183,8 @@ func _add_seed_box() -> void:
 
 
 func _on_job_completed(state_id: String, recipe: CraftingRecipe) -> void:
+	if recipe.output_item:
+		GameEvents.crafted(recipe.output_item.id, recipe.output_quantity)
 	if recipe.xp > 0:
 		player.progression.add_repeatable_xp(recipe.xp, "prod_%s" % recipe.id, "production")
 	# only announce what the player can see or is waiting on
@@ -239,6 +246,7 @@ func sleep(spot: Node3D) -> void:
 ## Immediate part of sleeping (no fades): used by sleep() and by tests.
 func sleep_now(hours: float, spot: Node3D) -> String:
 	sim.advance_hours(hours)
+	GameEvents.slept.emit(hours)
 	player.stats.heal(player.stats.max_health)
 	player.stats.restore_stamina(player.stats.max_stamina)
 	player.survival.rest(hours)
@@ -272,6 +280,7 @@ func enter_mine(instant := false) -> void:
 	set_underground(true)
 	_teleport(mine.spawn_point)
 	mine.spawn_enemies(world)
+	GameEvents.discovered(&"old_mine")
 	if hud and not instant:
 		hud.fade(false, 0.6)
 		hud.show_title("The Old Mine", "Mind the dark")
@@ -323,7 +332,8 @@ func to_dict() -> Dictionary:
 		"production": production.to_dict(),
 		"weather": weather.to_dict(),
 		"mine": {"state": mine.collect_state()},
-		"location": "mine" if underground else "surface",
+		"location": "mine" if underground else (civ.area if civ.area != "" else "surface"),
+		"civ": civ.to_dict(),
 		"saved_unix": Time.get_unix_time_from_system(),
 	}
 
@@ -343,6 +353,7 @@ func load_dict(d: Dictionary) -> void:
 		mine.spawn_enemies(world)
 	else:
 		mine.clear_enemies()
+	civ.load_dict(d.get("civ", {}) if d.get("civ") is Dictionary else {})
 	sim.resync(float(d.get("saved_unix", 0.0)))
 
 
@@ -358,4 +369,5 @@ func reset() -> void:
 		set_underground(false)
 	player.survival.load_dict({})
 	player.buffs.clear()
+	civ.load_dict({})
 	sim.resync()

@@ -84,6 +84,23 @@ Phase 3 adds **no new audio**. Hoeing, watering, reeling, cooking, the furnace, 
 | `ui/skin/*.png` | `texture_gen.py` | Panel and button skin plus touch glyphs. Phase 2 adds the sword (attack) and dodge glyphs. |
 | Butterflies | `scripts/world/butterflies.gd` | 8×6 px wing textures drawn in code at runtime. |
 
+## Phase 4 (`tools/art/npc_gen.py`, `tools/art/village_gen.py`)
+| Asset | Generator | Contents |
+|---|---|---|
+| `characters/npcs/{elder,guard,villager,worker}_atlas.png` + `_animations.json` | `npc_gen.py` (uses the `character_gen.py` renderer) | 4 body atlases, 1536×1440 each, drawn with palette **key colours** (5 materials × 5 tones). 5 drawn directions (W side mirrored). Animations: idle, walk, interact, chop, gather, sit, rest, use. The 12 villagers share these 4 atlases; each NPC's 25-colour palette (`npcs.json`) is applied by `pixel_sprite.gdshader` (`use_npc_palette`). |
+| NPC portraits | none (runtime) | An `AtlasTexture` crop of the NPC's own idle-south frame (head and shoulders) with `npc_portrait.gdshader` applying the same palette. There are no separate portrait images. |
+| `textures/structures/cobble.png` | `village_gen.py` | Rounded cobblestones with mortar gaps (street, square). |
+| `textures/structures/awning_green.png`, `awning_red.png` | `village_gen.py` | Striped shop awnings. |
+| `textures/structures/notice.png` | `village_gen.py` | Pinned notes on cork (noticeboard). |
+| `textures/structures/banner_guild.png` | `village_gen.py` | Guild banner with a sword crest. |
+| Village buildings, interiors, props | none | Built at runtime from the layout JSON, reusing the Phase 3 wall, roof, plank, stone and timber textures and Phase 1/3 props. |
+
+### Phase 4 placeholders and gaps
+- **NPC animation set.** It is limited (no running, no emotes, no combat set for Rook: his strike reuses `chop`).
+- **Portraits** are sprite crops, not painted portraits, so there are no expressions.
+- **No voices, no shop or crowd ambience, no event music.** Phase 4 reuses the existing UI, discovery and rest sounds.
+- **Village signs** are Label3D text, not painted boards.
+
 ## Shaders (hand-written, `assets/shaders/`)
 * `pixel_sprite` (with weapon palette swap and hit flash);
 * `telegraph` (danger shapes);
@@ -109,4 +126,6 @@ These hooks exist and play a shared sound today; dedicated sounds would improve 
 * **Synthesis quality.** All sounds are simple procedural syntheses, good enough to give feedback but not production quality. Replacing them later only means swapping the WAVs; the event names in `scripts/audio/sound.gd` stay the same.
 
 ## Third-party code and plugins
+Phase 4 adds no dependencies or plugins. All content is JSON data in `data/phase4/` written for this project.
+
 None. The project only uses the Godot engine (MIT) and its built-in default font.

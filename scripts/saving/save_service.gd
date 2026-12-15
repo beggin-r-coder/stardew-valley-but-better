@@ -7,7 +7,7 @@ extends RefCounted
 ##   save as <file>.bak, then rename into place.
 ## * Validation + migration hooks; corrupted primary saves fall back to the backup.
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SAVE_DIR := "user://saves"
 const DEFAULT_SLOT := "slot_1"
 const MAX_FILE_BYTES := 4 * 1024 * 1024
@@ -95,9 +95,23 @@ static func migrate(data: Dictionary) -> Dictionary:
 	if v < 3:
 		_migrate_v3(data)
 		v = 3
+	if v < 4:
+		_migrate_v4(data)
+		v = 4
 	data["save_version"] = maxi(v, SAVE_VERSION)
 	_sanitize(data)
 	return data
+
+
+## v4 (Phase 4): Willowbrook. Older saves gain an empty civilization block - the
+## player starts with the default purse, no relationships, reputation or quests,
+## and every merchant at full stock. Their position is always on the surface or in
+## the mine (the village did not exist), so the location is kept as it was.
+static func _migrate_v4(data: Dictionary) -> void:
+	var w: Dictionary = data.get("world", {}) if data.get("world") is Dictionary else {}
+	if not w.get("civ") is Dictionary:
+		w["civ"] = {}
+	data["world"] = w
 
 
 ## v3 (Phase 3): world simulation state (structures, farm, production, weather,

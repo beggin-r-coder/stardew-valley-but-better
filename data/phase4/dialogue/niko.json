@@ -1,0 +1,34 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "A customer! Niko, purveyor of rarities from three valleys. Crystal, charms, iron of the finest - for the right price.",
+   "choices": [
+    {
+     "text": "Where do you travel?",
+     "next": "travel"
+    },
+    {
+     "text": "Let's see your wares.",
+     "next": null
+    }
+   ]
+  },
+  "travel": {
+   "text": "Here, there, the mountain towns. I come back every few days. My stock waits for no one - but it does wait for my return."
+  },
+  "greet": {
+   "text": "Ah, my favourite customer! Rare goods, rare prices."
+  }
+ }
+}

@@ -1,0 +1,20 @@
+[
+  {"id": "repair", "kind": "repair", "name": "Repair", "npc": "garrick", "price": 2,
+   "description": "Restores a worn tool or weapon to full durability.", "params": {"value_share": 0.6, "min_price": 2}},
+  {"id": "meal_stew", "kind": "meal", "name": "Hot meal: Hunter's Stew", "npc": "lyra", "price": 26,
+   "description": "Served at the table and eaten on the spot.", "params": {"item": "hunters_stew"}},
+  {"id": "drink_tea", "kind": "meal", "name": "Cup of herbal tea", "npc": "lyra", "price": 8,
+   "description": "Warm and calming.", "params": {"item": "herbal_tea"}},
+  {"id": "room", "kind": "room", "name": "Rent a room", "npc": "lyra", "price": 20,
+   "description": "A bed upstairs until morning. Paid once per night; sleeping again the same night is free.", "params": {"wake_hour": 6.0}},
+  {"id": "rumor", "kind": "rumor", "name": "Buy a rumour", "npc": "lyra", "price": 5,
+   "description": "Lyra hears everything. You only pay for news you haven't heard.", "params": {}},
+  {"id": "blueprint_bench", "kind": "blueprint", "name": "Blueprint: Bench", "npc": "tobias", "price": 30,
+   "description": "Lets you build a sturdy bench.", "params": {"buildable": "bench"}},
+  {"id": "blueprint_potted_plant", "kind": "blueprint", "name": "Blueprint: Potted Plant", "npc": "tobias", "price": 25,
+   "description": "A little green for your home.", "params": {"buildable": "potted_plant"}},
+  {"id": "blueprint_bookshelf", "kind": "blueprint", "name": "Blueprint: Bookshelf", "npc": "tobias", "price": 60,
+   "description": "Tall oak shelves.", "params": {"buildable": "bookshelf"}},
+  {"id": "blueprint_pantry", "kind": "blueprint", "name": "Blueprint: Pantry", "npc": "tobias", "price": 80,
+   "description": "Food storage that keeps.", "params": {"buildable": "pantry"}}
+]

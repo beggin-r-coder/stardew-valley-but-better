@@ -1,0 +1,58 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "time": [
+     22,
+     24
+    ]
+   },
+   "node": "late"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Welcome to the Mossy Tankard, love! Food, drink, a bed upstairs, and all the gossip you can afford. I'm Lyra.",
+   "choices": [
+    {
+     "text": "Gossip?",
+     "next": "gossip"
+    },
+    {
+     "text": "A bed sounds good.",
+     "next": "bed"
+    }
+   ]
+  },
+  "gossip": {
+   "text": "Everyone tells the barkeep everything. A few coins and I'll share what I've heard."
+  },
+  "bed": {
+   "text": "Twenty gold a night, breakfast not included. You pay once, sleep as much as you like till morning."
+  },
+  "greet": {
+   "text": "Hello again, love. Hungry?"
+  },
+  "late": {
+   "text": "Last orders soon. Room's ready if you need it."
+  },
+  "friend": {
+   "text": "There's my favourite customer! Sit, sit."
+  }
+ }
+}

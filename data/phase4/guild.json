@@ -1,0 +1,13 @@
+{
+  "comment": "Adventurers' Guild: registration, ranks and the contract board.",
+  "registration_fee": 20,
+  "registration_level": 1,
+  "ranks": ["Bronze", "Iron", "Silver", "Gold", "Platinum", "Mythril"],
+  "rank_points": [0, 100, 300, 700, 1300, 2200],
+  "board_min": 3,
+  "board_max": 6,
+  "refresh_hour": 6.0,
+  "max_active": 3,
+  "reward_cap": 400,
+  "abandon_penalty_points": 5
+}

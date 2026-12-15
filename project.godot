@@ -19,6 +19,7 @@ Registry="*res://scripts/core/registry.gd"
 Settings="*res://scripts/core/settings.gd"
 Sound="*res://scripts/audio/sound.gd"
 CombatFeel="*res://scripts/combat/combat_feel.gd"
+GameEvents="*res://scripts/civilization/game_events.gd"
 
 [display]
 

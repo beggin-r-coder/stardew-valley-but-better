@@ -179,6 +179,47 @@ Open items (see `docs/REFINEMENT_BACKLOG.md`):
 * **Cost of the simulation pass with 150 plots and many stations.** Not measured: neither the time of a long skip nor its cost on a phone CPU has been profiled.
 * **Mine darkness.** The mine is lit by torches and the lantern, and is tuned on llvmpipe only. It needs checking on real displays (brightness and gamma).
 
+## Phase 4: Willowbrook, villagers and the economy
+
+> **Still no Android device.** These numbers come from Xvfb + Mesa llvmpipe (a CPU rasteriser) at 1280×720, High preset. Draw calls, objects and nodes are meaningful for comparison. **FPS (5–12 here) says nothing about phones.** Mobile performance is **not verified**.
+
+Measured by `tests/smoke/village_probe.tscn` and `tests/smoke/phase4_demo.tscn`.
+
+| View | Draw calls | Notes |
+|---|---|---|
+| Region by the Willowbrook road sign | 140 | Sign prop and Label3D: +0 to 2 versus Phase 3 |
+| Village gate / arrival | 140 | Whole street merged per material (`MeshBatch`) |
+| Square (well, noticeboard, stalls) | 159 | Busiest street view |
+| Dock / river | 157 | Water shader plane, dock planks |
+| Interiors (store, smithy, tavern, guild) | 101–116 | Backdrop boxes hide the void; furniture is merged |
+| Night with rain | 147 | |
+
+**Villager stress** (village square, same camera; physics time from `Performance.TIME_PHYSICS_PROCESS`):
+
+| Villagers | Draw calls | Physics frame | Nodes | FPS (llvmpipe only) |
+|---|---|---|---|---|
+| 12 (the cast) | 142–150 | 0.7–0.9 ms | about 2 870 | 12 |
+| 20 | 142 | 1.4 ms | about 2 960 | 12 |
+| 40 | 140 | 1.4 ms | about 3 180 | 10 |
+
+During the 40-villager pass, the NPC manager made 696 think decisions and 32 path requests, with 0 stuck fixes. Draw calls stay flat because villagers are single Sprite3Ds sharing four atlases and one shader, and off-screen ones are culled.
+
+What keeps Phase 4 cheap:
+* **Two-level NPC simulation.**
+  * Only NPCs in the player's area move.
+  * Each re-plans at most every 0.6 s, at most 2 per frame.
+  * Paths are requested only when the destination changes.
+  * Everyone else is a dictionary updated every 0.25 game hours.
+* **Shared atlases.** 4 body atlases (1536×1440) plus a palette swap, instead of 12 player-sized atlases (about 9 MB each).
+* **Area streaming by design.** The village and interiors are separate areas. Nothing in the village runs or renders while the player is in the forest.
+* **UI.**
+  * The HUD tracker and gold update on signals, not per frame.
+  * Panels rebuild their rows only on changes.
+  * Portraits are atlas crops, so there are no extra textures.
+* **Economy and quests.** Event-driven only. `GameEvents` emits one signal per fact, and there are no polling loops.
+
+Open items: on-device frame time of the square at 12 and 40 villagers; Label3D cost (signs, name tags) on mobile GPUs; the touch size of dialogue choices at 6".
+
 ## Quality presets (`scripts/core/settings.gd`)
 
 | | Low | Medium (mobile default) | High | Ultra |
@@ -208,7 +249,7 @@ Every value can also be changed individually in **Settings → Graphics**.
 4. Backgrounding saves immediately (`NOTIFICATION_APPLICATION_PAUSED`) and pauses the game.
 5. The safe area is respected by TouchControls (`DisplayServer.get_display_safe_area`).
 
-## To verify on device (still open after Phase 3)
+## To verify on device (still open after Phase 4)
 
 - [ ] Frame time on Medium on 2–3 reference devices (GPU profiler: Snapdragon Profiler or Arm Performance Studio).
 - [ ] Thermal throttling over a 20 min session.
@@ -220,3 +261,6 @@ Every value can also be changed individually in **Settings → Graphics**.
 - [ ] Fishing on touch: holding to reel, tension feel at 30 fps.
 - [ ] Home view (about 260 draws) and the mine on Medium/Low.
 - [ ] Simulation pass cost after sleeping with a full farm (150 plots) and several stations.
+- [ ] Willowbrook square with 12 and 40 villagers on Medium/Low: frame time and thermal behaviour.
+- [ ] Dialogue, shop and journal on a 6" screen: choice button size (44 px), scroll lists, thumb reach of Confirm.
+- [ ] Label3D signs and name tags: legibility and cost on mobile GPUs.

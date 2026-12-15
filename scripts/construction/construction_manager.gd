@@ -50,7 +50,11 @@ var _next := 1
 var _last_place_ms := -100000
 var _indoor_poll := 0.0
 var _indoors := false
+## Phase 4: (buildable id) -> "" or why it is locked (blueprints bought in Willowbrook).
+var blueprint_check: Callable
 var underground_check: Callable  # (Vector3) -> bool
+## Phase 4: (Vector3) -> bool, true inside a village interior (walls cut like a house).
+var indoor_check: Callable
 
 
 func _ready() -> void:
@@ -236,6 +240,11 @@ func validate(def: BuildableDefinition, aim: Vector3, rot: float, ignore := "") 
 	if player and def.required_level > player.progression.level:
 		res.reason = "Requires level %d" % def.required_level
 		return res
+	if not free_build and blueprint_check.is_valid():
+		var bp: String = blueprint_check.call(def.id)
+		if bp != "":
+			res.reason = bp
+			return res
 	var clash := _record_clash(def, pos, float(res.rot), ignore)
 	if clash != "":
 		res.reason = clash
@@ -851,7 +860,8 @@ func _process(delta: float) -> void:
 	_indoor_poll = 0.12
 	var p := player.global_position
 	# underground the camera-side rock is cut the same way as house walls
-	var inside := (not records.is_empty() and is_indoors(p)) or is_underground_at(p)
+	var inside := (not records.is_empty() and is_indoors(p)) or is_underground_at(p) \
+			or (indoor_check.is_valid() and bool(indoor_check.call(p)))
 	if inside != _indoors or inside:
 		_indoors = inside
 		RenderingServer.global_shader_parameter_set(&"build_cut", Vector4(p.x, p.y, p.z, 1.0 if inside else 0.0))

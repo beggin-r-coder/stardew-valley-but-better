@@ -1,0 +1,14 @@
+{
+  "comment": "Base value (gold) for items whose .tres value is 0. Merchants derive every price from this. See docs/ECONOMY_BALANCE.md.",
+  "wood": 2, "stone": 2, "fiber": 2, "planks": 5, "rope": 6, "charcoal": 4, "coal": 5,
+  "copper_ore": 8, "iron_ore": 14, "copper_ingot": 20, "iron_ingot": 34,
+  "herb": 3, "berries": 3, "raw_meat": 6, "boar_hide": 12, "slime_gel": 5, "spirit_essence": 18, "corrupted_heartwood": 60,
+  "wheat_seeds": 3, "turnip_seeds": 3, "carrot_seeds": 4, "potato_seeds": 5, "tomato_seeds": 6, "herb_seeds": 6,
+  "bread": 14, "cooked_meat": 12, "baked_potato": 12, "roasted_carrots": 12, "roasted_fish": 16, "vegetable_soup": 22,
+  "herbal_tea": 10, "berry_tart": 20, "hunters_stew": 30, "adventurers_meal": 40, "healing_potion": 25,
+  "wooden_axe": 10, "stone_axe": 18, "copper_axe": 50, "iron_axe": 90,
+  "stone_pickaxe": 18, "copper_pickaxe": 50, "iron_pickaxe": 90,
+  "hammer": 15, "hoe": 15, "watering_can": 25, "fishing_rod": 20, "copper_fishing_rod": 60,
+  "wooden_sword": 12, "stone_sword": 22, "copper_sword": 60, "iron_sword": 110,
+  "leather_cap": 30, "hide_vest": 45, "spirit_charm": 80, "campfire_kit": 10, "storage_chest": 15
+}

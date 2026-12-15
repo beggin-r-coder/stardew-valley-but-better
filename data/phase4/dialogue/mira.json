@@ -1,0 +1,52 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "event": "market_day"
+   },
+   "node": "market"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Welcome to the General Store! Seeds, tools, rope, bread - if Willowbrook needs it, I stock it. I'm Mira.",
+   "choices": [
+    {
+     "text": "Do you buy things too?",
+     "next": "buys"
+    },
+    {
+     "text": "Nice to meet you.",
+     "next": null
+    }
+   ]
+  },
+  "buys": {
+   "text": "Materials, crops, fish, food. Fair prices - though if you sell me a mountain of something, I'll pay less for the next mountain."
+  },
+  "greet": {
+   "text": "Back again? Let me know what you need."
+  },
+  "friend": {
+   "text": "For you, {player}, I always keep the good seeds at the back. Friends get a better price."
+  },
+  "market": {
+   "text": "Market day! Everything's a bit cheaper at the stalls - come see."
+  }
+ }
+}

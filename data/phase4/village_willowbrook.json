@@ -1,0 +1,1389 @@
+{
+ "comment": "Willowbrook layout. Coordinates are metres local to each area's origin (x east, z south; the camera looks north). Buildings face south (front edge = z0 + depth). See docs/SETTLEMENT_ARCHITECTURE.md.",
+ "origin": [
+  300.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  80.0,
+  64.0
+ ],
+ "river_z": 58.0,
+ "arrival": [
+  5.0,
+  40.0
+ ],
+ "exit_x": 1.2,
+ "buildings": [
+  {
+   "id": "store",
+   "name": "General Store",
+   "rect": [
+    8,
+    28,
+    10,
+    9
+   ],
+   "h": 3.4,
+   "walls": "plaster",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.55,
+    0.75,
+    0.55
+   ],
+   "door_x": 13,
+   "sign": "General Store",
+   "awning": "green",
+   "interior": "store"
+  },
+  {
+   "id": "smithy",
+   "name": "Blacksmith",
+   "rect": [
+    21,
+    28,
+    10,
+    9
+   ],
+   "h": 3.2,
+   "walls": "stone_bricks",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.62,
+    0.6,
+    0.66
+   ],
+   "door_x": 26,
+   "sign": "Blacksmith",
+   "chimney": true,
+   "interior": "smithy"
+  },
+  {
+   "id": "tavern",
+   "name": "The Mossy Tankard",
+   "rect": [
+    54,
+    26,
+    13,
+    11
+   ],
+   "h": 4.0,
+   "walls": "plaster",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.85,
+    0.55,
+    0.45
+   ],
+   "door_x": 60,
+   "sign": "Tavern",
+   "awning": "red",
+   "chimney": true,
+   "interior": "tavern"
+  },
+  {
+   "id": "guild",
+   "name": "Adventurers' Guild",
+   "rect": [
+    37,
+    14,
+    12,
+    12
+   ],
+   "h": 4.2,
+   "walls": "stone_bricks",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.5,
+    0.58,
+    0.8
+   ],
+   "door_x": 43,
+   "sign": "Adventurers' Guild",
+   "interior": "guild",
+   "banner": true
+  },
+  {
+   "id": "warehouse",
+   "name": "Storage Warehouse",
+   "rect": [
+    69,
+    29,
+    9,
+    8
+   ],
+   "h": 3.6,
+   "walls": "planks",
+   "trim": "timber_beam",
+   "roof": "thatch",
+   "door_x": 73.5,
+   "sign": "Warehouse"
+  },
+  {
+   "id": "rowan_house",
+   "name": "Elder's Hall",
+   "rect": [
+    5,
+    2,
+    10,
+    7
+   ],
+   "h": 3.2,
+   "walls": "plaster",
+   "trim": "timber_beam",
+   "roof": "thatch",
+   "door_x": 10,
+   "sign": "Elder's Hall"
+  },
+  {
+   "id": "bruna_house",
+   "name": "Farmhouse",
+   "rect": [
+    17,
+    2,
+    9,
+    7
+   ],
+   "h": 3.0,
+   "walls": "planks",
+   "trim": "timber_beam",
+   "roof": "thatch",
+   "door_x": 21.5
+  },
+  {
+   "id": "elara_house",
+   "name": "Herbalist's Cottage",
+   "rect": [
+    38,
+    3,
+    8,
+    6
+   ],
+   "h": 2.9,
+   "walls": "plaster",
+   "trim": "timber_beam",
+   "roof": "thatch",
+   "roof_tint": [
+    0.8,
+    0.9,
+    0.7
+   ],
+   "door_x": 42,
+   "sign": "Herbalist"
+  },
+  {
+   "id": "tobias_house",
+   "name": "Carpentry",
+   "rect": [
+    55,
+    2,
+    10,
+    7
+   ],
+   "h": 3.2,
+   "walls": "planks",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.75,
+    0.62,
+    0.5
+   ],
+   "door_x": 60,
+   "sign": "Carpenter"
+  },
+  {
+   "id": "finn_house",
+   "name": "Fisher's Hut",
+   "rect": [
+    68,
+    3,
+    7,
+    6
+   ],
+   "h": 2.8,
+   "walls": "planks",
+   "trim": "timber_beam",
+   "roof": "thatch",
+   "door_x": 71.5
+  },
+  {
+   "id": "guard_post",
+   "name": "Guard Post",
+   "rect": [
+    2,
+    30,
+    5,
+    5
+   ],
+   "h": 2.8,
+   "walls": "stone_bricks",
+   "trim": "timber_beam",
+   "roof": "roof_shingles",
+   "roof_tint": [
+    0.6,
+    0.6,
+    0.65
+   ],
+   "door_x": 4.5
+  }
+ ],
+ "lanes": [
+  {
+   "kind": "cobble",
+   "w": 4.0,
+   "pts": [
+    [
+     -9,
+     40
+    ],
+    [
+     80,
+     40
+    ]
+   ]
+  },
+  {
+   "kind": "dirt",
+   "w": 2.6,
+   "pts": [
+    [
+     5,
+     12
+    ],
+    [
+     77,
+     12
+    ]
+   ]
+  },
+  {
+   "kind": "cobble",
+   "w": 3.0,
+   "pts": [
+    [
+     34,
+     12
+    ],
+    [
+     34,
+     40
+    ]
+   ]
+  },
+  {
+   "kind": "cobble",
+   "w": 3.0,
+   "pts": [
+    [
+     52,
+     12
+    ],
+    [
+     52,
+     40
+    ]
+   ]
+  },
+  {
+   "kind": "dirt",
+   "w": 2.0,
+   "pts": [
+    [
+     14,
+     40
+    ],
+    [
+     14,
+     54
+    ],
+    [
+     43,
+     56
+    ]
+   ]
+  },
+  {
+   "kind": "dirt",
+   "w": 2.0,
+   "pts": [
+    [
+     60,
+     40
+    ],
+    [
+     60,
+     47
+    ],
+    [
+     72,
+     50
+    ]
+   ]
+  },
+  {
+   "kind": "dirt",
+   "w": 2.0,
+   "pts": [
+    [
+     43,
+     48
+    ],
+    [
+     43,
+     56
+    ]
+   ]
+  }
+ ],
+ "plazas": [
+  {
+   "kind": "cobble",
+   "rect": [
+    35.5,
+    26.5,
+    15,
+    22
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "rect": [
+    6,
+    44,
+    7,
+    9
+   ],
+   "crop": "wheat"
+  },
+  {
+   "rect": [
+    16,
+    44,
+    8,
+    5
+   ],
+   "crop": "carrot"
+  },
+  {
+   "rect": [
+    16,
+    50,
+    8,
+    4
+   ],
+   "crop": "potato"
+  },
+  {
+   "rect": [
+    56,
+    43,
+    7,
+    3
+   ],
+   "crop": "medicinal_herb"
+  }
+ ],
+ "dock": {
+  "rect": [
+   41.5,
+   55.5,
+   3,
+   6
+  ]
+ },
+ "objects": [
+  {
+   "kind": "well",
+   "at": [
+    43,
+    32
+   ]
+  },
+  {
+   "kind": "noticeboard",
+   "at": [
+    38,
+    30
+   ]
+  },
+  {
+   "kind": "stall",
+   "at": [
+    39.5,
+    46
+   ],
+   "color": "red",
+   "goods": [
+    "crate",
+    "barrel"
+   ]
+  },
+  {
+   "kind": "stall",
+   "at": [
+    46.5,
+    46
+   ],
+   "color": "green",
+   "goods": [
+    "crate"
+   ]
+  },
+  {
+   "kind": "anvil_yard",
+   "at": [
+    32.6,
+    36.5
+   ]
+  },
+  {
+   "kind": "windmill",
+   "at": [
+    74,
+    51
+   ]
+  },
+  {
+   "kind": "arch",
+   "at": [
+    2.5,
+    40
+   ],
+   "label": "Willowbrook"
+  },
+  {
+   "kind": "bench",
+   "at": [
+    47.5,
+    33.5
+   ]
+  },
+  {
+   "kind": "bench",
+   "at": [
+    38.5,
+    36
+   ]
+  },
+  {
+   "kind": "wagon",
+   "at": [
+    49.5,
+    42.6
+   ],
+   "event": "travelling_merchant"
+  },
+  {
+   "kind": "stage",
+   "at": [
+    43,
+    44.5
+   ],
+   "event": "harvest_gathering"
+  }
+ ],
+ "decor": {
+  "lanterns": [
+   [
+    12,
+    38.6
+   ],
+   [
+    30,
+    38.6
+   ],
+   [
+    36,
+    41.6
+   ],
+   [
+    50,
+    41.6
+   ],
+   [
+    58,
+    38.6
+   ],
+   [
+    68,
+    38.6
+   ],
+   [
+    34,
+    24
+   ],
+   [
+    52,
+    24
+   ],
+   [
+    8,
+    41.6
+   ],
+   [
+    43,
+    26.8
+   ]
+  ],
+  "barrels": [
+   [
+    18.8,
+    36.4
+   ],
+   [
+    31.6,
+    30
+   ],
+   [
+    66.8,
+    36
+   ],
+   [
+    77.6,
+    38
+   ],
+   [
+    70.5,
+    38
+   ]
+  ],
+  "crates": [
+   [
+    19.4,
+    37.2
+   ],
+   [
+    76.8,
+    37.4
+   ],
+   [
+    68.5,
+    30.5
+   ],
+   [
+    62.4,
+    47
+   ]
+  ],
+  "trees": [
+   [
+    2,
+    22,
+    "tree_oak_round"
+   ],
+   [
+    28,
+    20,
+    "tree_oak_tall"
+   ],
+   [
+    64,
+    20,
+    "tree_oak_wide"
+   ],
+   [
+    79,
+    22,
+    "tree_pine_tall"
+   ],
+   [
+    2,
+    54,
+    "tree_willow"
+   ],
+   [
+    33,
+    51,
+    "tree_oak_round"
+   ],
+   [
+    52,
+    52,
+    "tree_willow"
+   ],
+   [
+    78,
+    44,
+    "tree_oak_tall"
+   ],
+   [
+    30,
+    4,
+    "tree_oak_big"
+   ],
+   [
+    50,
+    4,
+    "tree_cypress"
+   ],
+   [
+    78,
+    6,
+    "tree_pine_tall"
+   ],
+   [
+    1,
+    4,
+    "tree_tiered"
+   ]
+  ],
+  "flowers": [
+   [
+    7,
+    38.4
+   ],
+   [
+    15,
+    38.4
+   ],
+   [
+    23,
+    38.4
+   ],
+   [
+    29,
+    38.4
+   ],
+   [
+    56,
+    38.4
+   ],
+   [
+    64,
+    38.4
+   ],
+   [
+    36,
+    27.4
+   ],
+   [
+    50,
+    27.4
+   ],
+   [
+    12,
+    10.2
+   ],
+   [
+    23,
+    10.2
+   ],
+   [
+    44,
+    10.2
+   ],
+   [
+    62,
+    10.2
+   ],
+   [
+    73,
+    10.2
+   ],
+   [
+    55,
+    48
+   ],
+   [
+    63,
+    48
+   ]
+  ],
+  "fences": [
+   [
+    5,
+    43.5,
+    12.8,
+    43.5
+   ],
+   [
+    15.2,
+    43.5,
+    26,
+    43.5
+   ],
+   [
+    5,
+    43.5,
+    5,
+    55
+   ],
+   [
+    55.5,
+    42.4,
+    59,
+    42.4
+   ],
+   [
+    61,
+    42.4,
+    64,
+    42.4
+   ]
+  ]
+ },
+ "areas": {
+  "village": {
+   "anchors": {
+    "entrance": [
+     5,
+     40
+    ],
+    "gate_post": [
+     6.5,
+     38.2
+    ],
+    "rook_post": [
+     6.2,
+     36.4
+    ],
+    "rook_bunk": [
+     4.5,
+     35.6
+    ],
+    "patrol_a": [
+     8,
+     41.5
+    ],
+    "patrol_b": [
+     30,
+     41.5
+    ],
+    "patrol_c": [
+     62,
+     41.5
+    ],
+    "patrol_d": [
+     52,
+     14
+    ],
+    "square": [
+     43,
+     38
+    ],
+    "well": [
+     43,
+     34.2
+    ],
+    "noticeboard": [
+     38.5,
+     31.6
+    ],
+    "bench_square": [
+     47.5,
+     34.6
+    ],
+    "square_a": [
+     41,
+     40.5
+    ],
+    "square_b": [
+     45.5,
+     40.5
+    ],
+    "bench_west": [
+     38.5,
+     37.1
+    ],
+    "stall_a": [
+     39.5,
+     44.6
+    ],
+    "stall_b": [
+     46.5,
+     44.6
+    ],
+    "wagon": [
+     49.5,
+     41.4
+    ],
+    "stage": [
+     43,
+     43.2
+    ],
+    "store_door": [
+     13,
+     38.2
+    ],
+    "smithy_door": [
+     26,
+     38.2
+    ],
+    "tavern_door": [
+     60,
+     38.2
+    ],
+    "guild_door": [
+     43,
+     27.4
+    ],
+    "warehouse": [
+     73.5,
+     38.3
+    ],
+    "forge_yard": [
+     32.4,
+     38.3
+    ],
+    "rowan_home": [
+     10,
+     10.2
+    ],
+    "bruna_home": [
+     21.5,
+     10.2
+    ],
+    "elara_home": [
+     42,
+     10.2
+    ],
+    "tobias_home": [
+     60,
+     10.2
+    ],
+    "finn_home": [
+     71.5,
+     10.2
+    ],
+    "tobias_yard": [
+     64,
+     13.6
+    ],
+    "farm_a": [
+     9.5,
+     48
+    ],
+    "farm_b": [
+     20,
+     47
+    ],
+    "herb_garden": [
+     59.5,
+     44.8
+    ],
+    "dock": [
+     43,
+     59.4
+    ],
+    "riverbank": [
+     30,
+     56.2
+    ],
+    "windmill": [
+     71,
+     51.5
+    ],
+    "road_end": [
+     -6.0,
+     40
+    ]
+   },
+   "hidden": [
+    "rook_bunk",
+    "rowan_home",
+    "bruna_home",
+    "elara_home",
+    "tobias_home",
+    "finn_home"
+   ]
+  },
+  "store": {
+   "origin": [
+    300,
+    0,
+    200
+   ],
+   "size": [
+    14,
+    10
+   ],
+   "walls": "plaster",
+   "floor": "floorboards",
+   "anchors": {
+    "store_in": [
+     7,
+     8.4
+    ],
+    "store_counter": [
+     7,
+     2.6
+    ],
+    "store_shelf": [
+     3,
+     3.2
+    ],
+    "store_customer": [
+     7,
+     5.6
+    ],
+    "store_upstairs": [
+     12.6,
+     1.4
+    ]
+   },
+   "hidden": [
+    "store_upstairs"
+   ],
+   "furniture": [
+    [
+     "counter",
+     7,
+     3.8,
+     5,
+     0.9
+    ],
+    [
+     "shelf",
+     1.2,
+     4,
+     0.6,
+     5
+    ],
+    [
+     "shelf",
+     12.8,
+     5,
+     0.6,
+     4
+    ],
+    [
+     "crate",
+     2.2,
+     8.2
+    ],
+    [
+     "barrel",
+     11.6,
+     8.2
+    ],
+    [
+     "stairs",
+     12.6,
+     1.2
+    ]
+   ],
+   "nav": [
+    [
+     [
+      7,
+      8.4
+     ],
+     [
+      7,
+      6.2
+     ],
+     [
+      10.8,
+      6.2
+     ],
+     [
+      10.8,
+      2.4
+     ],
+     [
+      7,
+      2.4
+     ],
+     [
+      3.2,
+      2.6
+     ]
+    ]
+   ]
+  },
+  "smithy": {
+   "origin": [
+    330,
+    0,
+    200
+   ],
+   "size": [
+    14,
+    10
+   ],
+   "walls": "stone_bricks",
+   "floor": "stone_bricks",
+   "anchors": {
+    "smithy_in": [
+     7,
+     8.4
+    ],
+    "smithy_counter": [
+     4.2,
+     3.0
+    ],
+    "smithy_forge": [
+     10.4,
+     3.6
+    ],
+    "smithy_customer": [
+     4.2,
+     5.6
+    ],
+    "smithy_upstairs": [
+     1.4,
+     1.4
+    ]
+   },
+   "hidden": [
+    "smithy_upstairs"
+   ],
+   "furniture": [
+    [
+     "counter",
+     4.2,
+     4.1,
+     4,
+     0.9
+    ],
+    [
+     "forge",
+     10.6,
+     2.0
+    ],
+    [
+     "anvil",
+     10.4,
+     5.0
+    ],
+    [
+     "barrel",
+     12.6,
+     8.3
+    ],
+    [
+     "rack",
+     1.0,
+     6.5,
+     0.5,
+     3
+    ],
+    [
+     "stairs",
+     1.4,
+     1.2
+    ]
+   ],
+   "nav": [
+    [
+     [
+      7,
+      8.4
+     ],
+     [
+      7,
+      6.0
+     ],
+     [
+      7,
+      2.6
+     ],
+     [
+      4.2,
+      2.6
+     ],
+     [
+      2.0,
+      2.4
+     ]
+    ]
+   ]
+  },
+  "tavern": {
+   "origin": [
+    360,
+    0,
+    200
+   ],
+   "size": [
+    18,
+    12
+   ],
+   "walls": "plaster",
+   "floor": "floorboards",
+   "anchors": {
+    "tavern_in": [
+     9,
+     10.4
+    ],
+    "tavern_bar": [
+     9,
+     2.4
+    ],
+    "tavern_customer": [
+     9,
+     5.2
+    ],
+    "tavern_table_a": [
+     4,
+     7.2
+    ],
+    "tavern_table_b": [
+     13.6,
+     7.2
+    ],
+    "tavern_hearth": [
+     15.6,
+     3.6
+    ],
+    "tavern_room": [
+     2.2,
+     2.2
+    ],
+    "tavern_stool": [
+     6.6,
+     5.0
+    ]
+   },
+   "hidden": [
+    "tavern_room"
+   ],
+   "furniture": [
+    [
+     "counter",
+     9,
+     3.6,
+     7,
+     0.9
+    ],
+    [
+     "table",
+     4,
+     8.2
+    ],
+    [
+     "table",
+     13.6,
+     8.2
+    ],
+    [
+     "hearth",
+     16.6,
+     2.4
+    ],
+    [
+     "barrel",
+     14.0,
+     1.2
+    ],
+    [
+     "barrel",
+     15.0,
+     1.2
+    ],
+    [
+     "bed",
+     2.0,
+     1.6
+    ],
+    [
+     "rug",
+     9,
+     7.5,
+     5,
+     3
+    ]
+   ],
+   "nav": [
+    [
+     [
+      9,
+      10.4
+     ],
+     [
+      9,
+      6.0
+     ],
+     [
+      13.8,
+      5.2
+     ],
+     [
+      13.8,
+      2.2
+     ],
+     [
+      9,
+      2.2
+     ]
+    ],
+    [
+     [
+      9,
+      6.0
+     ],
+     [
+      4.6,
+      5.6
+     ],
+     [
+      2.6,
+      3.6
+     ]
+    ]
+   ]
+  },
+  "guild": {
+   "origin": [
+    390,
+    0,
+    200
+   ],
+   "size": [
+    14,
+    10
+   ],
+   "walls": "stone_bricks",
+   "floor": "floorboards",
+   "anchors": {
+    "guild_in": [
+     7,
+     8.4
+    ],
+    "guild_desk": [
+     7,
+     2.6
+    ],
+    "guild_customer": [
+     7,
+     5.4
+    ],
+    "guild_board": [
+     11.4,
+     4.6
+    ],
+    "guild_table": [
+     3.6,
+     6.4
+    ],
+    "guild_quarters": [
+     1.4,
+     1.4
+    ]
+   },
+   "hidden": [
+    "guild_quarters"
+   ],
+   "furniture": [
+    [
+     "counter",
+     7,
+     3.8,
+     4.5,
+     0.9
+    ],
+    [
+     "contract_board",
+     12.6,
+     4.4
+    ],
+    [
+     "table",
+     3.6,
+     7.4
+    ],
+    [
+     "banner",
+     7,
+     0.3
+    ],
+    [
+     "rug",
+     7,
+     6.5,
+     4,
+     3
+    ],
+    [
+     "rack",
+     1.0,
+     4.0,
+     0.5,
+     3
+    ]
+   ],
+   "nav": [
+    [
+     [
+      7,
+      8.4
+     ],
+     [
+      7,
+      6.0
+     ],
+     [
+      10.6,
+      6.0
+     ],
+     [
+      10.6,
+      2.4
+     ],
+     [
+      7,
+      2.4
+     ]
+    ],
+    [
+     [
+      7,
+      6.0
+     ],
+     [
+      3.6,
+      5.6
+     ],
+     [
+      2.4,
+      2.6
+     ]
+    ]
+   ]
+  }
+ },
+ "doors": [
+  {
+   "area": "store",
+   "outside": "store_door",
+   "inside": "store_in"
+  },
+  {
+   "area": "smithy",
+   "outside": "smithy_door",
+   "inside": "smithy_in"
+  },
+  {
+   "area": "tavern",
+   "outside": "tavern_door",
+   "inside": "tavern_in"
+  },
+  {
+   "area": "guild",
+   "outside": "guild_door",
+   "inside": "guild_in"
+  }
+ ],
+ "road": {
+  "x0": -9.0,
+  "z0": 37.5,
+  "z1": 42.5,
+  "exit": [
+   -7.4,
+   40
+  ],
+  "threat_spawn": [
+   -5.0,
+   40
+  ]
+ },
+ "safe_x": 1.0
+}

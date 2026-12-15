@@ -194,12 +194,17 @@ func _on_completed(player: Node) -> void:
 		Sound.play(&"ui_error")
 		return
 	p.notify_text("+%d %s" % [qty, data.yield_item.display_name], false, data.yield_item.icon)
+	if data.yield_item.has_tag(&"ore"):
+		GameEvents.mined(data.yield_item.id, qty)
+	else:
+		GameEvents.gathered(data.yield_item.id, qty)
 	if data.bonus_item and _rng.randf() < data.bonus_chance:
 		if p.inventory.add_item_atomic(data.bonus_item, data.bonus_amount):
 			p.notify_text("+%d %s" % [data.bonus_amount, data.bonus_item.display_name], false, data.bonus_item.icon)
 	if data.ore_item and (data.bonus_tool == &"" or p.has_tool(data.bonus_tool)) and _rng.randf() < data.ore_chance:
 		if p.inventory.add_item_atomic(data.ore_item, 1):
 			p.notify_text("+1 %s" % data.ore_item.display_name, false, data.ore_item.icon)
+			GameEvents.mined(data.ore_item.id, 1)
 			CombatFeel.text_popup(global_position + Vector3(0, 1.0, 0), data.ore_item.display_name, Color(0.95, 0.75, 0.45))
 	p.progression.add_repeatable_xp(int(p.progression.table.xp_rewards.get(String(data.xp_kind), 2)),
 		"gather_%s" % data.id, String(data.xp_kind))

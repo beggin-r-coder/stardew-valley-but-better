@@ -1,0 +1,43 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Tobias. Carpenter. I buy lumber and sell plans for furniture. If you're building, talk to me.",
+   "choices": [
+    {
+     "text": "You buy wood?",
+     "next": "wood"
+    },
+    {
+     "text": "Maybe later.",
+     "next": null
+    }
+   ]
+  },
+  "wood": {
+   "text": "Wood, planks, stone, fibre. Bring it by the cartload; I always need more."
+  },
+  "greet": {
+   "text": "Mm. Building anything?"
+  },
+  "friend": {
+   "text": "Your joinery's improving. Don't let it go to your head."
+  }
+ }
+}

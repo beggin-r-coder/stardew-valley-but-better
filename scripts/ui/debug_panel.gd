@@ -99,7 +99,22 @@ func _ready() -> void:
 		["Mine in/out", func() -> void: _say(game.debug_phase3("mine"))],
 		["Feed", func() -> void: _say(game.debug_phase3("feed"))],
 	])
+	_section(v, "Phase 4: Willowbrook")
+	var c := func(what: String) -> Callable:
+		return func() -> void: _say(game.systems.civ.debug(what))
+	_buttons(v, [
+		["+100 gold", c.call("gold")], ["Rel +50 all", c.call("relationship")], ["Rep +100", c.call("reputation")],
+		["Register", c.call("register")], ["Rank +", c.call("rank")], ["Ready quest", c.call("quest_ready")],
+		["Reset quests", c.call("quest_reset")], ["Restock", c.call("restock")], ["New board", c.call("contracts")],
+		["Next event", c.call("event")], ["+6 h", c.call("time")], ["Schedules", c.call("schedules")],
+		["Nav check", c.call("nav")], ["Economy", c.call("economy")], ["Validate", c.call("validate")],
+		["Village", c.call("tp_village")], ["Tavern", c.call("tp_tavern")], ["Guild", c.call("tp_guild")],
+		["Road sign", c.call("tp_region")], ["NPCs 20", c.call("npc20")], ["NPCs 40", c.call("npc40")],
+		["NPCs 12", c.call("npc12")], ["Markers", c.call("markers")],
+	])
 	_status = UIKit.label("", 13, UIKit.TEXT_DIM)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 330
 	v.add_child(_status)
 
 

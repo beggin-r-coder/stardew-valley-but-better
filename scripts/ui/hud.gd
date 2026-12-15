@@ -235,7 +235,7 @@ func _build_top_right() -> void:
 	_top_right.add_theme_constant_override("separation", 8)
 	root.add_child(_top_right)
 	_hint = UIKit.label("", 12, UIKit.TEXT_DIM, true)
-	_hint.text = "[J/Click] Attack   [Space] Dodge   [Q] Use item   [B] Build   [Tab] Bag   [C] Craft   [Esc] Menu"
+	_hint.text = "[J/Click] Attack   [Space] Dodge   [Q] Use item   [B] Build   [Tab] Bag   [C] Craft   [L] Journal   [M] Map   [Esc] Menu"
 	_top_right.add_child(_hint)
 
 

@@ -1,0 +1,54 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "node": "rain"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Oh! Hello. I'm Elara - I make remedies from what grows around here. You smell like pine. Have you been in the deep woods?",
+   "choices": [
+    {
+     "text": "I have. What grows there?",
+     "next": "herbs"
+    },
+    {
+     "text": "Just passing.",
+     "next": null
+    }
+   ]
+  },
+  "herbs": {
+   "text": "Wild herbs near the streams, berries by the clearings. The shrine plants... those are something else."
+  },
+  "greet": {
+   "text": "Hello, {player}. Need a tonic? Or seeds?"
+  },
+  "rain": {
+   "text": "Everything drinks in the rain. Listen - you can hear the garden grow."
+  },
+  "friend": {
+   "text": "I saved you some tea leaves from the good batch. Don't tell Lyra."
+  }
+ }
+}

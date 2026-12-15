@@ -1,0 +1,14 @@
+{
+  "comment": "Factions and hostility. Pairs listed in 'hostile' attack each other; everything else is peaceful. Combat targeting asks Factions.hostile(a, b).",
+  "list": {
+    "player": "You",
+    "villagers": "Village residents",
+    "guild": "Adventurers' Guild",
+    "merchants": "Merchants",
+    "guards": "Village guards",
+    "wildlife": "Neutral wildlife",
+    "hostile": "Hostile creatures"
+  },
+  "hostile": [["hostile", "player"], ["hostile", "villagers"], ["hostile", "guild"], ["hostile", "merchants"], ["hostile", "guards"], ["wildlife", "player"]],
+  "enemy_factions": {"forest_slime": "hostile", "corrupted_spirit": "hostile", "wild_boar": "wildlife"}
+}

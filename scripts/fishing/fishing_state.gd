@@ -220,6 +220,7 @@ func _succeed() -> void:
 	CombatFeel.text_popup(player.global_position + Vector3(0, 1.6, 0), item.display_name, item.rarity_color())
 	message = "Caught a %s!" % item.display_name
 	player.fish_caught.emit(fish, weight)
+	GameEvents.fished(item.id)
 	_set_phase(Phase.SUCCESS)
 
 

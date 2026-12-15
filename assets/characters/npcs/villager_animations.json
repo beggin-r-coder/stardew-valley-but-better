@@ -1,0 +1,89 @@
+{
+  "frame_width": 96,
+  "frame_height": 96,
+  "anchor": [
+    48,
+    90
+  ],
+  "pixels_per_meter": 48,
+  "sprite_elevation_deg": 24.0,
+  "directions": [
+    "E",
+    "SE",
+    "S",
+    "NE",
+    "N"
+  ],
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 5,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 11
+    },
+    "walk": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "atlas_row": 0,
+      "atlas_col": 0
+    },
+    "interact": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "atlas_row": 10,
+      "atlas_col": 0
+    },
+    "chop": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true,
+      "atlas_row": 0,
+      "atlas_col": 8,
+      "weapon": "axe"
+    },
+    "gather": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 0
+    },
+    "sit": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true,
+      "atlas_row": 10,
+      "atlas_col": 4
+    },
+    "rest": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true,
+      "atlas_row": 10,
+      "atlas_col": 8
+    },
+    "use": {
+      "frames": 5,
+      "fps": 6,
+      "loop": true,
+      "atlas_row": 5,
+      "atlas_col": 6
+    }
+  },
+  "generator": "tools/art/npc_gen.py",
+  "palette_keys": [
+    "skin",
+    "hair",
+    "shirt",
+    "pants",
+    "scarf"
+  ],
+  "atlas": {
+    "file": "villager_atlas.png",
+    "columns": 16,
+    "rows": 15
+  }
+}

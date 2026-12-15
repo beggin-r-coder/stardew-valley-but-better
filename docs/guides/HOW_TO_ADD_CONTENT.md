@@ -45,3 +45,6 @@ Implement `simulate(from_h, to_h)` and register it with `WorldSystems.sim.regist
 
 ## A mine level
 Edit `MineArea.LAYOUT`. The characters are listed in its comment: rock, floor, ladder, deposits c/C/I/K/s, rubble, enemy spots, water and torches.
+
+## Phase 4 content (villagers, quests, economy)
+See `docs/guides/PHASE_4_HOW_TO.md` for NPCs, occupations, schedules, settlements, merchants, shop stock, dialogue, gift preferences, quests, objective types, contracts, events, services and rumours.

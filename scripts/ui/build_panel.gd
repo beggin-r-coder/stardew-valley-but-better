@@ -173,6 +173,10 @@ func _rebuild() -> void:
 		b.modulate = Color.WHITE if affordable and not locked else Color(0.62, 0.58, 0.55)
 		if locked:
 			b.text = "%s (Lv %d)" % [d.display_name, d.required_level]
+		elif build_mode.construction.blueprint_check.is_valid() and not build_mode.construction.free_build \
+				and str(build_mode.construction.blueprint_check.call(d.id)) != "":
+			b.modulate = Color(0.62, 0.58, 0.55)
+			b.text = "%s (Blueprint)" % d.display_name
 		b.toggle_mode = true
 		b.button_pressed = build_mode.def == d and build_mode.mode == BuildMode.Mode.PLACE
 		b.pressed.connect(func() -> void:

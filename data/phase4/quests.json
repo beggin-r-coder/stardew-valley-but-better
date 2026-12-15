@@ -1,0 +1,161 @@
+[
+  {"id": "q_new_arrival", "title": "A New Arrival", "category": "main", "order": 1, "giver": "rowan", "turn_in": "rowan",
+   "summary": "Meet the people who keep Willowbrook running.",
+   "description": "Elder Rowan suggests you introduce yourself to the store, the forge and the guild before settling in.",
+   "offer": "A new face! Willowbrook welcomes travellers who lend a hand. Introduce yourself to Mira at the store, Garrick at the forge and Kael at the guild, then come back to me.",
+   "progress": "Mira, Garrick and Kael. They don't bite. Well, Garrick barks.",
+   "complete": "Good. Now they know your face, and you know theirs. Here, a little to get you started.",
+   "objectives": [
+     {"type": "talk", "target": "mira", "text": "Talk to Mira at the General Store"},
+     {"type": "talk", "target": "garrick", "text": "Talk to Garrick at the Blacksmith"},
+     {"type": "talk", "target": "kael", "text": "Talk to Kael at the Adventurers' Guild"}
+   ],
+   "rewards": {"gold": 20, "xp": 40, "reputation": 25, "relationship": {"rowan": 20}}},
+
+  {"id": "q_tools_trade", "title": "Tools of the Trade", "category": "side", "order": 2, "giver": "garrick",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Bring Garrick stone and wood for his forge.",
+   "offer": "You want proper tools? Then help me keep the forge fed. Ten stone and ten wood, and I'll make it worth your while.",
+   "progress": "Ten stone, ten wood. The forge is hungry.",
+   "complete": "That'll do. Take this pick. Treat it better than the last fool did.",
+   "objectives": [
+     {"type": "deliver", "target": "stone", "count": 10, "text": "Deliver stone"},
+     {"type": "deliver", "target": "wood", "count": 10, "text": "Deliver wood"}
+   ],
+   "rewards": {"gold": 15, "xp": 40, "items": [["stone_pickaxe", 1]], "relationship": {"garrick": 25}, "reputation": 10}},
+
+  {"id": "q_farmers_beginning", "title": "A Farmer's Beginning", "category": "side", "order": 3, "giver": "bruna",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Grow and harvest your first crops.",
+   "offer": "Got a patch of soil? Till it, plant it, water it. Harvest three crops and show me you've got the hands for it.",
+   "progress": "Water every day, mind. Crops don't drink themselves.",
+   "complete": "Look at that! A real farmer. Here, tomato seeds - my best.",
+   "objectives": [{"type": "harvest", "target": "", "count": 3, "text": "Harvest crops"}],
+   "rewards": {"gold": 30, "xp": 50, "items": [["tomato_seeds", 4]], "relationship": {"bruna": 25}, "reputation": 15}},
+
+  {"id": "q_rivers_bounty", "title": "River's Bounty", "category": "side", "order": 4, "giver": "finn",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Catch fish for Finn's stall.",
+   "offer": "My stall's looking thin. Catch three fish - any kind - and I'll pay you for your trouble.",
+   "progress": "Cast past the reeds, wait for the tug!",
+   "complete": "Now THAT's a catch. You've got the patience for it.",
+   "objectives": [{"type": "fish", "target": "", "count": 3, "text": "Catch fish"}],
+   "rewards": {"gold": 25, "xp": 40, "relationship": {"finn": 25}, "reputation": 10}},
+
+  {"id": "q_village_supplier", "title": "The Village Supplier", "category": "side", "order": 5, "giver": "mira",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Supply Mira with planks and rope.",
+   "offer": "Half the village wants fences mended. Bring me six planks and two coils of rope and I'll pay above market.",
+   "progress": "Six planks, two rope. The workbench makes both.",
+   "complete": "Perfect quality. Willowbrook owes you one - and so do I.",
+   "objectives": [
+     {"type": "deliver", "target": "planks", "count": 6, "text": "Deliver planks"},
+     {"type": "deliver", "target": "rope", "count": 2, "text": "Deliver rope"}
+   ],
+   "rewards": {"gold": 45, "xp": 50, "relationship": {"mira": 25}, "reputation": 20}},
+
+  {"id": "q_beneath_forest", "title": "Beneath the Forest", "category": "side", "order": 6, "giver": "garrick",
+   "requires": {"quests": ["q_tools_trade"]},
+   "summary": "Find the old mine and bring back copper.",
+   "offer": "There's an old mine shaft on the northern plateau, near the pond. Find it, and bring me five copper ore.",
+   "progress": "The mine's up on the plateau. Take a light.",
+   "complete": "Good ore. Real ore. Here, two ingots from my own stock.",
+   "objectives": [
+     {"type": "discover", "target": "old_mine", "text": "Find the Old Mine"},
+     {"type": "deliver", "target": "copper_ore", "count": 5, "text": "Deliver copper ore"}
+   ],
+   "rewards": {"gold": 40, "xp": 80, "items": [["copper_ingot", 2]], "relationship": {"garrick": 25}, "reputation": 15}},
+
+  {"id": "q_hammer_flame", "title": "Hammer and Flame", "category": "side", "order": 7, "giver": "garrick",
+   "requires": {"quests": ["q_beneath_forest"]},
+   "summary": "Smelt copper ingots yourself.",
+   "offer": "Ore's no use until it's been through fire. Build a furnace, smelt three copper ingots, and bring me two.",
+   "progress": "Furnace, charcoal, ore. Patience.",
+   "complete": "Clean metal. You might make a smith yet.",
+   "objectives": [
+     {"type": "craft", "target": "copper_ingot", "count": 3, "text": "Smelt copper ingots"},
+     {"type": "deliver", "target": "copper_ingot", "count": 2, "text": "Deliver copper ingots"}
+   ],
+   "rewards": {"gold": 60, "xp": 90, "items": [["iron_ingot", 1]], "relationship": {"garrick": 30}, "reputation": 20}},
+
+  {"id": "q_trouble_woods", "title": "Trouble in the Woods", "category": "side", "order": 8, "giver": "sera",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Thin out the slimes near the forest paths.",
+   "offer": "Slimes are spilling onto the paths. Help me thin them out - five should do it.",
+   "progress": "Watch the wind-up, then dodge. They're slow, but they hit hard.",
+   "complete": "Nice work out there. You're not bad with that blade.",
+   "objectives": [{"type": "defeat", "target": "forest_slime", "count": 5, "text": "Defeat Forest Slimes"}],
+   "rewards": {"gold": 35, "xp": 60, "relationship": {"sera": 25}, "reputation": 15}},
+
+  {"id": "q_boar_problem", "title": "The Boar Problem", "category": "side", "order": 9, "giver": "bruna",
+   "requires": {"quests": ["q_trouble_woods"]},
+   "summary": "Drive off the boars raiding the fields.",
+   "offer": "Boars! Again! They come from the meadow east of the river. Deal with three of them, will you?",
+   "progress": "Big tusks, short tempers. Be careful.",
+   "complete": "My carrots thank you. Here, stew - it's what boars are for.",
+   "objectives": [{"type": "defeat", "target": "wild_boar", "count": 3, "text": "Defeat Wild Boars"}],
+   "rewards": {"gold": 45, "xp": 70, "items": [["hunters_stew", 2]], "relationship": {"bruna": 20}, "reputation": 20}},
+
+  {"id": "q_herbal_remedies", "title": "Herbal Remedies", "category": "side", "order": 10, "giver": "elara",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Gather herbs for Elara's remedies.",
+   "offer": "I'm out of wild herbs for my tonics. Could you gather six and bring them here?",
+   "progress": "Herbs grow in the shade near the stream.",
+   "complete": "Thank you! Take these - you'll need them more than I will.",
+   "objectives": [{"type": "deliver", "target": "herb", "count": 6, "text": "Deliver wild herbs"}],
+   "rewards": {"gold": 20, "xp": 40, "items": [["healing_potion", 2]], "relationship": {"elara": 25}, "reputation": 10}},
+
+  {"id": "q_place_home", "title": "A Place to Call Home", "category": "side", "order": 11, "giver": "tobias",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Build a bed and a door of your own.",
+   "offer": "A traveller who sleeps in the dirt isn't staying. Build yourself a bed and a proper door. Then come see me.",
+   "progress": "Bed, door. Press B to open your build plans.",
+   "complete": "That's a home. Here, take the bench plans on the house.",
+   "objectives": [
+     {"type": "construct", "target": "straw_bed", "text": "Build a straw bed"},
+     {"type": "construct", "target": "door", "text": "Build a door"}
+   ],
+   "rewards": {"gold": 30, "xp": 50, "unlock_blueprint": "bench", "relationship": {"tobias": 30}, "reputation": 15}},
+
+  {"id": "q_warm_meal", "title": "A Warm Meal", "category": "side", "order": 12, "giver": "lyra",
+   "requires": {"quests": ["q_new_arrival"]},
+   "summary": "Cook meat for the tavern kitchen.",
+   "offer": "The kitchen's run dry and the hunters are late. Cook two pieces of meat over a fire and bring them to me?",
+   "progress": "Raw meat from boars. Cook it at a campfire.",
+   "complete": "Smells wonderful. Your first meal here's on the house, and the next is cheaper.",
+   "objectives": [{"type": "deliver", "target": "cooked_meat", "count": 2, "text": "Deliver cooked meat"}],
+   "rewards": {"gold": 25, "xp": 40, "items": [["vegetable_soup", 1]], "relationship": {"lyra": 30}, "reputation": 10}},
+
+  {"id": "q_forgotten_ruins", "title": "Forgotten Ruins", "category": "main", "order": 13, "giver": "rowan",
+   "requires": {"quests": ["q_new_arrival"], "level": 2},
+   "summary": "Visit the old ruins and the forest shrine.",
+   "offer": "Our founders spoke of stone ruins in the north-east and a shrine to the west. I'd like to know if they still stand.",
+   "progress": "Ruins to the north-east, shrine to the west. Go carefully.",
+   "complete": "Both still standing... and the shrine still glows. That's good news, I think.",
+   "objectives": [
+     {"type": "discover", "target": "stone_ruins", "text": "Find the Forgotten Stone Ruins"},
+     {"type": "discover", "target": "forest_shrine", "text": "Find the Ancient Forest Shrine"}
+   ],
+   "rewards": {"gold": 50, "xp": 80, "reputation": 30, "relationship": {"rowan": 20}, "rumor": "r_grove"}},
+
+  {"id": "q_corrupted_grove", "title": "The Corrupted Grove", "category": "guild", "order": 14, "giver": "kael",
+   "requires": {"quests": ["q_forgotten_ruins"], "guild": true},
+   "summary": "Cleanse the corruption spreading in the south-east grove.",
+   "offer": "Spirits are gathering in the grove to the south-east. Destroy two and bring me two essences so the guild can study them.",
+   "progress": "Spirits are strongest at night. Bring potions.",
+   "complete": "Fine work, adventurer. The guild will remember this.",
+   "objectives": [
+     {"type": "defeat", "target": "corrupted_spirit", "count": 2, "text": "Defeat Corrupted Spirits"},
+     {"type": "deliver", "target": "spirit_essence", "count": 2, "text": "Deliver spirit essence"}
+   ],
+   "rewards": {"gold": 90, "xp": 120, "items": [["healing_potion", 2]], "guild_points": 60, "relationship": {"kael": 30}, "reputation": 40}},
+
+  {"id": "q_friend_willowbrook", "title": "A Friend of Willowbrook", "category": "main", "order": 15, "giver": "rowan",
+   "requires": {"quests": ["q_village_supplier", "q_trouble_woods"], "reputation": 2},
+   "summary": "Bring a berry tart for the village table.",
+   "offer": "You've done much for us. There's one tradition left: every friend of Willowbrook brings something sweet to share. A berry tart will do.",
+   "progress": "A berry tart. Lyra sells them to friends, or bake one yourself.",
+   "complete": "Then it's settled. From today, you are a Friend of Willowbrook.",
+   "objectives": [{"type": "deliver", "target": "berry_tart", "count": 1, "text": "Deliver a berry tart"}],
+   "rewards": {"gold": 100, "xp": 150, "reputation": 60, "relationship": {"rowan": 40}}}
+]

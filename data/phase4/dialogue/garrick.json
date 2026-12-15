@@ -1,0 +1,58 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "tier_min": 3
+   },
+   "node": "trusted"
+  },
+  {
+   "if": {
+    "time": [
+     6,
+     8
+    ]
+   },
+   "node": "early"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Garrick. Blacksmith. If it's metal, I make it, fix it, or melt it down. What do you want?",
+   "choices": [
+    {
+     "text": "Can you repair tools?",
+     "next": "repair"
+    },
+    {
+     "text": "Just saying hello.",
+     "next": "hello"
+    }
+   ]
+  },
+  "repair": {
+   "text": "Bring it to the counter. I charge by the damage, not by your sad face."
+  },
+  "hello": {
+   "text": "Hm. Hello. Now let me work."
+  },
+  "greet": {
+   "text": "Hm. You again. Need something hammered?"
+  },
+  "early": {
+   "text": "The forge needs an hour to wake up. So do I."
+  },
+  "trusted": {
+   "text": "You've a good eye for metal, {player}. Not many do. Here - my best stock's open to you."
+  }
+ }
+}

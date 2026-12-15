@@ -1,0 +1,73 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "guild": false
+   },
+   "node": "unregistered"
+  },
+  {
+   "if": {
+    "rank_min": 2
+   },
+   "node": "veteran"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Kael, master of this guild. We take contracts - hunts, gathering, deliveries - and pay those who finish them.",
+   "next": "unregistered"
+  },
+  "unregistered": {
+   "text": "Registration costs twenty gold. Then you can take contracts from the board and climb the ranks.",
+   "choices": [
+    {
+     "text": "Register me. (20 gold)",
+     "next": "registered",
+     "if": {
+      "gold_min": 20
+     },
+     "do": [
+      {
+       "register_guild": true
+      }
+     ]
+    },
+    {
+     "text": "I can't afford it yet.",
+     "next": "later",
+     "if": {
+      "not": {
+       "gold_min": 20
+      }
+     }
+    },
+    {
+     "text": "Not now.",
+     "next": null
+    }
+   ]
+  },
+  "registered": {
+   "text": "Welcome to the guild, Bronze {player}. The contract board is by the wall. Choose wisely."
+  },
+  "later": {
+   "text": "Sell some timber to Tobias. Coin comes quickly to those who work."
+  },
+  "greet": {
+   "text": "Adventurer. The board has fresh contracts."
+  },
+  "veteran": {
+   "text": "Your rank speaks for itself. The harder contracts are yours if you want them."
+  }
+ }
+}

@@ -560,6 +560,7 @@ func _die(killer: Node) -> void:
 	if not _rewarded:
 		_rewarded = true
 		_grant_rewards(killer as Player)
+		GameEvents.enemy(def.id, killer is Player, global_position)
 	defeated.emit(self)
 
 

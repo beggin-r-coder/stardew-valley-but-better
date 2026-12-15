@@ -32,7 +32,11 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if is_discovered or not body is Player:
+	if not body is Player:
+		return
+	if is_discovered:
+		# re-entering a known place still counts for "reach" objectives
+		GameEvents.entered(StringName(persistent_id.trim_prefix("discover_")))
 		return
 	var p := body as Player
 	if p.is_dead():

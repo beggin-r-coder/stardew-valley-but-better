@@ -1,0 +1,46 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "New blood! Sera. I hunt things for the guild. You know how to swing that thing, or just carry it?",
+   "choices": [
+    {
+     "text": "I can fight.",
+     "next": "fight"
+    },
+    {
+     "text": "I'm learning.",
+     "next": "learn"
+    }
+   ]
+  },
+  "fight": {
+   "text": "Good. Watch for the wind-up glow, then dodge through. Never trade blows with a boar."
+  },
+  "learn": {
+   "text": "Everyone starts somewhere. Start with slimes."
+  },
+  "greet": {
+   "text": "Ready for some trouble?"
+  },
+  "friend": {
+   "text": "You and me could clear the grove. One day."
+  }
+ }
+}

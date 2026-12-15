@@ -1,0 +1,46 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Mind the rows! Bruna. I farm. You farm? You look like you could farm.",
+   "choices": [
+    {
+     "text": "How do I start?",
+     "next": "how"
+    },
+    {
+     "text": "Not really.",
+     "next": "no"
+    }
+   ]
+  },
+  "how": {
+   "text": "Hoe, seeds, water. Every day, water. Mira sells seeds. Then you wait, and you water, and you wait."
+  },
+  "no": {
+   "text": "Everyone eats. Think about it."
+  },
+  "greet": {
+   "text": "Morning. Or afternoon. Crops don't care which."
+  },
+  "friend": {
+   "text": "You've got soil under your nails now. Good. Proper."
+  }
+ }
+}

@@ -1,0 +1,82 @@
+[
+  {"id": "general_store", "name": "Mira's General Store", "npc": "mira", "sell_markup": 1.25, "buy_ratio": 0.5,
+   "buys_categories": ["material", "consumable"], "buys_tags": ["crop", "fish", "food"],
+   "stock": [
+     {"item": "wheat_seeds", "base": 12, "max": 20, "restock_per_day": 6},
+     {"item": "turnip_seeds", "base": 12, "max": 20, "restock_per_day": 6},
+     {"item": "carrot_seeds", "base": 10, "max": 16, "restock_per_day": 4},
+     {"item": "potato_seeds", "base": 8, "max": 12, "restock_per_day": 3},
+     {"item": "tomato_seeds", "base": 6, "max": 10, "restock_per_day": 2, "min_rep": 1},
+     {"item": "bread", "base": 6, "max": 10, "restock_per_day": 4},
+     {"item": "rope", "base": 6, "max": 10, "restock_per_day": 2},
+     {"item": "hoe", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "watering_can", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "fishing_rod", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "storage_chest", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "campfire_kit", "base": 2, "max": 4, "restock_per_day": 1},
+     {"item": "healing_potion", "base": 3, "max": 5, "restock_per_day": 1}
+   ]},
+  {"id": "smithy", "name": "Garrick's Forge", "npc": "garrick", "sell_markup": 1.3, "buy_ratio": 0.5,
+   "buys_tags": ["ore", "metal", "weapon", "tool", "armor"], "services": ["repair"],
+   "stock": [
+     {"item": "stone_pickaxe", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "stone_axe", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "hammer", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "copper_pickaxe", "base": 1, "max": 2, "restock_per_day": 1, "min_rep": 1},
+     {"item": "copper_axe", "base": 1, "max": 2, "restock_per_day": 1, "min_rep": 1},
+     {"item": "copper_sword", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "iron_sword", "base": 1, "max": 1, "restock_per_day": 0.5, "min_rep": 2},
+     {"item": "copper_ingot", "base": 6, "max": 10, "restock_per_day": 2},
+     {"item": "iron_ingot", "base": 3, "max": 6, "restock_per_day": 1, "min_rep": 1},
+     {"item": "coal", "base": 10, "max": 20, "restock_per_day": 5},
+     {"item": "leather_cap", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "hide_vest", "base": 1, "max": 2, "restock_per_day": 1}
+   ]},
+  {"id": "herbalist", "name": "Elara's Remedies", "npc": "elara", "sell_markup": 1.25, "buy_ratio": 0.55,
+   "buys_tags": ["herb", "monster"], "buys_items": ["medicinal_herb", "berries", "herb"],
+   "stock": [
+     {"item": "herb_seeds", "base": 8, "max": 12, "restock_per_day": 3},
+     {"item": "medicinal_herb", "base": 4, "max": 8, "restock_per_day": 2},
+     {"item": "healing_potion", "base": 4, "max": 6, "restock_per_day": 2},
+     {"item": "herbal_tea", "base": 4, "max": 8, "restock_per_day": 2},
+     {"item": "berries", "base": 6, "max": 12, "restock_per_day": 3}
+   ]},
+  {"id": "fishmonger", "name": "Finn's Catch", "npc": "finn", "sell_markup": 1.25, "buy_ratio": 0.6,
+   "buys_tags": ["fish"],
+   "stock": [
+     {"item": "fishing_rod", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "copper_fishing_rod", "base": 1, "max": 1, "restock_per_day": 0.5, "min_rep": 1},
+     {"item": "roasted_fish", "base": 4, "max": 6, "restock_per_day": 2},
+     {"item": "minnow", "base": 4, "max": 8, "restock_per_day": 3}
+   ]},
+  {"id": "lumber", "name": "Tobias' Lumber", "npc": "tobias", "sell_markup": 1.3, "buy_ratio": 0.5,
+   "buys_items": ["wood", "planks", "fiber", "rope", "stone"],
+   "services": ["blueprint_bench", "blueprint_potted_plant", "blueprint_bookshelf", "blueprint_pantry"],
+   "stock": [
+     {"item": "planks", "base": 20, "max": 40, "restock_per_day": 10},
+     {"item": "wood", "base": 30, "max": 60, "restock_per_day": 15},
+     {"item": "rope", "base": 6, "max": 10, "restock_per_day": 2},
+     {"item": "stone", "base": 30, "max": 60, "restock_per_day": 15}
+   ]},
+  {"id": "tavern", "name": "The Mossy Tankard", "npc": "lyra", "sell_markup": 1.3, "buy_ratio": 0.45,
+   "buys_items": ["raw_meat", "berries", "tomato", "potato", "carrot", "wheat", "turnip"], "buys_tags": ["cooked"],
+   "services": ["meal_stew", "drink_tea", "room", "rumor"],
+   "stock": [
+     {"item": "bread", "base": 8, "max": 12, "restock_per_day": 6},
+     {"item": "vegetable_soup", "base": 5, "max": 8, "restock_per_day": 4},
+     {"item": "herbal_tea", "base": 6, "max": 10, "restock_per_day": 4},
+     {"item": "hunters_stew", "base": 3, "max": 5, "restock_per_day": 2},
+     {"item": "cooked_meat", "base": 6, "max": 10, "restock_per_day": 4},
+     {"item": "berry_tart", "base": 2, "max": 4, "restock_per_day": 1, "min_rep": 1}
+   ]},
+  {"id": "niko", "name": "Niko's Wagon", "npc": "niko", "sell_markup": 1.45, "buy_ratio": 0.6, "travelling": true,
+   "buys_tags": ["gem", "rare", "monster"],
+   "stock": [
+     {"item": "crystal", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "spirit_charm", "base": 1, "max": 1, "restock_per_day": 1},
+     {"item": "iron_pickaxe", "base": 1, "max": 1, "restock_per_day": 1},
+     {"item": "adventurers_meal", "base": 2, "max": 3, "restock_per_day": 1},
+     {"item": "silverfin", "base": 1, "max": 2, "restock_per_day": 1},
+     {"item": "tomato_seeds", "base": 10, "max": 12, "restock_per_day": 5}
+   ]}
+]

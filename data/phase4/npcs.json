@@ -1,0 +1,1482 @@
+[
+ {
+  "id": "rowan",
+  "name": "Rowan",
+  "title": "Elder",
+  "occupation": "elder",
+  "body": "elder",
+  "palette": [
+   [
+    "#6a3a2e",
+    "#b8765c",
+    "#dca07e",
+    "#f0c4a2",
+    "#fadcc2"
+   ],
+   [
+    "#6a6a66",
+    "#a8a8a2",
+    "#d0d0ca",
+    "#ececea",
+    "#ffffff"
+   ],
+   [
+    "#0e1a12",
+    "#1a2e1e",
+    "#26422a",
+    "#345838",
+    "#466e48"
+   ],
+   [
+    "#2a1a12",
+    "#46301e",
+    "#644630",
+    "#805c40",
+    "#9c7454"
+   ],
+   [
+    "#4a3810",
+    "#7a5e1a",
+    "#a68226",
+    "#c8a23a",
+    "#e2c05a"
+   ]
+  ],
+  "faction": "villagers",
+  "home": "rowan_home",
+  "traits": [
+   "wise",
+   "patient"
+  ],
+  "gifts": {
+   "loved": [
+    "herbal_tea",
+    "berry_tart"
+   ],
+   "liked": [
+    "bread",
+    "vegetable_soup",
+    "medicinal_herb"
+   ],
+   "disliked": [
+    "slime_gel",
+    "raw_meat"
+   ],
+   "liked_tags": [
+    "cooked"
+   ],
+   "disliked_tags": [
+    "monster"
+   ]
+  },
+  "barks": [
+   "Fine weather for the fields.",
+   "Willowbrook was three houses once.",
+   "Mind the river after rain."
+  ],
+  "schedule": [
+   {
+    "start": 21,
+    "end": 7,
+    "activity": "sleep",
+    "at": "rowan_home",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 7,
+    "end": 8,
+    "activity": "idle",
+    "at": "rowan_home",
+    "anim": "idle"
+   },
+   {
+    "start": 8,
+    "end": 12,
+    "activity": "idle",
+    "at": "well",
+    "anim": "idle",
+    "alt": "tavern_table_b"
+   },
+   {
+    "start": 12,
+    "end": 13,
+    "activity": "eat",
+    "at": "bench_square",
+    "anim": "use",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 13,
+    "end": 17,
+    "activity": "socialize",
+    "at": "bench_square",
+    "anim": "sit",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 17,
+    "end": 19,
+    "activity": "idle",
+    "at": "noticeboard",
+    "anim": "idle",
+    "alt": "guild_table"
+   },
+   {
+    "start": 19,
+    "end": 21,
+    "activity": "socialize",
+    "at": "tavern_table_a",
+    "anim": "sit"
+   },
+   {
+    "start": 8,
+    "end": 17,
+    "activity": "socialize",
+    "at": "tavern_table_a",
+    "anim": "sit",
+    "priority": 2,
+    "if": {
+     "weather": [
+      "rain"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "mira",
+  "name": "Mira",
+  "title": "",
+  "occupation": "merchant",
+  "body": "worker",
+  "palette": [
+   [
+    "#4e3624",
+    "#8c6440",
+    "#b08454",
+    "#c8a06c",
+    "#dcbc88"
+   ],
+   [
+    "#2e140e",
+    "#5a2618",
+    "#843a22",
+    "#a8522e",
+    "#c46e3e"
+   ],
+   [
+    "#6a5a44",
+    "#a89474",
+    "#cab494",
+    "#e2ceac",
+    "#f4e4c6"
+   ],
+   [
+    "#2a1a12",
+    "#46301e",
+    "#644630",
+    "#805c40",
+    "#9c7454"
+   ],
+   [
+    "#14261a",
+    "#244630",
+    "#346a44",
+    "#4c8a58",
+    "#6caa70"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "store_upstairs",
+  "merchant": "general_store",
+  "traits": [
+   "shrewd",
+   "friendly"
+  ],
+  "gifts": {
+   "loved": [
+    "crystal",
+    "berry_tart"
+   ],
+   "liked": [
+    "tomato",
+    "bread",
+    "herbal_tea"
+   ],
+   "disliked": [
+    "slime_gel",
+    "stone"
+   ],
+   "liked_tags": [
+    "gem",
+    "food"
+   ],
+   "disliked_tags": [
+    "monster"
+   ]
+  },
+  "barks": [
+   "Fresh seeds this morning!",
+   "Prices are fair, I promise.",
+   "Rope? Planks? I have it all."
+  ],
+  "schedule": [
+   {
+    "start": 21,
+    "end": 7,
+    "activity": "sleep",
+    "at": "store_upstairs",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 7,
+    "end": 8,
+    "activity": "idle",
+    "at": "store_shelf",
+    "anim": "idle"
+   },
+   {
+    "start": 8,
+    "end": 18,
+    "activity": "work",
+    "at": "store_counter",
+    "anim": "idle"
+   },
+   {
+    "start": 18,
+    "end": 19,
+    "activity": "socialize",
+    "at": "well",
+    "anim": "idle",
+    "alt": "store_counter"
+   },
+   {
+    "start": 19,
+    "end": 21,
+    "activity": "eat",
+    "at": "tavern_table_b",
+    "anim": "use"
+   },
+   {
+    "start": 9,
+    "end": 15,
+    "activity": "work",
+    "at": "stall_b",
+    "anim": "idle",
+    "priority": 3,
+    "if": {
+     "event": "market_day"
+    }
+   }
+  ]
+ },
+ {
+  "id": "garrick",
+  "name": "Graham Garrick",
+  "title": "Blacksmith",
+  "occupation": "blacksmith",
+  "body": "worker",
+  "palette": [
+   [
+    "#4a2a1e",
+    "#8a5236",
+    "#b0724a",
+    "#cc9264",
+    "#e0ae80"
+   ],
+   [
+    "#100c10",
+    "#1e1820",
+    "#2c2430",
+    "#3c3242",
+    "#4e4456"
+   ],
+   [
+    "#202024",
+    "#3a3a40",
+    "#56565e",
+    "#76767e",
+    "#9a9aa0"
+   ],
+   [
+    "#2a1a12",
+    "#46301e",
+    "#644630",
+    "#805c40",
+    "#9c7454"
+   ],
+   [
+    "#2c1b18",
+    "#45281f",
+    "#5c3929",
+    "#764832",
+    "#8b5a3c"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "smithy_upstairs",
+  "merchant": "smithy",
+  "services": [
+   "repair"
+  ],
+  "traits": [
+   "gruff",
+   "honest"
+  ],
+  "gifts": {
+   "loved": [
+    "iron_ingot",
+    "copper_ingot"
+   ],
+   "liked": [
+    "coal",
+    "iron_ore",
+    "hunters_stew",
+    "cooked_meat"
+   ],
+   "disliked": [
+    "herbal_tea",
+    "berries"
+   ],
+   "liked_tags": [
+    "metal",
+    "ore"
+   ],
+   "disliked_tags": [
+    "seed"
+   ]
+  },
+  "barks": [
+   "Steel remembers every strike.",
+   "Bring me ore, I'll make it sing.",
+   "Mind the sparks."
+  ],
+  "schedule": [
+   {
+    "start": 22,
+    "end": 6,
+    "activity": "sleep",
+    "at": "smithy_upstairs",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 6,
+    "end": 8,
+    "activity": "work",
+    "at": "smithy_forge",
+    "anim": "chop"
+   },
+   {
+    "start": 8,
+    "end": 12,
+    "activity": "work",
+    "at": "smithy_counter",
+    "anim": "idle"
+   },
+   {
+    "start": 12,
+    "end": 13,
+    "activity": "eat",
+    "at": "forge_yard",
+    "anim": "use",
+    "alt": "smithy_forge"
+   },
+   {
+    "start": 13,
+    "end": 18,
+    "activity": "work",
+    "at": "smithy_counter",
+    "anim": "idle"
+   },
+   {
+    "start": 18,
+    "end": 20,
+    "activity": "work",
+    "at": "smithy_forge",
+    "anim": "chop"
+   },
+   {
+    "start": 20,
+    "end": 22,
+    "activity": "socialize",
+    "at": "tavern_stool",
+    "anim": "sit"
+   }
+  ]
+ },
+ {
+  "id": "elara",
+  "name": "Elara",
+  "title": "Herbalist",
+  "occupation": "herbalist",
+  "body": "villager",
+  "palette": [
+   [
+    "#6a3a2e",
+    "#b8765c",
+    "#dca07e",
+    "#f0c4a2",
+    "#fadcc2"
+   ],
+   [
+    "#5a4018",
+    "#9a7428",
+    "#c89c3c",
+    "#e6c25a",
+    "#f6e08a"
+   ],
+   [
+    "#1e1028",
+    "#3a1e4a",
+    "#56306a",
+    "#744a88",
+    "#9468a6"
+   ],
+   [
+    "#0e1a12",
+    "#1a2e1e",
+    "#26422a",
+    "#345838",
+    "#466e48"
+   ],
+   [
+    "#14261a",
+    "#244630",
+    "#346a44",
+    "#4c8a58",
+    "#6caa70"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "elara_home",
+  "merchant": "herbalist",
+  "traits": [
+   "gentle",
+   "curious"
+  ],
+  "gifts": {
+   "loved": [
+    "medicinal_herb",
+    "herbal_tea"
+   ],
+   "liked": [
+    "herb",
+    "berries"
+   ],
+   "disliked": [
+    "raw_meat",
+    "iron_ore",
+    "coal"
+   ],
+   "liked_tags": [
+    "herb",
+    "crop"
+   ],
+   "disliked_tags": [
+    "ore"
+   ]
+  },
+  "barks": [
+   "Chamomile for sleep, sage for courage.",
+   "The shrine plants glow at night.",
+   "Careful with the red berries."
+  ],
+  "schedule": [
+   {
+    "start": 20,
+    "end": 7,
+    "activity": "sleep",
+    "at": "elara_home",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 7,
+    "end": 11,
+    "activity": "work",
+    "at": "herb_garden",
+    "anim": "gather",
+    "alt": "elara_home"
+   },
+   {
+    "start": 11,
+    "end": 16,
+    "activity": "work",
+    "at": "stall_a",
+    "anim": "idle"
+   },
+   {
+    "start": 16,
+    "end": 18,
+    "activity": "socialize",
+    "at": "bench_west",
+    "anim": "sit",
+    "alt": "tavern_table_b"
+   },
+   {
+    "start": 18,
+    "end": 20,
+    "activity": "eat",
+    "at": "tavern_table_a",
+    "anim": "use"
+   },
+   {
+    "start": 7,
+    "end": 11,
+    "activity": "work",
+    "at": "stall_a",
+    "anim": "idle",
+    "priority": 2,
+    "if": {
+     "weather": [
+      "rain"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "finn",
+  "name": "Finn",
+  "title": "Fisherman",
+  "occupation": "fisherman",
+  "body": "villager",
+  "palette": [
+   [
+    "#4a2a1e",
+    "#8a5236",
+    "#b0724a",
+    "#cc9264",
+    "#e0ae80"
+   ],
+   [
+    "#3a1008",
+    "#6a2010",
+    "#9a3418",
+    "#c44e24",
+    "#e07040"
+   ],
+   [
+    "#141c34",
+    "#22305a",
+    "#344a80",
+    "#4a68a2",
+    "#6c8ec0"
+   ],
+   [
+    "#0c1020",
+    "#161e38",
+    "#222c50",
+    "#303c68",
+    "#424e80"
+   ],
+   [
+    "#4a3810",
+    "#7a5e1a",
+    "#a68226",
+    "#c8a23a",
+    "#e2c05a"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "finn_home",
+  "merchant": "fishmonger",
+  "traits": [
+   "cheerful",
+   "talkative"
+  ],
+  "gifts": {
+   "loved": [
+    "silverfin",
+    "roasted_fish"
+   ],
+   "liked": [
+    "minnow",
+    "trout",
+    "bread"
+   ],
+   "disliked": [
+    "herb",
+    "spirit_essence"
+   ],
+   "liked_tags": [
+    "fish"
+   ],
+   "disliked_tags": [
+    "monster"
+   ]
+  },
+  "barks": [
+   "They bite best at dawn.",
+   "Lost a catfish THIS big yesterday.",
+   "The river's in a good mood."
+  ],
+  "schedule": [
+   {
+    "start": 22,
+    "end": 5,
+    "activity": "sleep",
+    "at": "finn_home",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 5,
+    "end": 11,
+    "activity": "work",
+    "at": "dock",
+    "anim": "use",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 11,
+    "end": 15,
+    "activity": "work",
+    "at": "square_b",
+    "anim": "idle",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 15,
+    "end": 18,
+    "activity": "work",
+    "at": "dock",
+    "anim": "use",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 18,
+    "end": 22,
+    "activity": "socialize",
+    "at": "tavern_stool",
+    "anim": "sit"
+   }
+  ]
+ },
+ {
+  "id": "bruna",
+  "name": "Bruna",
+  "title": "Farmer",
+  "occupation": "farmer",
+  "body": "worker",
+  "palette": [
+   [
+    "#2a1812",
+    "#4e2e1e",
+    "#6c4028",
+    "#8a5634",
+    "#a06a42"
+   ],
+   [
+    "#2a160e",
+    "#4a2a18",
+    "#6a4024",
+    "#8a5832",
+    "#a87244"
+   ],
+   [
+    "#4a3810",
+    "#7a5e1a",
+    "#a68226",
+    "#c8a23a",
+    "#e2c05a"
+   ],
+   [
+    "#2a1a12",
+    "#46301e",
+    "#644630",
+    "#805c40",
+    "#9c7454"
+   ],
+   [
+    "#14261a",
+    "#244630",
+    "#346a44",
+    "#4c8a58",
+    "#6caa70"
+   ]
+  ],
+  "faction": "villagers",
+  "home": "bruna_home",
+  "traits": [
+   "hardworking",
+   "blunt"
+  ],
+  "gifts": {
+   "loved": [
+    "vegetable_soup",
+    "baked_potato"
+   ],
+   "liked": [
+    "wheat",
+    "potato",
+    "carrot",
+    "bread"
+   ],
+   "disliked": [
+    "crystal",
+    "spirit_essence"
+   ],
+   "liked_tags": [
+    "crop",
+    "seed"
+   ],
+   "disliked_tags": [
+    "gem"
+   ]
+  },
+  "barks": [
+   "Rain's good for the turnips.",
+   "Boars got into the carrots again.",
+   "Hard work, honest food."
+  ],
+  "schedule": [
+   {
+    "start": 21,
+    "end": 5,
+    "activity": "sleep",
+    "at": "bruna_home",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 5,
+    "end": 11,
+    "activity": "work",
+    "at": "farm_a",
+    "anim": "gather",
+    "alt": "warehouse"
+   },
+   {
+    "start": 11,
+    "end": 12,
+    "activity": "eat",
+    "at": "well",
+    "anim": "use",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 12,
+    "end": 17,
+    "activity": "work",
+    "at": "farm_b",
+    "anim": "gather",
+    "alt": "tavern_table_b"
+   },
+   {
+    "start": 17,
+    "end": 19,
+    "activity": "socialize",
+    "at": "well",
+    "anim": "idle",
+    "alt": "tavern_stool"
+   },
+   {
+    "start": 19,
+    "end": 21,
+    "activity": "socialize",
+    "at": "tavern_table_b",
+    "anim": "sit"
+   }
+  ]
+ },
+ {
+  "id": "tobias",
+  "name": "Tobias",
+  "title": "Carpenter",
+  "occupation": "carpenter",
+  "body": "worker",
+  "palette": [
+   [
+    "#6a3a2e",
+    "#b8765c",
+    "#dca07e",
+    "#f0c4a2",
+    "#fadcc2"
+   ],
+   [
+    "#2a160e",
+    "#4a2a18",
+    "#6a4024",
+    "#8a5832",
+    "#a87244"
+   ],
+   [
+    "#4a3a26",
+    "#7a6240",
+    "#9e825a",
+    "#bea072",
+    "#d8bc8e"
+   ],
+   [
+    "#0c1020",
+    "#161e38",
+    "#222c50",
+    "#303c68",
+    "#424e80"
+   ],
+   [
+    "#2c1b18",
+    "#45281f",
+    "#5c3929",
+    "#764832",
+    "#8b5a3c"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "tobias_home",
+  "merchant": "lumber",
+  "services": [
+   "blueprint_bench",
+   "blueprint_potted_plant",
+   "blueprint_bookshelf",
+   "blueprint_pantry"
+  ],
+  "traits": [
+   "precise",
+   "quiet"
+  ],
+  "gifts": {
+   "loved": [
+    "planks",
+    "hunters_stew"
+   ],
+   "liked": [
+    "wood",
+    "rope",
+    "cooked_meat"
+   ],
+   "disliked": [
+    "slime_gel"
+   ],
+   "liked_tags": [
+    "material"
+   ],
+   "disliked_tags": [
+    "fish"
+   ]
+  },
+  "barks": [
+   "Measure twice, cut once.",
+   "Good oak is hard to find.",
+   "That roof won't fix itself."
+  ],
+  "schedule": [
+   {
+    "start": 22,
+    "end": 6,
+    "activity": "sleep",
+    "at": "tobias_home",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 6,
+    "end": 12,
+    "activity": "work",
+    "at": "tobias_yard",
+    "anim": "chop"
+   },
+   {
+    "start": 12,
+    "end": 13,
+    "activity": "eat",
+    "at": "tavern_table_b",
+    "anim": "use"
+   },
+   {
+    "start": 13,
+    "end": 18,
+    "activity": "work",
+    "at": "tobias_yard",
+    "anim": "chop"
+   },
+   {
+    "start": 18,
+    "end": 20,
+    "activity": "work",
+    "at": "warehouse",
+    "anim": "idle"
+   },
+   {
+    "start": 20,
+    "end": 22,
+    "activity": "socialize",
+    "at": "tavern_table_b",
+    "anim": "sit"
+   },
+   {
+    "start": 6,
+    "end": 18,
+    "activity": "work",
+    "at": "warehouse",
+    "anim": "idle",
+    "priority": 2,
+    "if": {
+     "weather": [
+      "rain"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "lyra",
+  "name": "Lyra",
+  "title": "Tavern Keeper",
+  "occupation": "innkeeper",
+  "body": "worker",
+  "palette": [
+   [
+    "#4e3624",
+    "#8c6440",
+    "#b08454",
+    "#c8a06c",
+    "#dcbc88"
+   ],
+   [
+    "#100c10",
+    "#1e1820",
+    "#2c2430",
+    "#3c3242",
+    "#4e4456"
+   ],
+   [
+    "#340e10",
+    "#5e1a1a",
+    "#8a2a26",
+    "#b04236",
+    "#cc6650"
+   ],
+   [
+    "#240a10",
+    "#40141c",
+    "#5c1e28",
+    "#782a34",
+    "#943a42"
+   ],
+   [
+    "#6a5a44",
+    "#a89474",
+    "#cab494",
+    "#e2ceac",
+    "#f4e4c6"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "tavern_room",
+  "merchant": "tavern",
+  "services": [
+   "meal_stew",
+   "drink_tea",
+   "room",
+   "rumor"
+  ],
+  "traits": [
+   "warm",
+   "nosy"
+  ],
+  "gifts": {
+   "loved": [
+    "berry_tart",
+    "adventurers_meal"
+   ],
+   "liked": [
+    "berries",
+    "tomato",
+    "bread"
+   ],
+   "disliked": [
+    "stone",
+    "coal"
+   ],
+   "liked_tags": [
+    "cooked"
+   ],
+   "disliked_tags": [
+    "ore"
+   ]
+  },
+  "barks": [
+   "Stew's on!",
+   "Heard a rumour, want it?",
+   "Wipe your boots, love."
+  ],
+  "schedule": [
+   {
+    "start": 1,
+    "end": 8,
+    "activity": "sleep",
+    "at": "tavern_room",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 8,
+    "end": 10,
+    "activity": "work",
+    "at": "tavern_hearth",
+    "anim": "use"
+   },
+   {
+    "start": 10,
+    "end": 1,
+    "activity": "work",
+    "at": "tavern_bar",
+    "anim": "idle"
+   }
+  ]
+ },
+ {
+  "id": "kael",
+  "name": "Kael",
+  "title": "Guild Master",
+  "occupation": "guild_master",
+  "body": "elder",
+  "palette": [
+   [
+    "#2a1812",
+    "#4e2e1e",
+    "#6c4028",
+    "#8a5634",
+    "#a06a42"
+   ],
+   [
+    "#3a3a40",
+    "#6a6a72",
+    "#9a9aa2",
+    "#c4c4ca",
+    "#e6e6ea"
+   ],
+   [
+    "#0c1020",
+    "#161e38",
+    "#222c50",
+    "#303c68",
+    "#424e80"
+   ],
+   [
+    "#202024",
+    "#3a3a40",
+    "#56565e",
+    "#76767e",
+    "#9a9aa0"
+   ],
+   [
+    "#4a3810",
+    "#7a5e1a",
+    "#a68226",
+    "#c8a23a",
+    "#e2c05a"
+   ]
+  ],
+  "faction": "guild",
+  "home": "guild_quarters",
+  "traits": [
+   "stern",
+   "fair"
+  ],
+  "gifts": {
+   "loved": [
+    "spirit_charm",
+    "corrupted_heartwood"
+   ],
+   "liked": [
+    "iron_sword",
+    "spirit_essence",
+    "hunters_stew"
+   ],
+   "disliked": [
+    "berries",
+    "herbal_tea"
+   ],
+   "liked_tags": [
+    "monster",
+    "weapon"
+   ],
+   "disliked_tags": []
+  },
+  "barks": [
+   "Contracts don't finish themselves.",
+   "Rank is earned, not given.",
+   "Keep your blade sharp."
+  ],
+  "schedule": [
+   {
+    "start": 23,
+    "end": 7,
+    "activity": "sleep",
+    "at": "guild_quarters",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 7,
+    "end": 20,
+    "activity": "work",
+    "at": "guild_desk",
+    "anim": "idle"
+   },
+   {
+    "start": 20,
+    "end": 23,
+    "activity": "socialize",
+    "at": "tavern_table_b",
+    "anim": "sit"
+   }
+  ]
+ },
+ {
+  "id": "rook",
+  "name": "Rook",
+  "title": "Guard",
+  "occupation": "guard",
+  "body": "guard",
+  "palette": [
+   [
+    "#4a2a1e",
+    "#8a5236",
+    "#b0724a",
+    "#cc9264",
+    "#e0ae80"
+   ],
+   [
+    "#100c10",
+    "#1e1820",
+    "#2c2430",
+    "#3c3242",
+    "#4e4456"
+   ],
+   [
+    "#141c34",
+    "#22305a",
+    "#344a80",
+    "#4a68a2",
+    "#6c8ec0"
+   ],
+   [
+    "#202024",
+    "#3a3a40",
+    "#56565e",
+    "#76767e",
+    "#9a9aa0"
+   ],
+   [
+    "#0c1020",
+    "#161e38",
+    "#222c50",
+    "#303c68",
+    "#424e80"
+   ]
+  ],
+  "faction": "guards",
+  "home": "rook_bunk",
+  "traits": [
+   "dutiful",
+   "dry"
+  ],
+  "gifts": {
+   "loved": [
+    "hunters_stew",
+    "iron_sword"
+   ],
+   "liked": [
+    "cooked_meat",
+    "bread",
+    "leather_cap"
+   ],
+   "disliked": [
+    "berries",
+    "herb"
+   ],
+   "liked_tags": [
+    "weapon",
+    "armor"
+   ],
+   "disliked_tags": [
+    "seed"
+   ]
+  },
+  "barks": [
+   "All quiet.",
+   "Stay on the road after dark.",
+   "Move along, citizen. Kindly."
+  ],
+  "patrol": [
+   "patrol_a",
+   "patrol_b",
+   "square",
+   "patrol_c",
+   "patrol_d",
+   "square"
+  ],
+  "schedule": [
+   {
+    "start": 23,
+    "end": 6,
+    "activity": "sleep",
+    "at": "rook_bunk",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 6,
+    "end": 14,
+    "activity": "patrol",
+    "at": "patrol_a",
+    "anim": "walk"
+   },
+   {
+    "start": 14,
+    "end": 15,
+    "activity": "eat",
+    "at": "bench_square",
+    "anim": "use"
+   },
+   {
+    "start": 15,
+    "end": 23,
+    "activity": "patrol",
+    "at": "patrol_a",
+    "anim": "walk"
+   },
+   {
+    "start": 18,
+    "end": 24,
+    "activity": "guard",
+    "at": "gate_post",
+    "anim": "idle",
+    "priority": 4,
+    "if": {
+     "event": "forest_threat"
+    }
+   }
+  ]
+ },
+ {
+  "id": "niko",
+  "name": "Niko",
+  "title": "Travelling Merchant",
+  "occupation": "travelling_merchant",
+  "body": "villager",
+  "palette": [
+   [
+    "#4e3624",
+    "#8c6440",
+    "#b08454",
+    "#c8a06c",
+    "#dcbc88"
+   ],
+   [
+    "#5a4018",
+    "#9a7428",
+    "#c89c3c",
+    "#e6c25a",
+    "#f6e08a"
+   ],
+   [
+    "#3e1a0a",
+    "#6e3214",
+    "#9a4e1e",
+    "#c06a2c",
+    "#dc8a40"
+   ],
+   [
+    "#2a1a12",
+    "#46301e",
+    "#644630",
+    "#805c40",
+    "#9c7454"
+   ],
+   [
+    "#1e1028",
+    "#3a1e4a",
+    "#56306a",
+    "#744a88",
+    "#9468a6"
+   ]
+  ],
+  "faction": "merchants",
+  "home": "wagon",
+  "merchant": "niko",
+  "traits": [
+   "flamboyant",
+   "well-travelled"
+  ],
+  "gifts": {
+   "loved": [
+    "crystal",
+    "silverfin"
+   ],
+   "liked": [
+    "spirit_essence",
+    "copper_ingot",
+    "berry_tart"
+   ],
+   "disliked": [
+    "wood",
+    "stone",
+    "fiber"
+   ],
+   "liked_tags": [
+    "gem",
+    "rare"
+   ],
+   "disliked_tags": [
+    "material"
+   ]
+  },
+  "barks": [
+   "Wares from three valleys!",
+   "Rare goods, rare prices.",
+   "Back in a few days, friend."
+  ],
+  "schedule": [
+   {
+    "start": 0,
+    "end": 24,
+    "activity": "away",
+    "at": "wagon",
+    "anim": "idle",
+    "talk": false
+   },
+   {
+    "start": 8,
+    "end": 18,
+    "activity": "work",
+    "at": "wagon",
+    "anim": "idle",
+    "priority": 5,
+    "if": {
+     "event": "travelling_merchant"
+    }
+   }
+  ]
+ },
+ {
+  "id": "sera",
+  "name": "Sera",
+  "title": "Adventurer",
+  "occupation": "adventurer",
+  "body": "villager",
+  "palette": [
+   [
+    "#6a3a2e",
+    "#b8765c",
+    "#dca07e",
+    "#f0c4a2",
+    "#fadcc2"
+   ],
+   [
+    "#0e2a2a",
+    "#1a4a48",
+    "#286a64",
+    "#3a8a80",
+    "#58aa9c"
+   ],
+   [
+    "#340e10",
+    "#5e1a1a",
+    "#8a2a26",
+    "#b04236",
+    "#cc6650"
+   ],
+   [
+    "#2c1b18",
+    "#45281f",
+    "#5c3929",
+    "#764832",
+    "#8b5a3c"
+   ],
+   [
+    "#202024",
+    "#3a3a40",
+    "#56565e",
+    "#76767e",
+    "#9a9aa0"
+   ]
+  ],
+  "faction": "guild",
+  "home": "tavern_room",
+  "traits": [
+   "bold",
+   "restless"
+  ],
+  "gifts": {
+   "loved": [
+    "iron_sword",
+    "healing_potion"
+   ],
+   "liked": [
+    "cooked_meat",
+    "hunters_stew",
+    "boar_hide"
+   ],
+   "disliked": [
+    "fiber"
+   ],
+   "liked_tags": [
+    "weapon",
+    "potion"
+   ],
+   "disliked_tags": [
+    "seed"
+   ]
+  },
+  "barks": [
+   "Slimes again? Easy.",
+   "The grove is getting worse.",
+   "Fancy a spar?"
+  ],
+  "schedule": [
+   {
+    "start": 23,
+    "end": 8,
+    "activity": "sleep",
+    "at": "tavern_room",
+    "anim": "rest",
+    "talk": false
+   },
+   {
+    "start": 8,
+    "end": 10,
+    "activity": "eat",
+    "at": "tavern_table_a",
+    "anim": "use"
+   },
+   {
+    "start": 10,
+    "end": 13,
+    "activity": "idle",
+    "at": "guild_table",
+    "anim": "idle"
+   },
+   {
+    "start": 13,
+    "end": 17,
+    "activity": "away",
+    "at": "guild_door",
+    "anim": "idle",
+    "talk": false
+   },
+   {
+    "start": 17,
+    "end": 19,
+    "activity": "idle",
+    "at": "noticeboard",
+    "anim": "idle",
+    "alt": "guild_board"
+   },
+   {
+    "start": 19,
+    "end": 23,
+    "activity": "socialize",
+    "at": "tavern_table_b",
+    "anim": "sit"
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+{
+  "comment": "Relationship points per gift taste and the limits that stop gift spam.",
+  "points": {"loved": 45, "liked": 25, "neutral": 8, "disliked": -20},
+  "per_day": 1,
+  "per_week": 2,
+  "talk_points": 6,
+  "relationship_max": 1000,
+  "relationship_min": -200,
+  "thresholds": [0, 60, 180, 400, 700],
+  "tier_names": ["Stranger", "Acquaintance", "Friendly", "Trusted", "Close friend"]
+}

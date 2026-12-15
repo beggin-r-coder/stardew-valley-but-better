@@ -27,6 +27,7 @@ seconds at the default 16-minute day).
 | ResourceRegrowth | 0.05 h | Depleted nodes whose regrow hour has passed come back, unless a building now stands there |
 | Survival | 0.1 h | Hunger falls and fatigue rises per the survival mode |
 | WeatherSystem | 0.25 h | Weather transitions (Markov chain, 3–7 h per state); rain waters the farm |
+| Civilization (Phase 4) | 0.25 h | One pass for the whole settlement: merchants restock and recover demand/saturation; the guild expires contracts and refreshes the board at 06:00; events start and end (banners); NPC schedules are re-planned (logical NPCs take their scheduled place, and NPCs bound for the player's area walk in through a door); timed quests fail when expired; `day_started` fires once per day; Forest Threat spawns or clears |
 
 ## Sleep
 `WorldSystems.sleep()` fades out and calls `sleep_now(hours)`. That runs `advance_hours`, heals, restores stamina, calls `survival.rest`, clears buffs, sets the bed or fire as the checkpoint, and saves. The hours slept are:
@@ -34,6 +35,11 @@ seconds at the default 16-minute day).
 - otherwise a 3-hour nap.
 
 Sleep is refused while enemies are within 12 m.
+
+**Phase 4:**
+- Renting a tavern room calls the same `WorldSystems.sleep(null)`. There is no second clock path.
+- `sleep_now` emits `GameEvents.slept(hours)`.
+- After a sleep, every Phase 4 system has advanced by exactly the slept span. For example, Mira's seed stock went from 9 to 16 overnight in the demo (6 per day, plus the extra hours).
 
 ## Tested
 `tests/phase3_tests.gd::test_world_simulation_advance` checks:

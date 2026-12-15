@@ -31,6 +31,12 @@ var settings_panel: SettingsPanel
 var pause_menu: PauseMenu
 var main_menu: MainMenu
 var debug_panel: DebugPanel
+# ---- Phase 4
+var dialogue_box: DialogueBox
+var shop_panel: ShopPanel
+var board_panel: BoardPanel
+var journal_panel: JournalPanel
+var civ_hud: CivHUD
 var perf_overlay: PerfOverlay
 var _menu_layer: CanvasLayer
 var _placed_root: Node3D
@@ -154,7 +160,9 @@ func _build_ui() -> void:
 	hud.add_child(build_panel)
 	build_panel.bind(systems.build_mode, player)
 	hud.weather = systems.weather
-	touch.exclusion_check = func(p: Vector2) -> bool: return hud.blocks_touch(p) or build_panel.blocks_point(p)
+	_build_civ_ui()
+	touch.exclusion_check = func(p: Vector2) -> bool:
+		return hud.blocks_touch(p) or build_panel.blocks_point(p) or civ_hud.blocks_point(p)
 	hud.respawn_pressed.connect(_on_respawn_pressed)
 	main_menu = MainMenu.new()
 	_menu_layer.add_child(main_menu)
@@ -179,6 +187,53 @@ func _build_ui() -> void:
 		debug_panel = DebugPanel.new()
 		debug_panel.game = self
 		add_child(debug_panel)
+
+
+## Phase 4 panels: conversation, shop, guild board / noticeboard, journal + map,
+## and the gold / quest-tracker HUD layer.
+func _build_civ_ui() -> void:
+	var civ := systems.civ
+	civ_hud = CivHUD.new()
+	hud.root.add_child(civ_hud)
+	civ_hud.bind(civ, player)
+	civ_hud.tracker_pressed.connect(func() -> void: _open_civ_panel(journal_panel, "Quests"))
+	dialogue_box = DialogueBox.new()
+	_menu_layer.add_child(dialogue_box)
+	dialogue_box.bind(civ, player)
+	shop_panel = ShopPanel.new()
+	_menu_layer.add_child(shop_panel)
+	shop_panel.bind(civ, player)
+	board_panel = BoardPanel.new()
+	_menu_layer.add_child(board_panel)
+	board_panel.bind(civ, player)
+	journal_panel = JournalPanel.new()
+	_menu_layer.add_child(journal_panel)
+	journal_panel.bind(civ, player)
+	for p in [dialogue_box, shop_panel, board_panel, journal_panel]:
+		p.closed.connect(_on_panel_closed)
+	civ.conversation_requested.connect(func(id: StringName) -> void: _open_civ_panel(dialogue_box, id))
+	civ.board_requested.connect(func(kind: String) -> void: _open_civ_panel(board_panel, kind))
+	dialogue_box.shop_requested.connect(func(id: StringName, tab: String) -> void:
+		(func() -> void: _open_civ_panel(shop_panel, [id, tab])).call_deferred())
+	dialogue_box.board_requested.connect(func(kind: String) -> void:
+		(func() -> void: _open_civ_panel(board_panel, kind)).call_deferred())
+
+
+func _open_civ_panel(p: Control, arg: Variant) -> void:
+	if mode != Mode.PLAYING or player.is_dead():
+		return
+	_close_panels()
+	systems.build_mode.close()
+	player.set_controls_enabled(false)
+	touch.set_active(false)
+	if p == dialogue_box:
+		dialogue_box.open(arg)
+	elif p == shop_panel:
+		shop_panel.open(arg[0], arg[1])
+	elif p == board_panel:
+		board_panel.open(arg)
+	elif p == journal_panel:
+		journal_panel.open(arg)
 
 
 func _connect_world() -> void:
@@ -218,6 +273,7 @@ func _hook_chest(c: Node) -> void:
 
 
 func _on_discovered(area: DiscoveryArea) -> void:
+	GameEvents.discovered(StringName(area.persistent_id.trim_prefix("discover_")))
 	hud.show_title(area.title, area.subtitle)
 	if area.xp > 0:
 		hud.notify("Discovered %s  (+%d XP)" % [area.title, area.xp])
@@ -237,6 +293,9 @@ func _on_crafted(rec: Variant) -> void:
 	var r: int = player.progression.table.xp_rewards.get("first_craft", 15)
 	player.progression.add_once_xp(r, "craft_%s" % id, "first_craft")
 	player.item_crafted.emit(StringName(id))
+	var out_item: Variant = rec.get("output_item") if rec is Object else null
+	if out_item is ItemDefinition:
+		GameEvents.crafted((out_item as ItemDefinition).id, int(rec.get("output_quantity")))
 
 
 # ================================================================== death / rest
@@ -335,6 +394,7 @@ func _on_new_game() -> void:
 	player.stats.revive(1.0)
 	world_time.day = 1
 	world_time.set_hour(8.5)
+	systems.civ.load_dict({})  # again: clock and position are the new game's now
 	systems.sim.resync()
 	_begin_play()
 	hud.notify("The Verdant Wilds. Gather branches, stones and fibre to get started.")
@@ -400,7 +460,11 @@ func _on_settings_closed() -> void:
 # ================================================================== panels
 func _any_panel_open() -> bool:
 	return inventory_panel.visible or crafting_panel.visible or storage_panel.visible or production_panel.visible \
-		or hud.is_dialog_open() or hud.is_death_open()
+		or hud.is_dialog_open() or hud.is_death_open() or _civ_panel_open()
+
+
+func _civ_panel_open() -> bool:
+	return dialogue_box != null and (dialogue_box.visible or shop_panel.visible or board_panel.visible or journal_panel.visible)
 
 
 func _open_panel(p: Control, arg: Variant = null) -> void:
@@ -424,6 +488,10 @@ func _close_panels() -> void:
 		storage_panel.close()
 	if production_panel.visible:
 		production_panel.close()
+	if _civ_panel_open():
+		for p in [dialogue_box, shop_panel, board_panel, journal_panel]:
+			if p.visible:
+				p.close()
 
 
 func _on_panel_closed() -> void:
@@ -448,7 +516,8 @@ func _on_production_opened(state: ProductionState, _station: Node) -> void:
 
 ## Phase 3 keys, added at runtime so project.godot input maps stay untouched.
 func _add_input_actions() -> void:
-	for spec in [[&"build", KEY_B, JOY_BUTTON_BACK], [&"rotate", KEY_R, JOY_BUTTON_RIGHT_SHOULDER]]:
+	for spec in [[&"build", KEY_B, JOY_BUTTON_BACK], [&"rotate", KEY_R, JOY_BUTTON_RIGHT_SHOULDER],
+			[&"journal", KEY_L, JOY_BUTTON_LEFT_STICK], [&"map", KEY_M, JOY_BUTTON_RIGHT_STICK]]:
 		if InputMap.has_action(spec[0]):
 			continue
 		InputMap.add_action(spec[0])
@@ -484,6 +553,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif event.is_action_pressed("crafting"):
 				_open_panel(crafting_panel, _nearby_station())
+				get_viewport().set_input_as_handled()
+			elif event.is_action_pressed("journal"):
+				_open_civ_panel(journal_panel, "Quests")
+				get_viewport().set_input_as_handled()
+			elif event.is_action_pressed("map"):
+				_open_civ_panel(journal_panel, "Map")
 				get_viewport().set_input_as_handled()
 			elif event.is_action_pressed("build") and not systems.build_mode.is_active():
 				if not player.is_busy() and not player.is_dead():

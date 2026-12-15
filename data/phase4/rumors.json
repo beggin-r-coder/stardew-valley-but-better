@@ -1,0 +1,12 @@
+[
+  {"id": "r_mine", "text": "Garrick says the old mine on the northern plateau still has copper, and iron deeper in.", "source": "tavern", "reveals": "old_mine"},
+  {"id": "r_silverfin", "text": "Finn swears silverfin only bite in the still pond on the plateau, and rarely.", "source": "tavern"},
+  {"id": "r_grove", "text": "Hunters avoid the grove to the south-east. The trees there are black, and something moves at night.", "source": "tavern", "reveals": "corrupted_grove"},
+  {"id": "r_shrine", "text": "Elara says the shrine to the west heals travellers who rest beside it.", "source": "tavern", "reveals": "forest_shrine"},
+  {"id": "r_boars", "text": "Boars root in the meadow east of the river crossing. Bruna wants them gone.", "source": "tavern"},
+  {"id": "r_niko", "text": "Niko's wagon comes every few days with crystal and charms nobody else sells.", "source": "tavern"},
+  {"id": "r_gate", "text": "Kael says the sealed gate in the east opened once, long ago. Nobody who went through came back.", "source": "tavern"},
+  {"id": "r_iron", "text": "Garrick pays well for iron ore, but only if you've earned his respect.", "source": "tavern", "if": {"quest_completed": "q_tools_trade"}},
+  {"id": "r_market", "text": "Every seventh day, the square becomes a market. Prices are better then.", "source": "tavern"},
+  {"id": "r_camp", "text": "Someone left a camp by the south-western pines in a hurry. Their stash might still be there.", "source": "tavern", "reveals": "abandoned_campsite"}
+]

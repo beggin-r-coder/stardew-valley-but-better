@@ -1,4 +1,4 @@
-# Refinement backlog (after Phase 3)
+# Refinement backlog (after Phase 4)
 
 Each entry gives the current state, its limitation, the improvement wanted, and its dependencies. Priority: **P1** do next, **P2** soon, **P3** polish.
 
@@ -15,8 +15,23 @@ Each entry gives the current state, its limitation, the improvement wanted, and 
 | Rain ambience | Visual particles, dimming, farm watering | No rain loop or thunder | Rain loop, and a heavy-rain variant | P2 | Audio |
 | Mine | One handcrafted level; enemies from layout spots | No depth progression, cave-ins or minecart; lighting is basic | More levels via LAYOUT arrays, ore veins by depth | P2 | Layout data, enemy variants |
 | Production UI | Queue, fuel, output, collect all | No "repeat"/"craft N"; no station progress indicator in the world | Craft ×N, and a smoke/glow FX when working | P3 | FX |
-| NPC hooks | WorldSimulation and records are ready | No NPCs, shops or economy | Phase 4 | P2 | Design |
 | Offline progress | Implemented, off by default | No UI toggle | Settings toggle, capped at 72 h | P3 | UI |
 | Building damage | `damage()`/repair exist | Nothing damages buildings yet | Enemy raids or weather damage (optional) | P3 | Design |
 | Draw calls at home | About 335–355 draws at a built house with stations on llvmpipe (High) | Each built piece is its own set of meshes | Merge static pieces per cell into one mesh after placement; MultiMesh repeated furniture | P1 | Construction code |
 | Web build size | All generated textures are included | Larger download with Phase 3 textures | Compress textures for web, lazy-load the mine | P3 | Export settings |
+
+## Phase 4 additions
+| Feature | State | Limitation | Improvement | Pri | Assets / deps |
+|---|---|---|---|---|---|
+| NPC animations | 8 animations on 4 shared bodies | No run, emotes, gestures or guard combat set (strikes reuse `chop`) | Emote set (wave, laugh, shrug), and guard attack/hurt | P2 | `npc_gen.py` |
+| Portraits | Runtime crop of the sprite head | No expressions; low detail | Painted 96 px portraits with 3 expressions per NPC | P2 | Art |
+| Voices and village audio | Shared UI sounds | No voice blips, shop, crowd or event ambience | Per-NPC voice blip pitch, market crowd loop, festival music | P2 | `audio_gen.py` |
+| Navigation | Authored AStar3D lane graph per area | NPCs follow lanes only; no local avoidance (they "ghost" through each other after a polite wait) | Simple steering/avoidance, plus more lane points in plazas | P2 | Code |
+| Signs | Label3D text | Not painted; Label3D cost on mobile is unmeasured | Painted sign boards in the texture generator | P3 | Art |
+| Economy balance | Tuned on the scripted demo only | No long-session data; farming versus fishing income is unmeasured | Play-test sessions with the ledger (`debug economy`), then tune `item_values.json` | P1 | Play-testing |
+| Dialogue content | About 6 nodes per NPC | Short, repeats after a few days | More conditional lines (seasons, quest-aware), and heart events at tiers 2 and 4 | P2 | Writing |
+| Quest markers | `!`/`?` Label3D over villagers, journal toggle | No minimap arrows or off-screen indicator | Edge-of-screen arrow towards the tracked quest's NPC | P3 | UI |
+| Map | Schematic region and street map in the journal | Not a painted map; no fog of war | Painted parchment map with fog revealed by discovery | P3 | Art |
+| Settlements | One village | Only one settlement and one travelling merchant | Second settlement from the same layout format (Phase 5+) | P3 | Layout data |
+| Tavern room sleep | Uses the normal sleep path | No room interior or bed scene upstairs; the fade covers it | Upstairs room interior | P3 | Layout data |
+| Touch UI | 44–54 px buttons, tap-anywhere dialogue | Not tested on a device | Device pass for every Phase 4 panel | P1 | Device access |

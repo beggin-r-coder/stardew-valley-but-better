@@ -1,0 +1,55 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "time": [
+     5,
+     11
+    ]
+   },
+   "node": "fishing"
+  },
+  {
+   "if": {
+    "tier_min": 2
+   },
+   "node": "friend"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Hey there! Finn's the name, fish is the game. Ever caught a silverfin? Neither have I. Well. Once.",
+   "choices": [
+    {
+     "text": "Any fishing tips?",
+     "next": "tips"
+    },
+    {
+     "text": "Good luck with that.",
+     "next": null
+    }
+   ]
+  },
+  "tips": {
+   "text": "Wait for the bobber to dip, then reel steady. Too hard and the line snaps. Dawn and dusk are best!"
+  },
+  "fishing": {
+   "text": "Shh! They're biting. Talk quiet."
+  },
+  "greet": {
+   "text": "Ahoy, {player}! Caught anything good?"
+  },
+  "friend": {
+   "text": "You're alright, {player}. Here's a secret: the pond up north has fish the river doesn't."
+  }
+ }
+}

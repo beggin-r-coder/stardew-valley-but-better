@@ -1,0 +1,93 @@
+{
+ "entries": [
+  {
+   "if": {
+    "first_meeting": true
+   },
+   "node": "first"
+  },
+  {
+   "if": {
+    "event": "harvest_gathering"
+   },
+   "node": "festival"
+  },
+  {
+   "if": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "node": "rain"
+  },
+  {
+   "if": {
+    "tier_min": 3
+   },
+   "node": "close"
+  },
+  {
+   "if": {
+    "rep_min": 2
+   },
+   "node": "respected"
+  },
+  {
+   "node": "greet"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "text": "Ah, a traveller from the Wilds! I'm Rowan, elder of Willowbrook. You look like someone who can use their hands.",
+   "choices": [
+    {
+     "text": "What is this place?",
+     "next": "about"
+    },
+    {
+     "text": "I'm just passing through.",
+     "next": "passing"
+    }
+   ]
+  },
+  "about": {
+   "text": "A village of farmers, smiths and stubborn people. The river feeds us, the forest tests us. We help those who help us.",
+   "next": "work"
+  },
+  "passing": {
+   "text": "So did I, forty years ago. The road has a way of ending here.",
+   "next": "work"
+  },
+  "work": {
+   "text": "If you'd like to stay a while, start by meeting our people. Ask me about it."
+  },
+  "greet": {
+   "text": "Good day, {player}. The village is talking about you - mostly kindly."
+  },
+  "respected": {
+   "text": "Willowbrook thinks well of you now, {player}. That's not easily earned."
+  },
+  "close": {
+   "text": "Sit a while, friend. These old bones like the company.",
+   "choices": [
+    {
+     "text": "Tell me about the founders.",
+     "next": "founders"
+    },
+    {
+     "text": "Another time.",
+     "next": null
+    }
+   ]
+  },
+  "founders": {
+   "text": "Three families, a mill and a boat. The shrine in the west was already old when they came."
+  },
+  "rain": {
+   "text": "Rain again. Good for Bruna's fields, bad for my knees."
+  },
+  "festival": {
+   "text": "The Harvest Gathering! Eat, dance, and don't let Finn tell the catfish story again."
+  }
+ }
+}

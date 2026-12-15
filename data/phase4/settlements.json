@@ -1,0 +1,14 @@
+[
+  {"id": "willowbrook", "name": "Willowbrook", "description": "A riverside village of farmers, crafters and adventurers at the edge of the Verdant Wilds.",
+   "safe_zone": true, "discovery_xp": 60,
+   "reputation_thresholds": [0, 100, 300, 600, 1000],
+   "tier_names": ["Unknown", "Recognized", "Respected", "Honored", "Local hero"],
+   "npcs": ["rowan", "mira", "garrick", "elara", "finn", "bruna", "tobias", "lyra", "kael", "rook", "niko", "sera"],
+   "locations": {
+     "village": {"name": "Willowbrook", "kind": "street"},
+     "store": {"name": "General Store", "kind": "interior"},
+     "smithy": {"name": "Blacksmith", "kind": "interior"},
+     "tavern": {"name": "The Mossy Tankard", "kind": "interior"},
+     "guild": {"name": "Adventurers' Guild", "kind": "interior"}
+   }}
+]

@@ -1,0 +1,47 @@
+[
+  {"kind": "hunt", "title": "Hunt: %s", "objective": "defeat", "combat": true, "weight": 1.4, "expiry_hours": 72,
+   "targets": [
+     {"target": "forest_slime", "label": "Forest Slimes", "min_rank": 0, "count": [3, 6], "gold_each": [4, 6], "points": 12},
+     {"target": "wild_boar", "label": "Wild Boars", "min_rank": 0, "count": [2, 4], "gold_each": [8, 12], "points": 18},
+     {"target": "corrupted_spirit", "label": "Corrupted Spirits", "min_rank": 1, "count": [1, 3], "gold_each": [15, 22], "points": 30}
+   ]},
+  {"kind": "gather", "title": "Gather: %s", "objective": "acquire", "weight": 1.2, "expiry_hours": 72,
+   "targets": [
+     {"target": "wood", "label": "Wood", "min_rank": 0, "count": [10, 20], "gold_each": [1, 2], "points": 8},
+     {"target": "stone", "label": "Stone", "min_rank": 0, "count": [10, 20], "gold_each": [1, 2], "points": 8},
+     {"target": "fiber", "label": "Plant Fibre", "min_rank": 0, "count": [8, 14], "gold_each": [1, 2], "points": 8},
+     {"target": "herb", "label": "Wild Herbs", "min_rank": 0, "count": [4, 8], "gold_each": [2, 3], "points": 10},
+     {"target": "copper_ore", "label": "Copper Ore", "min_rank": 1, "count": [4, 8], "gold_each": [5, 7], "points": 16},
+     {"target": "iron_ore", "label": "Iron Ore", "min_rank": 2, "count": [3, 6], "gold_each": [8, 11], "points": 22},
+     {"target": "crystal", "label": "Crystal", "min_rank": 3, "count": [1, 2], "gold_each": [25, 35], "points": 30}
+   ]},
+  {"kind": "fish", "title": "Fishing: %s", "objective": "fish", "weight": 1.0, "expiry_hours": 72,
+   "targets": [
+     {"target": "", "label": "Any fish", "min_rank": 0, "count": [2, 4], "gold_each": [4, 6], "points": 10},
+     {"target": "trout", "label": "Trout", "min_rank": 0, "count": [1, 3], "gold_each": [6, 8], "points": 12},
+     {"target": "catfish", "label": "Catfish", "min_rank": 1, "count": [1, 2], "gold_each": [8, 12], "points": 16},
+     {"target": "silverfin", "label": "Silverfin", "min_rank": 3, "count": [1, 1], "gold_each": [40, 55], "points": 40}
+   ]},
+  {"kind": "delivery", "title": "Delivery: %s", "objective": "deliver", "weight": 1.0, "expiry_hours": 96,
+   "targets": [
+     {"target": "bread", "label": "Bread", "min_rank": 0, "count": [2, 4], "gold_each": [9, 12], "points": 10},
+     {"target": "planks", "label": "Planks", "min_rank": 0, "count": [6, 12], "gold_each": [3, 4], "points": 10},
+     {"target": "roasted_fish", "label": "Roasted Fish", "min_rank": 0, "count": [2, 3], "gold_each": [10, 13], "points": 12},
+     {"target": "copper_ingot", "label": "Copper Ingots", "min_rank": 1, "count": [2, 4], "gold_each": [13, 16], "points": 18},
+     {"target": "vegetable_soup", "label": "Vegetable Soup", "min_rank": 1, "count": [1, 3], "gold_each": [15, 19], "points": 16}
+   ]},
+  {"kind": "explore", "title": "Survey: %s", "objective": "reach", "weight": 0.6, "expiry_hours": 96,
+   "targets": [
+     {"target": "abandoned_campsite", "label": "Abandoned Campsite", "min_rank": 0, "count": [1, 1], "gold_each": [12, 16], "points": 10},
+     {"target": "stone_ruins", "label": "Stone Ruins", "min_rank": 0, "count": [1, 1], "gold_each": [16, 20], "points": 12},
+     {"target": "forest_shrine", "label": "Forest Shrine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14},
+     {"target": "old_mine", "label": "Old Mine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14}
+   ]},
+  {"kind": "craft", "title": "Craft: %s", "objective": "craft", "weight": 0.8, "expiry_hours": 96,
+   "targets": [
+     {"target": "rope", "label": "Rope", "min_rank": 0, "count": [2, 4], "gold_each": [5, 7], "points": 10},
+     {"target": "planks", "label": "Planks", "min_rank": 0, "count": [4, 8], "gold_each": [3, 4], "points": 8},
+     {"target": "cooked_meat", "label": "Cooked Meat", "min_rank": 0, "count": [2, 3], "gold_each": [7, 10], "points": 10},
+     {"target": "copper_ingot", "label": "Copper Ingots", "min_rank": 1, "count": [2, 4], "gold_each": [10, 13], "points": 16}
+   ]}
+]

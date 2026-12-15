@@ -284,6 +284,7 @@ func harvest(c: Vector2i, inv: Inventory) -> Dictionary:
 		pl.crop = ""
 		pl.prog = 0.0
 	_changed()
+	GameEvents.harvested(d.harvest_item.id, qty)
 	return {"ok": true, "reason": "", "items": got, "xp": d.xp, "crop": d}
 
 

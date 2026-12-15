@@ -40,6 +40,11 @@ uniform bool use_instance_params = false;
 // 6-10 haft tones, 11 haft outline. Lets one atlas show every sword / axe / pickaxe.
 uniform bool use_weapon_palette = false;
 uniform vec4 weapon_palette[12] : source_color;
+// Villager palette swap (tools/art/npc_gen.py): body atlases are drawn with key
+// colours R=255, G=255, B=4+8k; k = material*5 + tone (skin, hair, shirt, trousers,
+// accent). One atlas serves every villager wearing the same body.
+uniform bool use_npc_palette = false;
+uniform vec4 npc_palette[25] : source_color;
 
 varying vec3 v_world;
 varying flat float v_lean;
@@ -126,6 +131,10 @@ void fragment() {
 	if (use_weapon_palette && c.r > 0.98 && c.g < 0.02 && c.b < 0.4) {
 		int k = int(round((c.b * 255.0 - 4.0) / 8.0));
 		c.rgb = weapon_palette[clamp(k, 0, 11)].rgb;
+	}
+	if (use_npc_palette && c.r > 0.98 && c.g > 0.98 && c.b < 0.8) {
+		int k = int(round((c.b * 255.0 - 4.0) / 8.0));
+		c.rgb = npc_palette[clamp(k, 0, 24)].rgb;
 	}
 	vec3 col = mix(c.rgb * tint.rgb * v_tint, vec3(1.0), hit_flash);
 	ALBEDO = col;

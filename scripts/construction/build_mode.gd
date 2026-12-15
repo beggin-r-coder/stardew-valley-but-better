@@ -197,6 +197,7 @@ func _place() -> void:
 			Color(0.75, 0.62, 0.42), 12)
 		_swing()
 		placed.emit(r.id)
+		GameEvents.built(def.id)
 		_key = ""
 		# placeable items (kit, chest) are single-use: leave build mode when none are left
 		if def.from_item and player.inventory.count_item(def.from_item.id) <= 0 and not construction.free_build:
