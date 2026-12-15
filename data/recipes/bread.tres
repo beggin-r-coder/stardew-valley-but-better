@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_earqt"]
+[ext_resource type="Resource" path="res://data/items/wheat.tres" id="2_q524r"]
+[ext_resource type="Resource" path="res://data/items/bread.tres" id="3_spnaf"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_f1dsb"]
+
+[sub_resource type="Resource" id="Resource_v7jej"]
+script = ExtResource("1_earqt")
+item = ExtResource("2_q524r")
+quantity = 3
+
+[resource]
+script = ExtResource("4_f1dsb")
+id = &"bread"
+display_name = "Bread"
+ingredients = Array[ExtResource("1_earqt")]([SubResource("Resource_v7jej")])
+output_item = ExtResource("3_spnaf")
+crafting_duration = 1.0
+required_station = &"stove"
+unlock_requirements = PackedStringArray()
+sort_order = 320
+alt_stations = PackedStringArray()
+processing_hours = 0.5
+requires_fuel = true
+category = &"cooking"
+xp = 4

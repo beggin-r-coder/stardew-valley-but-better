@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_dwmi2"]
+[ext_resource type="Resource" path="res://data/items/copper_ingot.tres" id="2_rhxed"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_ot5ir"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_ks277"]
+[ext_resource type="Resource" path="res://data/items/copper_axe.tres" id="5_ouy5o"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_qsmdi"]
+
+[sub_resource type="Resource" id="Resource_nb60b"]
+script = ExtResource("1_dwmi2")
+item = ExtResource("2_rhxed")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_lhosu"]
+script = ExtResource("1_dwmi2")
+item = ExtResource("3_ot5ir")
+
+[sub_resource type="Resource" id="Resource_4e2m7"]
+script = ExtResource("1_dwmi2")
+item = ExtResource("4_ks277")
+
+[resource]
+script = ExtResource("6_qsmdi")
+id = &"copper_axe"
+display_name = "Copper Axe"
+ingredients = Array[ExtResource("1_dwmi2")]([SubResource("Resource_nb60b"), SubResource("Resource_lhosu"), SubResource("Resource_4e2m7")])
+output_item = ExtResource("5_ouy5o")
+crafting_duration = 1.0
+required_station = &"anvil"
+unlock_requirements = PackedStringArray()
+sort_order = 100
+alt_stations = PackedStringArray()

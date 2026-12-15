@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/trout.tres" id="1_xxgfo"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_s5m4v"]
+
+[resource]
+script = ExtResource("2_s5m4v")
+id = &"trout"
+item = ExtResource("1_xxgfo")
+rarity = 1
+weight_min = 0.4
+weight_max = 1.8
+difficulty = 0.55
+habitats = PackedStringArray("river")
+weight = 18.0
+value = 16
+description = "Pink-flanked and quick. Loves cool river water."
+cooking_tags = PackedStringArray("fish")

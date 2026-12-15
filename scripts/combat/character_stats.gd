@@ -41,6 +41,8 @@ var stamina := 100.0
 var invulnerable := false
 var _regen_wait := 0.0
 var _modifiers: Dictionary = {}  # source -> {stat: value}
+## Survival / buffs scale stamina regeneration (1 = normal).
+var regen_multiplier := 1.0
 var _dead := false
 
 
@@ -161,7 +163,7 @@ func tick(delta: float) -> void:
 		_regen_wait -= delta
 		return
 	if stamina < max_stamina:
-		stamina = minf(stamina + stamina_regen_per_sec * delta, max_stamina)
+		stamina = minf(stamina + stamina_regen_per_sec * regen_multiplier * delta, max_stamina)
 		_on_stamina_regen()
 		stamina_changed.emit(stamina, max_stamina)
 

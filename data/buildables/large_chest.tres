@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_large_chest.png" id="1_wxfxj"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_onvjj"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_ucdxq"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_celiw"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="5_5knoi"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="6_ho00q"]
+
+[sub_resource type="Resource" id="Resource_iyx4j"]
+script = ExtResource("2_onvjj")
+item = ExtResource("3_ucdxq")
+quantity = 8
+
+[sub_resource type="Resource" id="Resource_wmqlq"]
+script = ExtResource("2_onvjj")
+item = ExtResource("4_celiw")
+
+[sub_resource type="Resource" id="Resource_55oaj"]
+script = ExtResource("2_onvjj")
+item = ExtResource("5_5knoi")
+quantity = 2
+
+[resource]
+script = ExtResource("6_ho00q")
+id = &"large_chest"
+display_name = "Large Chest"
+description = "24 slots of iron-bound storage."
+icon = ExtResource("1_wxfxj")
+category = 3
+materials = Array[ExtResource("2_onvjj")]([SubResource("Resource_iyx4j"), SubResource("Resource_wmqlq"), SubResource("Resource_55oaj")])
+placement = 2
+footprint = Vector3(1.2, 0.8, 0.7)
+max_health = 160
+unlocks = PackedStringArray()
+behaviour = 3
+container_slots = 24
+parts = [{
+"at": [0, 0, 0],
+"box": [1.2, 0.6, 0.7],
+"mat": "planks"
+}, {
+"at": [0, 0.6, 0],
+"box": [1.2, 0.16, 0.7],
+"mat": "floorboards"
+}, {
+"at": [-0.45, 0, 0],
+"box": [0.06, 0.78, 0.74],
+"mat": "iron_plate"
+}, {
+"at": [0.45, 0, 0],
+"box": [0.06, 0.78, 0.74],
+"mat": "iron_plate"
+}]
+sort_order = 26

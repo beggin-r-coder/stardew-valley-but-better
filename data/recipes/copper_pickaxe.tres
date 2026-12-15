@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_e15we"]
+[ext_resource type="Resource" path="res://data/items/copper_ingot.tres" id="2_1im2o"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_5vqtc"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_tc2jo"]
+[ext_resource type="Resource" path="res://data/items/copper_pickaxe.tres" id="5_w5q78"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_offif"]
+
+[sub_resource type="Resource" id="Resource_5fsjg"]
+script = ExtResource("1_e15we")
+item = ExtResource("2_1im2o")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_hduh8"]
+script = ExtResource("1_e15we")
+item = ExtResource("3_5vqtc")
+
+[sub_resource type="Resource" id="Resource_40how"]
+script = ExtResource("1_e15we")
+item = ExtResource("4_tc2jo")
+
+[resource]
+script = ExtResource("6_offif")
+id = &"copper_pickaxe"
+display_name = "Copper Pickaxe"
+ingredients = Array[ExtResource("1_e15we")]([SubResource("Resource_5fsjg"), SubResource("Resource_hduh8"), SubResource("Resource_40how")])
+output_item = ExtResource("5_w5q78")
+crafting_duration = 1.0
+required_station = &"anvil"
+unlock_requirements = PackedStringArray()
+sort_order = 101
+alt_stations = PackedStringArray()

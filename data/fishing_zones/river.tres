@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="FishingZoneDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="1_hrcx4"]
+[ext_resource type="Resource" path="res://data/fish/minnow.tres" id="2_sv8e4"]
+[ext_resource type="Resource" path="res://data/fish/river_perch.tres" id="3_p73jk"]
+[ext_resource type="Resource" path="res://data/fish/trout.tres" id="4_uwtpt"]
+[ext_resource type="Resource" path="res://data/fish/silverfin.tres" id="5_rqjhl"]
+[ext_resource type="Script" path="res://scripts/fishing/fishing_zone_definition.gd" id="6_w07i8"]
+
+[resource]
+script = ExtResource("6_w07i8")
+id = &"river"
+display_name = "Whisperwind River"
+fish = Array[ExtResource("1_hrcx4")]([ExtResource("2_sv8e4"), ExtResource("3_p73jk"), ExtResource("4_uwtpt"), ExtResource("5_rqjhl")])

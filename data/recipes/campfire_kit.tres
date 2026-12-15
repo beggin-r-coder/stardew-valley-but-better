@@ -25,3 +25,4 @@ output_item = ExtResource("4_ulfa8")
 crafting_duration = 1.0
 unlock_requirements = PackedStringArray()
 sort_order = 30
+alt_stations = PackedStringArray()

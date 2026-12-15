@@ -199,6 +199,14 @@ environment/defaults/default_clear_color=Color(0.36, 0.48, 0.44, 1)
 
 [shader_globals]
 
+build_cut={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+build_cut_fwd={
+"type": "vec2",
+"value": Vector2(0, -1)
+}
 player_position={
 "type": "vec3",
 "value": Vector3(0, 0, 0)

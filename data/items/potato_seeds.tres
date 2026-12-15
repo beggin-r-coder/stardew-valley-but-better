@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/potato_seeds.png" id="1_tpawx"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_harc4"]
+
+[resource]
+script = ExtResource("2_harc4")
+id = &"potato_seeds"
+display_name = "Potato Seeds"
+description = "Plant on tilled soil and keep watered."
+icon = ExtResource("1_tpawx")
+tags = PackedStringArray("seed")
+seed_crop = &"potato"

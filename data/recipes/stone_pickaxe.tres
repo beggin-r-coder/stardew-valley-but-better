@@ -31,3 +31,4 @@ crafting_duration = 1.4
 required_station = &"workbench"
 unlock_requirements = PackedStringArray()
 sort_order = 50
+alt_stations = PackedStringArray()

@@ -10,4 +10,5 @@ display_name = "Wooden Planks"
 description = "Evenly split boards for building and tools."
 icon = ExtResource("1_61te6")
 rarity = 1
-tags = PackedStringArray("material", "refined")
+tags = PackedStringArray("material", "refined", "fuel")
+fuel_hours = 0.4

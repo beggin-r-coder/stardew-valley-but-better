@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/copper_fishing_rod.png" id="1_tdvb4"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_vys3w"]
+
+[resource]
+script = ExtResource("2_vys3w")
+id = &"copper_fishing_rod"
+display_name = "Copper Fishing Rod"
+description = "Copper fittings and a stronger line. Lands rare fish."
+icon = ExtResource("1_tdvb4")
+category = 2
+rarity = 1
+max_stack_size = 1
+tags = PackedStringArray("tool")
+tool_type = &"fishing_rod"
+tool_efficiency = 1.4
+tool_tier = 2
+max_durability = 240

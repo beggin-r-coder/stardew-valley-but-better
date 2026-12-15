@@ -18,6 +18,11 @@ signal respawned
 signal rest_completed(spot: Node3D)
 signal item_crafted(recipe_id: StringName)
 signal hit_taken(amount: float)
+## Phase 3
+signal sleep_requested(spot: Node3D)
+signal tool_use_requested(item: ItemDefinition, slot: int)
+signal fish_caught(fish: FishDefinition, weight: float)
+signal tool_broken(item: ItemDefinition)
 
 ## Hold the attack button at least this long for a heavy attack.
 const HEAVY_HOLD := 0.28
@@ -40,6 +45,8 @@ const UNARMED_DAMAGE := 3.0
 var inventory: Inventory
 var equipment: Equipment
 var progression: Progression
+var buffs: BuffSystem
+var survival: Survival
 var hitbox: Hitbox
 var hurtbox: Hurtbox
 var input_buffer := InputBuffer.new()
@@ -101,7 +108,19 @@ func _ready() -> void:
 	machine.register(&"dead", DeadState.new(), self)
 	machine.register(&"rest", RestState.new(), self)
 	machine.register(&"use", UseItemState.new(), self)
+	machine.register(&"tool", ToolState.new(), self)
+	machine.register(&"sit", SitState.new(), self)
+	machine.register(&"fish", FishingState.new(), self)
 	machine.change(&"idle")
+	buffs = BuffSystem.new()
+	buffs.name = "Buffs"
+	add_child(buffs)
+	buffs.setup(stats)
+	survival = Survival.new()
+	survival.name = "Survival"
+	add_child(survival)
+	survival.setup(stats, buffs)
+	buffs.buffs_changed.connect(survival._apply)
 	detector.focus_changed.connect(func(t: Interactable) -> void: focus_changed.emit(t))
 	stats.died.connect(_on_died)
 	var grass := GrassTrail.new()
@@ -192,7 +211,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			machine.current.on_interact_pressed()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("use_item"):
-		use_selected_item()
+		if machine.current is FishingState:
+			(machine.current as FishingState).press()
+		else:
+			use_selected_item()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("hotbar_next"):
 		inventory.select_hotbar(inventory.selected_hotbar + 1)
@@ -269,7 +291,8 @@ func set_controls_enabled(on: bool) -> void:
 	if not on:
 		_attack_down_at = -1.0
 		input_buffer.clear()
-		if machine.current_name in [&"gather", &"interact", &"dead", &"attack", &"dodge", &"hurt", &"use", &"rest"]:
+		if machine.current_name in [&"gather", &"interact", &"dead", &"attack", &"dodge", &"hurt", &"use", &"rest",
+				&"tool", &"fish", &"sit"]:
 			return
 		machine.change(&"disabled")
 	elif machine.current_name == &"disabled":
@@ -277,7 +300,8 @@ func set_controls_enabled(on: bool) -> void:
 
 
 func is_busy() -> bool:
-	return machine.current_name in [&"gather", &"interact", &"attack", &"dodge", &"hurt", &"dead", &"use", &"rest"]
+	return machine.current_name in [&"gather", &"interact", &"attack", &"dodge", &"hurt", &"dead", &"use", &"rest",
+		&"tool", &"fish", &"sit"]
 
 
 func is_in_combat_action() -> bool:
@@ -289,13 +313,42 @@ func has_tool(tool_type: StringName) -> bool:
 	return best_tool(tool_type) != null
 
 
-## Best tool of a type, equipped or carried.
+## Best working (not broken) tool of a type, equipped or carried.
 func best_tool(tool_type: StringName) -> ItemDefinition:
 	var best := inventory.best_tool(tool_type)
 	var eq := equipment.get_item(&"main_hand")
-	if eq and eq.tool_type == tool_type and (best == null or eq.tool_efficiency >= best.tool_efficiency):
+	if eq and eq.tool_type == tool_type and not equipment.is_broken(&"main_hand") and (best == null
+			or eq.tool_tier > best.tool_tier or (eq.tool_tier == best.tool_tier and eq.tool_efficiency >= best.tool_efficiency)):
 		best = eq
 	return best
+
+
+## Uses up durability on the tool that best_tool() returned. No-op for tools
+## without durability or when Settings.tool_durability is off.
+func wear_tool(tool_type: StringName, amount := 1) -> void:
+	if not Settings.tool_durability:
+		return
+	var tool := best_tool(tool_type)
+	if tool == null or not tool.has_durability():
+		return
+	var eq := equipment.get_item(&"main_hand")
+	if eq == tool and equipment.durability.has(&"main_hand"):
+		if equipment.wear(&"main_hand", amount):
+			_on_tool_broke(tool)
+		return
+	var slot := inventory.best_tool_slot(tool_type)
+	var st := inventory.get_slot(slot)
+	if st and st.durability > 0:
+		st.durability = maxi(st.durability - amount, 0)
+		inventory.slot_changed.emit(slot)
+		if st.durability == 0:
+			_on_tool_broke(st.item)
+
+
+func _on_tool_broke(item: ItemDefinition) -> void:
+	notify_text("Your %s broke! Repair it at a workbench." % item.display_name, true, item.icon)
+	Sound.play(&"ui_error")
+	tool_broken.emit(item)
 
 
 # ================================================================== combat
@@ -403,6 +456,9 @@ func build_hit(a: AttackDefinition, hb: Hurtbox) -> HitInfo:
 
 
 func on_attack_landed(a: AttackDefinition, info: HitInfo) -> void:
+	var w := equipment.get_item(&"main_hand")
+	if w and w.has_durability() and Settings.tool_durability and equipment.wear(&"main_hand", 1):
+		_on_tool_broke(w)
 	CombatFeel.hitstop(a.hitstop * (1.3 if info.crit else 1.0))
 	CombatFeel.shake(info.direction, a.shake * (1.4 if info.crit else 1.0))
 	CombatFeel.spark(info.position)
@@ -505,11 +561,20 @@ func use_selected_item() -> void:
 	if stack == null or is_busy():
 		return
 	var item := stack.item
+	var slot := inventory.hotbar[inventory.selected_hotbar]
+	if stack.is_broken():
+		notify_text("Your %s is broken. Repair it at a workbench." % item.display_name, true)
+		Sound.play(&"ui_error")
+		return
+	if item.is_seed() or item.tool_type in [&"hoe", &"watering_can", &"fishing_rod", &"hammer"]:
+		tool_use_requested.emit(item, slot)
+		return
 	if item.is_consumable():
-		if item.restores_health > 0.0 and stats.health >= stats.max_health and item.restores_stamina <= 0.0:
+		if item.restores_health > 0.0 and stats.health >= stats.max_health and item.restores_stamina <= 0.0 \
+				and item.restores_hunger <= 0.0 and item.buff == null:
 			notify_text("Already at full health", true)
 			return
-		machine.change(&"use", {"slot": inventory.hotbar[inventory.selected_hotbar], "item": item})
+		machine.change(&"use", {"slot": slot, "item": item})
 	elif item.is_placeable():
 		place_requested.emit(item, global_position + facing_vector() * 1.3)
 	elif item.is_equippable():
@@ -534,7 +599,15 @@ func apply_consumable(slot: int, item: ItemDefinition) -> void:
 	stats.restore_stamina(item.restores_stamina)
 	if item.restores_health > 0.0:
 		CombatFeel.text_popup(global_position + Vector3(0, 1.5, 0), "+%d" % int(item.restores_health))
-	notify_text("Used %s" % item.display_name, false, item.icon)
+	if item.restores_hunger > 0.0 and survival:
+		survival.eat(item.restores_hunger)
+	if item.buff and buffs:
+		var why := buffs.apply(item.buff)
+		if why == "":
+			CombatFeel.text_popup(global_position + Vector3(0, 1.8, 0), item.buff.display_name, item.buff.color)
+		else:
+			notify_text(why, true)
+	notify_text("%s %s" % ["Ate" if item.has_tag(&"food") else "Used", item.display_name], false, item.icon)
 	Sound.play(&"pickup", 0.8)
 
 
@@ -550,7 +623,8 @@ func notify_text(text: String, warning := false, icon: Texture2D = null) -> void
 func to_dict() -> Dictionary:
 	var p := global_position
 	var d := {"position": [p.x, p.y, p.z], "facing": anim.direction, "stats": stats.to_dict(),
-		"progression": progression.to_dict(), "equipment": equipment.to_dict()}
+		"progression": progression.to_dict(), "equipment": equipment.to_dict(),
+		"survival": survival.to_dict(), "buffs": buffs.to_dict()}
 	if checkpoint != Vector3.INF:
 		d["checkpoint"] = [checkpoint.x, checkpoint.y, checkpoint.z]
 	return d
@@ -566,6 +640,8 @@ func load_dict(d: Dictionary) -> void:
 	progression.load_dict(d.get("progression", {}))
 	equipment.load_dict(d.get("equipment", {}), Registry.item_resolver())
 	stats.load_dict(d.get("stats", {}))
+	survival.load_dict(d.get("survival", {}) if d.get("survival") is Dictionary else {})
+	buffs.load_list(d.get("buffs", []) if d.get("buffs") is Array else [])
 	var cp: Variant = d.get("checkpoint")
 	checkpoint = Vector3(float(cp[0]), float(cp[1]), float(cp[2])) if cp is Array and cp.size() == 3 else Vector3.INF
 	_grace = 0.0

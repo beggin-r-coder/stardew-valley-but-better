@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_wall.png" id="1_bcadf"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_lovxi"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_jnpcr"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_7ma0y"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_unwp1"]
+
+[sub_resource type="Resource" id="Resource_xypf5"]
+script = ExtResource("2_lovxi")
+item = ExtResource("3_jnpcr")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_roasu"]
+script = ExtResource("2_lovxi")
+item = ExtResource("4_7ma0y")
+quantity = 2
+
+[resource]
+script = ExtResource("5_unwp1")
+id = &"wall"
+display_name = "Timber Wall"
+description = "Plaster panel in a timber frame."
+icon = ExtResource("1_bcadf")
+materials = Array[ExtResource("2_lovxi")]([SubResource("Resource_xypf5"), SubResource("Resource_roasu")])
+placement = 5
+footprint = Vector3(2, 2.4, 0.2)
+max_health = 180
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [2.0, 2.4, 0.16],
+"mat": "plaster"
+}, {
+"at": [-0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0, 2.26, 0],
+"box": [2.0, 0.14, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0, 0, 0],
+"box": [2.0, 0.14, 0.22],
+"mat": "timber_beam"
+}]
+sort_order = 3

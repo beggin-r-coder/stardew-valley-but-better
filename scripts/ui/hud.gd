@@ -38,6 +38,18 @@ var _death: Control
 var _death_sub: Label
 var _stamina_flash := 0.0
 var _title_tw: Tween
+# ---- Phase 3
+var weather: Node
+var _hunger_row: Control
+var _hunger_bar: ProgressBar
+var _fatigue_bar: ProgressBar
+var _status_label: Label
+var _buff_box: HBoxContainer
+var _fish_box: PanelContainer
+var _fish_msg: Label
+var _fish_tension: ProgressBar
+var _fish_progress: ProgressBar
+var _fade: ColorRect
 
 
 func _ready() -> void:
@@ -53,6 +65,7 @@ func _ready() -> void:
 	_build_dialog()
 	_build_top_right()
 	_build_phase2()
+	_build_phase3()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
@@ -78,6 +91,9 @@ func bind(p: Player, t: WorldTime, region_name: String) -> void:
 	p.progression.leveled_up.connect(_on_level_up)
 	p.hit_taken.connect(_on_hit_taken)
 	_on_xp(p.progression.xp, p.progression.xp_needed(), p.progression.level)
+	p.survival.changed.connect(_on_survival)
+	p.buffs.buffs_changed.connect(_refresh_buffs)
+	_on_survival(p.survival.hunger, p.survival.fatigue)
 
 
 # ------------------------------------------------------------------ build
@@ -219,7 +235,7 @@ func _build_top_right() -> void:
 	_top_right.add_theme_constant_override("separation", 8)
 	root.add_child(_top_right)
 	_hint = UIKit.label("", 12, UIKit.TEXT_DIM, true)
-	_hint.text = "[J/Click] Attack (hold: heavy)   [Space] Dodge   [Tab] Bag & gear   [C] Craft   [Esc] Menu"
+	_hint.text = "[J/Click] Attack   [Space] Dodge   [Q] Use item   [B] Build   [Tab] Bag   [C] Craft   [Esc] Menu"
 	_top_right.add_child(_hint)
 
 
@@ -288,6 +304,109 @@ void fragment() {
 	col.add_child(b)
 	_death.add_child(col)
 	root.add_child(_death)
+
+
+func _build_phase3() -> void:
+	var vit := root.get_node("Vitals") as VBoxContainer
+	_hunger_row = HBoxContainer.new()
+	(_hunger_row as HBoxContainer).add_theme_constant_override("separation", 6)
+	var hl := UIKit.label("FD", 11, UIKit.TEXT_DIM, true)
+	hl.custom_minimum_size.x = 22
+	_hunger_row.add_child(hl)
+	_hunger_bar = _bar(Color(0.88, 0.62, 0.3))
+	_hunger_bar.custom_minimum_size = Vector2(80, 6)
+	_hunger_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hunger_row.add_child(_hunger_bar)
+	_fatigue_bar = _bar(Color(0.55, 0.6, 0.9))
+	_fatigue_bar.custom_minimum_size = Vector2(80, 6)
+	_fatigue_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hunger_row.add_child(_fatigue_bar)
+	vit.add_child(_hunger_row)
+	vit.move_child(_hunger_row, 4)
+	_status_label = UIKit.label("", 12, UIKit.BAD, true)
+	vit.add_child(_status_label)
+	_buff_box = HBoxContainer.new()
+	_buff_box.add_theme_constant_override("separation", 6)
+	vit.add_child(_buff_box)
+	_fish_box = UIKit.panel()
+	_fish_box.name = "FishMeter"
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	_fish_box.add_child(v)
+	_fish_msg = UIKit.label("", 15, UIKit.TEXT, true)
+	_fish_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_fish_msg)
+	var r1 := HBoxContainer.new()
+	r1.add_child(UIKit.label("Tension", 12, UIKit.TEXT_DIM))
+	_fish_tension = _bar(UIKit.BAD)
+	_fish_tension.custom_minimum_size = Vector2(220, 10)
+	_fish_tension.max_value = 1.0
+	r1.add_child(_fish_tension)
+	v.add_child(r1)
+	var r2 := HBoxContainer.new()
+	r2.add_child(UIKit.label("Catch  ", 12, UIKit.TEXT_DIM))
+	_fish_progress = _bar(UIKit.GOOD)
+	_fish_progress.custom_minimum_size = Vector2(220, 10)
+	_fish_progress.max_value = 1.0
+	r2.add_child(_fish_progress)
+	v.add_child(r2)
+	_fish_box.visible = false
+	root.add_child(_fish_box)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.02, 0.02, 0.04, 0.0)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
+
+
+func _on_survival(hunger: float, fatigue: float) -> void:
+	_hunger_row.visible = player != null and player.survival.enabled()
+	_hunger_bar.max_value = 100.0
+	_hunger_bar.value = hunger
+	_fatigue_bar.max_value = 100.0
+	_fatigue_bar.value = 100.0 - fatigue
+	_status_label.text = player.survival.status_text() if player else ""
+	_status_label.visible = _status_label.text != ""
+
+
+func _refresh_buffs() -> void:
+	for c in _buff_box.get_children():
+		c.queue_free()
+	if player == null:
+		return
+	for e in player.buffs.active:
+		var d: BuffDefinition = e.def
+		var l := UIKit.label("%s %ds" % [d.display_name, int(e.left)], 11, d.color, true)
+		l.set_meta(&"buff", e)
+		_buff_box.add_child(l)
+
+
+## Full-screen fade (sleep, mine transitions). Returns the tween to await.
+func fade(to_black: bool, seconds := 0.45) -> Tween:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0 if to_black else 0.0, seconds)
+	return tw
+
+
+func _update_phase3() -> void:
+	if player == null:
+		return
+	for c in _buff_box.get_children():
+		var e: Dictionary = c.get_meta(&"buff", {})
+		if not e.is_empty():
+			(c as Label).text = "%s %ds" % [(e.def as BuffDefinition).display_name, maxi(int(e.left), 0)]
+	var fs := player.machine.current as FishingState
+	_fish_box.visible = fs != null and fs.message != ""
+	if fs:
+		_fish_msg.text = fs.message
+		var reeling := fs.phase == FishingState.Phase.REELING
+		_fish_tension.get_parent().visible = reeling
+		_fish_progress.get_parent().visible = reeling
+		_fish_tension.value = fs.tension
+		_fish_progress.value = fs.progress
+		var vs := root.get_viewport_rect().size
+		_fish_box.size = _fish_box.get_combined_minimum_size()
+		_fish_box.position = Vector2(vs.x * 0.5 - _fish_box.size.x * 0.5, vs.y * 0.18)
 
 
 func _on_xp(xp: int, needed: int, level: int) -> void:
@@ -402,7 +521,11 @@ func _position_prompt() -> void:
 # ------------------------------------------------------------------ updates
 func _process(_d: float) -> void:
 	if world_time:
-		_clock.text = world_time.clock_text()
+		var w := ""
+		if weather and weather.has_method(&"display_name") and not bool(weather.get(&"underground")):
+			w = "  ·  %s" % weather.call(&"display_name")
+		_clock.text = world_time.clock_text() + w
+	_update_phase3()
 
 
 func _set_bar(b: ProgressBar, v: float, m: float) -> void:

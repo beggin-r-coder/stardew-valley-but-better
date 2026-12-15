@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_besjn"]
+[ext_resource type="Resource" path="res://data/items/copper_ore.tres" id="2_7qxx1"]
+[ext_resource type="Resource" path="res://data/items/copper_ingot.tres" id="3_epdvf"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_0bcgm"]
+
+[sub_resource type="Resource" id="Resource_itxbo"]
+script = ExtResource("1_besjn")
+item = ExtResource("2_7qxx1")
+quantity = 2
+
+[resource]
+script = ExtResource("4_0bcgm")
+id = &"smelt_copper"
+display_name = "Copper Ingot"
+ingredients = Array[ExtResource("1_besjn")]([SubResource("Resource_itxbo")])
+output_item = ExtResource("3_epdvf")
+crafting_duration = 1.0
+required_station = &"furnace"
+unlock_requirements = PackedStringArray()
+sort_order = 200
+alt_stations = PackedStringArray()
+processing_hours = 0.75
+requires_fuel = true
+category = &"smelting"
+xp = 4

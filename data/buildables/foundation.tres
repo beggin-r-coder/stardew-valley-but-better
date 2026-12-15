@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_foundation.png" id="1_h8fpg"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_eb3h4"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_2dri8"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="4_qjteq"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_cjq8x"]
+
+[sub_resource type="Resource" id="Resource_1b80k"]
+script = ExtResource("2_eb3h4")
+item = ExtResource("3_2dri8")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_0ohsu"]
+script = ExtResource("2_eb3h4")
+item = ExtResource("4_qjteq")
+quantity = 2
+
+[resource]
+script = ExtResource("5_cjq8x")
+id = &"foundation"
+display_name = "Wooden Foundation"
+description = "A raised timber base. Walls and floors snap to it on a 2 m grid."
+icon = ExtResource("1_h8fpg")
+materials = Array[ExtResource("2_eb3h4")]([SubResource("Resource_1b80k"), SubResource("Resource_0ohsu")])
+placement = 3
+footprint = Vector3(2, 0.2, 2)
+max_health = 220
+unlocks = PackedStringArray()
+provides_floor = true
+parts = [{
+"at": [0, -1.62, 0],
+"box": [2.0, 1.5, 2.0],
+"mat": "timber_beam"
+}, {
+"at": [0, -0.12, 0],
+"box": [2.0, 0.12, 2.0],
+"mat": "floorboards"
+}]
+xp = 3

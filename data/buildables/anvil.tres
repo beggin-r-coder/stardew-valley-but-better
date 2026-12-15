@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_anvil.png" id="1_xaoov"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_uyr6f"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_lxoej"]
+[ext_resource type="Resource" path="res://data/items/copper_ingot.tres" id="4_t386u"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_1uqmc"]
+
+[sub_resource type="Resource" id="Resource_in2mn"]
+script = ExtResource("2_uyr6f")
+item = ExtResource("3_lxoej")
+quantity = 8
+
+[sub_resource type="Resource" id="Resource_yplg1"]
+script = ExtResource("2_uyr6f")
+item = ExtResource("4_t386u")
+quantity = 3
+
+[resource]
+script = ExtResource("5_1uqmc")
+id = &"anvil"
+display_name = "Anvil"
+description = "Shapes copper and iron into tools."
+icon = ExtResource("1_xaoov")
+category = 2
+materials = Array[ExtResource("2_uyr6f")]([SubResource("Resource_in2mn"), SubResource("Resource_yplg1")])
+placement = 2
+footprint = Vector3(1, 0.8, 0.5)
+max_health = 300
+unlocks = PackedStringArray()
+behaviour = 4
+station_id = &"anvil"
+parts = [{
+"at": [0, 0, 0],
+"box": [0.45, 0.4, 0.45],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.4, 0],
+"box": [0.35, 0.2, 0.3],
+"mat": "iron_plate"
+}, {
+"at": [0, 0.6, 0],
+"box": [0.9, 0.2, 0.36],
+"mat": "iron_plate"
+}]
+sort_order = 30

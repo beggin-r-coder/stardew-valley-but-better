@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_torch_post.png" id="1_84ebb"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_2aosp"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_01o63"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="4_whdkp"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_axjtw"]
+
+[sub_resource type="Resource" id="Resource_w7v4i"]
+script = ExtResource("2_2aosp")
+item = ExtResource("3_01o63")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_uxra7"]
+script = ExtResource("2_2aosp")
+item = ExtResource("4_whdkp")
+
+[resource]
+script = ExtResource("5_axjtw")
+id = &"torch_post"
+display_name = "Torch Post"
+description = "An outdoor torch that burns through the night."
+icon = ExtResource("1_84ebb")
+category = 4
+materials = Array[ExtResource("2_2aosp")]([SubResource("Resource_w7v4i"), SubResource("Resource_uxra7")])
+footprint = Vector3(0.3, 1.7, 0.3)
+max_health = 50
+unlocks = PackedStringArray()
+behaviour = 7
+parts = [{
+"at": [0, 0, 0],
+"box": [0.12, 1.5, 0.12],
+"mat": "timber_beam"
+}, {
+"at": [0, 1.5, 0],
+"box": [0.2, 0.22, 0.2],
+"mat": "thatch"
+}, {
+"at": [0, 1.75, 0],
+"light": [1.0, 0.6, 0.3, 1.8, 7.0]
+}]
+sort_order = 23

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="1_yoinu"]
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="2_wee4a"]
+[ext_resource type="Resource" path="res://data/items/coal.tres" id="3_xp2y6"]
+
+[resource]
+script = ExtResource("2_wee4a")
+id = &"coal_deposit"
+display_name = "Coal Seam"
+prompt_verb = "Mine"
+yield_item = ExtResource("3_xp2y6")
+yield_min = 2
+yield_max = 3
+bonus_item = ExtResource("1_yoinu")
+bonus_chance = 0.5
+required_tool = &"pickaxe"
+required_tier = 1
+interaction_duration = 1.8
+max_harvests = 2
+respawn_seconds = 600.0
+full_prop = "coal_deposit"
+depleted_prop = "stone_node_depleted"
+gather_sound = &"stone"
+particle_color = Color(0.2, 0.2, 0.24, 1)
+blocks_movement = true
+collision_radius = 0.6
+collision_height = 0.8
+strike_health = 5.0
+gather_animation = &"mine"
+xp_kind = &"mine"

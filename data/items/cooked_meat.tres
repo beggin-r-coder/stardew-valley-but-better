@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/nourished.tres" id="1_itv25"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/cooked_meat.png" id="2_2d6wt"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_ahq8o"]
+
+[resource]
+script = ExtResource("3_ahq8o")
+id = &"cooked_meat"
+display_name = "Cooked Meat"
+description = "Seared over the fire. Hearty and simple."
+icon = ExtResource("2_2d6wt")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 15.0
+restores_stamina = 20.0
+restores_hunger = 35.0
+buff = ExtResource("1_itv25")

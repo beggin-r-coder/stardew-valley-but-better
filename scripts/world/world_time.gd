@@ -27,7 +27,9 @@ func is_night() -> bool:
 
 
 func _process(delta: float) -> void:
-	if paused or not Settings.dynamic_lighting:
+	# The clock always runs (crops, stations and survival depend on it). With static
+	# lighting (Low preset) DayNightController just updates the light less often.
+	if paused:
 		return
 	advance(delta * 24.0 / (day_length_minutes * 60.0))
 

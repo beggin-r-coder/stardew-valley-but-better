@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_hixu8"]
+[ext_resource type="Resource" path="res://data/items/carrot.tres" id="2_f08xl"]
+[ext_resource type="Resource" path="res://data/items/carrot_seeds.tres" id="3_yyqhc"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_yqsog"]
+
+[sub_resource type="Resource" id="Resource_n7awr"]
+script = ExtResource("1_hixu8")
+item = ExtResource("2_f08xl")
+
+[resource]
+script = ExtResource("4_yqsog")
+id = &"seeds_carrot"
+display_name = "Carrot Seeds"
+ingredients = Array[ExtResource("1_hixu8")]([SubResource("Resource_n7awr")])
+output_item = ExtResource("3_yyqhc")
+output_quantity = 2
+crafting_duration = 1.0
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 181
+alt_stations = PackedStringArray()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/brisk.tres" id="1_ospir"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/berry_tart.png" id="2_rsbqf"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_qtefc"]
+
+[resource]
+script = ExtResource("3_qtefc")
+id = &"berry_tart"
+display_name = "Berry Tart"
+description = "Sticky, tart and sweet. Puts a spring in your step."
+icon = ExtResource("2_rsbqf")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 10.0
+restores_stamina = 20.0
+restores_hunger = 25.0
+buff = ExtResource("1_ospir")

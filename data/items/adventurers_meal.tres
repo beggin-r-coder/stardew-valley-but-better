@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/adventurer.tres" id="1_qplcn"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/adventurers_meal.png" id="2_00um6"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_1fqcp"]
+
+[resource]
+script = ExtResource("3_1fqcp")
+id = &"adventurers_meal"
+display_name = "Adventurer's Meal"
+description = "Fish, bread and greens: everything a long day needs."
+icon = ExtResource("2_00um6")
+category = 1
+rarity = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 40.0
+restores_stamina = 50.0
+restores_hunger = 80.0
+buff = ExtResource("1_qplcn")

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/silverfin.tres" id="1_duapm"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_5vdfo"]
+
+[resource]
+script = ExtResource("2_5vdfo")
+id = &"silverfin"
+item = ExtResource("1_duapm")
+rarity = 2
+weight_min = 0.5
+weight_max = 1.4
+difficulty = 0.8
+habitats = PackedStringArray("river", "underground_lake")
+active_time = &"night"
+min_rod_tier = 2
+weight = 5.0
+value = 45
+description = "A shimmering rare fish said to rise only at night."
+cooking_tags = PackedStringArray("fish")

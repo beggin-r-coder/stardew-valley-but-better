@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_roof.png" id="1_t4518"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_8wgy5"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_uhm4w"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="4_d6vrb"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_qrx62"]
+
+[sub_resource type="Resource" id="Resource_oyhqg"]
+script = ExtResource("2_8wgy5")
+item = ExtResource("3_uhm4w")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_cyyca"]
+script = ExtResource("2_8wgy5")
+item = ExtResource("4_d6vrb")
+
+[resource]
+script = ExtResource("5_qrx62")
+id = &"roof"
+display_name = "Shingle Roof"
+description = "Rests on wall tops. Keeps the rain off."
+icon = ExtResource("1_t4518")
+materials = Array[ExtResource("2_8wgy5")]([SubResource("Resource_oyhqg"), SubResource("Resource_cyyca")])
+placement = 4
+footprint = Vector3(2, 0.6, 2)
+max_health = 160
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [2.3, 0.2, 2.3],
+"mat": "roof_shingles"
+}, {
+"at": [0, 0.2, 0],
+"box": [1.7, 0.2, 1.7],
+"mat": "roof_shingles"
+}, {
+"at": [0, 0.4, 0],
+"box": [1.0, 0.2, 1.0],
+"mat": "roof_shingles"
+}]
+sort_order = 8

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_chu1n"]
+
+[resource]
+script = ExtResource("1_chu1n")
+id = &"hearty"
+display_name = "Hearty"
+description = "+20 max health, stamina recovers 25% faster."
+color = Color(0.95, 0.6, 0.4, 1)
+group = &"food"
+tier = 2
+duration = 360.0
+stat_bonuses = {
+"max_health": 20.0
+}
+stamina_regen_mult = 1.25

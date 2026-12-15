@@ -24,3 +24,4 @@ output_item = ExtResource("4_txcnu")
 crafting_duration = 1.0
 unlock_requirements = PackedStringArray()
 sort_order = 38
+alt_stations = PackedStringArray()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_vlkqf"]
+[ext_resource type="Resource" path="res://data/items/turnip.tres" id="2_tvfr6"]
+[ext_resource type="Resource" path="res://data/items/turnip_seeds.tres" id="3_q2ecl"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_olvuq"]
+
+[sub_resource type="Resource" id="Resource_qbics"]
+script = ExtResource("1_vlkqf")
+item = ExtResource("2_tvfr6")
+
+[resource]
+script = ExtResource("4_olvuq")
+id = &"seeds_turnip"
+display_name = "Turnip Seeds"
+ingredients = Array[ExtResource("1_vlkqf")]([SubResource("Resource_qbics")])
+output_item = ExtResource("3_q2ecl")
+output_quantity = 2
+crafting_duration = 1.0
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 184
+alt_stations = PackedStringArray()

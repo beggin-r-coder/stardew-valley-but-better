@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_crate.png" id="1_xtjwm"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_o6frq"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_gdpb0"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_cjqjk"]
+
+[sub_resource type="Resource" id="Resource_e3746"]
+script = ExtResource("2_o6frq")
+item = ExtResource("3_gdpb0")
+quantity = 5
+
+[resource]
+script = ExtResource("4_cjqjk")
+id = &"resource_crate"
+display_name = "Material Crate"
+description = "20 slots, materials only. Deposit-all friendly."
+icon = ExtResource("1_xtjwm")
+category = 3
+materials = Array[ExtResource("2_o6frq")]([SubResource("Resource_e3746")])
+placement = 2
+footprint = Vector3(0.9, 0.9, 0.9)
+unlocks = PackedStringArray()
+behaviour = 3
+container_slots = 20
+container_filter = &"materials"
+parts = [{
+"at": [0, 0, 0],
+"box": [0.9, 0.9, 0.9],
+"mat": "floorboards"
+}, {
+"at": [0, 0.8, 0],
+"box": [0.92, 0.1, 0.92],
+"mat": "timber_beam"
+}]
+sort_order = 27

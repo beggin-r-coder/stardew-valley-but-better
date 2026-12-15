@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_stove.png" id="1_i0c8w"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_4fkpj"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_2v4lo"]
+[ext_resource type="Resource" path="res://data/items/iron_ingot.tres" id="4_3fnlu"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="5_f25q2"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="6_7uc31"]
+
+[sub_resource type="Resource" id="Resource_s35ev"]
+script = ExtResource("2_4fkpj")
+item = ExtResource("3_2v4lo")
+quantity = 10
+
+[sub_resource type="Resource" id="Resource_w0qii"]
+script = ExtResource("2_4fkpj")
+item = ExtResource("4_3fnlu")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_2oo1h"]
+script = ExtResource("2_4fkpj")
+item = ExtResource("5_f25q2")
+quantity = 2
+
+[resource]
+script = ExtResource("6_7uc31")
+id = &"stove"
+display_name = "Kitchen Stove"
+description = "Bakes bread and cooks every recipe. Needs fuel."
+icon = ExtResource("1_i0c8w")
+category = 2
+materials = Array[ExtResource("2_4fkpj")]([SubResource("Resource_s35ev"), SubResource("Resource_w0qii"), SubResource("Resource_2oo1h")])
+placement = 2
+footprint = Vector3(1.2, 1.1, 0.8)
+max_health = 260
+required_level = 3
+unlocks = PackedStringArray()
+behaviour = 5
+station_id = &"stove"
+parts = [{
+"at": [0, 0, 0],
+"box": [1.2, 0.9, 0.8],
+"mat": "red_bricks"
+}, {
+"at": [0, 0.9, 0],
+"box": [1.2, 0.08, 0.8],
+"mat": "iron_plate"
+}, {
+"at": [0.35, 0.98, -0.2],
+"box": [0.3, 0.9, 0.3],
+"mat": "red_bricks"
+}, {
+"at": [-0.2, 0.2, 0.4],
+"box": [0.45, 0.3, 0.04],
+"collide": false,
+"mat": "iron_plate"
+}, {
+"at": [-0.2, 0.35, 0.6],
+"light": [1.0, 0.5, 0.2, 0.8, 2.5]
+}]
+sort_order = 34

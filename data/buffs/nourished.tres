@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_7v4yc"]
+
+[resource]
+script = ExtResource("1_7v4yc")
+id = &"nourished"
+display_name = "Nourished"
+description = "Stamina recovers 20% faster."
+color = Color(0.95, 0.8, 0.45, 1)
+group = &"food"
+duration = 240.0
+stamina_regen_mult = 1.2

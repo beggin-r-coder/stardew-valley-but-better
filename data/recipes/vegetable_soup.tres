@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_nnw3n"]
+[ext_resource type="Resource" path="res://data/items/carrot.tres" id="2_vm3ux"]
+[ext_resource type="Resource" path="res://data/items/potato.tres" id="3_r637d"]
+[ext_resource type="Resource" path="res://data/items/turnip.tres" id="4_c05d1"]
+[ext_resource type="Resource" path="res://data/items/vegetable_soup.tres" id="5_f7mur"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_dwfu3"]
+
+[sub_resource type="Resource" id="Resource_int0f"]
+script = ExtResource("1_nnw3n")
+item = ExtResource("2_vm3ux")
+
+[sub_resource type="Resource" id="Resource_tst4j"]
+script = ExtResource("1_nnw3n")
+item = ExtResource("3_r637d")
+
+[sub_resource type="Resource" id="Resource_5w2y8"]
+script = ExtResource("1_nnw3n")
+item = ExtResource("4_c05d1")
+
+[resource]
+script = ExtResource("6_dwfu3")
+id = &"vegetable_soup"
+display_name = "Vegetable Soup"
+ingredients = Array[ExtResource("1_nnw3n")]([SubResource("Resource_int0f"), SubResource("Resource_tst4j"), SubResource("Resource_5w2y8")])
+output_item = ExtResource("5_f7mur")
+crafting_duration = 1.0
+required_station = &"cooking_pot"
+unlock_requirements = PackedStringArray()
+sort_order = 310
+alt_stations = PackedStringArray("stove")
+processing_hours = 0.5
+requires_fuel = true
+category = &"cooking"
+xp = 5

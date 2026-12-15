@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_doorway.png" id="1_516ne"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_jwpdo"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_1baot"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_1dsqt"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_aevts"]
+
+[sub_resource type="Resource" id="Resource_0bo6n"]
+script = ExtResource("2_jwpdo")
+item = ExtResource("3_1baot")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_5vu11"]
+script = ExtResource("2_jwpdo")
+item = ExtResource("4_1dsqt")
+quantity = 2
+
+[resource]
+script = ExtResource("5_aevts")
+id = &"doorway"
+display_name = "Doorway Wall"
+description = "A wall with a door opening. Fit a door into it."
+icon = ExtResource("1_516ne")
+materials = Array[ExtResource("2_jwpdo")]([SubResource("Resource_0bo6n"), SubResource("Resource_5vu11")])
+placement = 5
+footprint = Vector3(2, 2.4, 0.2)
+max_health = 160
+unlocks = PackedStringArray()
+is_doorway = true
+parts = [{
+"at": [-0.725, 0, 0],
+"box": [0.55, 2.4, 0.16],
+"mat": "plaster"
+}, {
+"at": [0.725, 0, 0],
+"box": [0.55, 2.4, 0.16],
+"mat": "plaster"
+}, {
+"at": [0, 2.1, 0],
+"box": [0.9, 0.3, 0.16],
+"mat": "plaster"
+}, {
+"at": [-0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [-0.46, 0, 0],
+"box": [0.12, 2.1, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0.46, 0, 0],
+"box": [0.12, 2.1, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0, 2.26, 0],
+"box": [2.0, 0.14, 0.22],
+"mat": "timber_beam"
+}]
+sort_order = 6

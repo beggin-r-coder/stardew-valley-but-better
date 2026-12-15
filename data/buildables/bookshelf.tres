@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_bookshelf.png" id="1_g4ovg"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_ywia3"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_w2brj"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_hr4ev"]
+
+[sub_resource type="Resource" id="Resource_0vkoa"]
+script = ExtResource("2_ywia3")
+item = ExtResource("3_w2brj")
+quantity = 5
+
+[resource]
+script = ExtResource("4_hr4ev")
+id = &"bookshelf"
+display_name = "Bookshelf"
+description = "Shelves of well-thumbed books."
+icon = ExtResource("1_g4ovg")
+category = 1
+materials = Array[ExtResource("2_ywia3")]([SubResource("Resource_0vkoa")])
+placement = 2
+footprint = Vector3(1, 1.8, 0.4)
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [1.0, 1.8, 0.4],
+"mat": "planks"
+}, {
+"at": [0, 0.35, 0.2],
+"box": [0.8, 0.28, 0.04],
+"collide": false,
+"mat": "rug"
+}, {
+"at": [0, 0.95, 0.2],
+"box": [0.8, 0.28, 0.04],
+"collide": false,
+"mat": "linen"
+}, {
+"at": [0, 1.4, 0.2],
+"box": [0.8, 0.28, 0.04],
+"collide": false,
+"mat": "thatch"
+}]
+sort_order = 19

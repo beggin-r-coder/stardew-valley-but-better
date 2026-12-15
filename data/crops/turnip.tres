@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/turnip.tres" id="1_124lj"]
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="2_yqa18"]
+[ext_resource type="Resource" path="res://data/items/turnip_seeds.tres" id="3_dslv3"]
+
+[resource]
+script = ExtResource("2_yqa18")
+id = &"turnip"
+display_name = "Turnip"
+seed_item = ExtResource("3_dslv3")
+harvest_item = ExtResource("1_124lj")
+growth_hours = 20.0
+stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
+seed_return_chance = 0.4
+seasons = PackedStringArray()
+atlas_row = 4
+xp = 2

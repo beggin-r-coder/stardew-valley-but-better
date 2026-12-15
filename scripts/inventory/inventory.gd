@@ -15,6 +15,9 @@ var hotbar_size: int
 var _slots: Array = []
 var hotbar: PackedInt32Array = PackedInt32Array()
 var selected_hotbar: int = 0
+## Optional (ItemDefinition) -> bool: containers that only take some items
+## (resource crate, food storage). Checked by every add path.
+var accept_filter: Callable
 
 
 func _init(p_capacity: int = 24, p_hotbar_size: int = 6) -> void:
@@ -54,17 +57,66 @@ func has_tool(tool_type: StringName) -> bool:
 	return best_tool(tool_type) != null
 
 
+## Best usable (not broken) tool of a type: highest tier, then efficiency.
 func best_tool(tool_type: StringName) -> ItemDefinition:
-	var best: ItemDefinition = null
-	for s in _slots:
-		if s != null and s.item.tool_type == tool_type:
-			if best == null or s.item.tool_efficiency > best.tool_efficiency:
-				best = s.item
+	var i := best_tool_slot(tool_type)
+	return null if i < 0 else (_slots[i] as ItemStack).item
+
+
+func best_tool_slot(tool_type: StringName) -> int:
+	var best := -1
+	for i in capacity:
+		var s: ItemStack = _slots[i]
+		if s != null and s.item.tool_type == tool_type and not s.is_broken():
+			if best < 0:
+				best = i
+				continue
+			var b: ItemDefinition = (_slots[best] as ItemStack).item
+			if s.item.tool_tier > b.tool_tier or (s.item.tool_tier == b.tool_tier and s.item.tool_efficiency > b.tool_efficiency):
+				best = i
 	return best
+
+
+func accepts(item: ItemDefinition) -> bool:
+	return item != null and (not accept_filter.is_valid() or bool(accept_filter.call(item)))
+
+
+## Total quantity of items carrying `tag` (recipe ingredients like "any fish").
+func count_tag(tag: StringName) -> int:
+	var total := 0
+	for s in _slots:
+		if s != null and s.item.has_tag(tag):
+			total += s.quantity
+	return total
+
+
+## Removes `quantity` items carrying `tag` (last stacks first). All-or-nothing.
+func remove_tag(tag: StringName, quantity: int) -> bool:
+	if quantity <= 0:
+		return true
+	if count_tag(tag) < quantity:
+		return false
+	var remaining := quantity
+	for i in range(capacity - 1, -1, -1):
+		var s: ItemStack = _slots[i]
+		if s != null and s.item.has_tag(tag):
+			var take := mini(remaining, s.quantity)
+			s.quantity -= take
+			remaining -= take
+			if s.quantity <= 0:
+				_slots[i] = null
+				_unassign_hotbar_slot(i)
+			slot_changed.emit(i)
+			if remaining == 0:
+				break
+	changed.emit()
+	return true
 
 
 ## How many of `item` could be added right now.
 func space_for(item: ItemDefinition) -> int:
+	if not accepts(item):
+		return 0
 	var space := 0
 	for s in _slots:
 		if s == null:
@@ -90,7 +142,7 @@ func used_slots() -> int:
 ## Adds up to `quantity`, stacking into existing stacks first.
 ## Returns the quantity that did NOT fit (0 on full success).
 func add_item(item: ItemDefinition, quantity: int) -> int:
-	if item == null or quantity <= 0:
+	if item == null or quantity <= 0 or not accepts(item):
 		return quantity
 	var remaining := quantity
 	# 1) top up existing stacks
@@ -126,6 +178,82 @@ func add_item_atomic(item: ItemDefinition, quantity: int) -> bool:
 	var left := add_item(item, quantity)
 	assert(left == 0)
 	return true
+
+
+## Adds one specific stack, keeping its per-instance state (durability, charge).
+## Stateless stacks merge like add_item. All-or-nothing; the caller removes the
+## source only after this returns true.
+func add_stack(stack: ItemStack) -> bool:
+	if stack == null or stack.is_empty() or not accepts(stack.item):
+		return false
+	if not stack.has_state():
+		return add_item_atomic(stack.item, stack.quantity)
+	for i in capacity:
+		if _slots[i] == null:
+			_slots[i] = stack.duplicate_stack()
+			slot_changed.emit(i)
+			_auto_assign_hotbar(i)
+			changed.emit()
+			return true
+	return false
+
+
+## Removes and returns the whole stack in a slot (null if empty).
+func take_slot(index: int) -> ItemStack:
+	var s: ItemStack = get_slot(index)
+	if s == null:
+		return null
+	_slots[index] = null
+	_unassign_hotbar_slot(index)
+	slot_changed.emit(index)
+	changed.emit()
+	return s
+
+
+## Sorts by category, then name, merging partial stacks. Slots the hotbar points
+## at stay where they are (keeps the player's hotbar intact).
+func sort() -> void:
+	var pinned := {}
+	for h in hotbar:
+		if h >= 0:
+			pinned[h] = true
+	var loose: Array = []
+	for i in capacity:
+		if not pinned.has(i) and _slots[i] != null:
+			loose.append(_slots[i])
+			_slots[i] = null
+	# merge stateless partial stacks of the same item
+	var merged: Array = []
+	for st in loose:
+		var s: ItemStack = st
+		var done := false
+		if not s.has_state():
+			for m in merged:
+				var t: ItemStack = m
+				if t.item.id == s.item.id and not t.has_state() and t.quantity < t.item.max_stack_size:
+					var mv := mini(s.quantity, t.item.max_stack_size - t.quantity)
+					t.quantity += mv
+					s.quantity -= mv
+					if s.quantity <= 0:
+						done = true
+						break
+		if not done:
+			merged.append(s)
+	merged.sort_custom(func(a: ItemStack, b: ItemStack) -> bool:
+		if a.item.category != b.item.category:
+			return a.item.category < b.item.category
+		if a.item.display_name != b.item.display_name:
+			return a.item.display_name < b.item.display_name
+		return a.quantity > b.quantity)
+	var k := 0
+	for i in capacity:
+		if pinned.has(i):
+			continue
+		_slots[i] = merged[k] if k < merged.size() else null
+		k += 1
+	for i in capacity:
+		slot_changed.emit(i)
+	changed.emit()
 
 
 ## Removes `quantity` of an item across stacks (last stacks first). All-or-nothing.
@@ -276,7 +404,17 @@ func snapshot() -> Inventory:
 		inv._slots[i] = null if s == null else s.duplicate_stack()
 	inv.hotbar = hotbar.duplicate()
 	inv.selected_hotbar = selected_hotbar
+	inv.accept_filter = accept_filter
 	return inv
+
+
+## item id -> total quantity (used to compute exactly what a transaction took).
+func counts() -> Dictionary:
+	var d := {}
+	for s in _slots:
+		if s != null:
+			d[s.item.id] = int(d.get(s.item.id, 0)) + s.quantity
+	return d
 
 
 ## Replaces this inventory's contents with another's (commit of a transaction).
@@ -313,7 +451,9 @@ func load_dict(data: Dictionary, resolver: Callable) -> void:
 			var def: ItemDefinition = resolver.call(StringName(str(e["id"])))
 			var qty := clampi(int(e.get("qty", 0)), 0, 9999)
 			if def != null and qty > 0:
-				_slots[i] = ItemStack.new(def, mini(qty, def.max_stack_size))
+				var st := ItemStack.new(def, mini(qty, def.max_stack_size))
+				st.apply_state(e)
+				_slots[i] = st
 	var hb: Array = data.get("hotbar", [])
 	for i in hotbar_size:
 		var v := int(hb[i]) if i < hb.size() else NO_SLOT

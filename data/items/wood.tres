@@ -10,3 +10,4 @@ display_name = "Wood"
 description = "Sturdy branches and split logs. The backbone of every camp."
 icon = ExtResource("1_qnvr4")
 tags = PackedStringArray("material", "fuel")
+fuel_hours = 0.5

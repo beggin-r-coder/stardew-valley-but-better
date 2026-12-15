@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/soothing.tres" id="1_dve0h"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/herbal_tea.png" id="2_7tk50"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_k31eg"]
+
+[resource]
+script = ExtResource("3_k31eg")
+id = &"herbal_tea"
+display_name = "Herbal Tea"
+description = "Fragrant and calming."
+icon = ExtResource("2_7tk50")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 10.0
+restores_stamina = 25.0
+restores_hunger = 5.0
+buff = ExtResource("1_dve0h")

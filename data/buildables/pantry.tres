@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_pantry.png" id="1_s6nqe"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_ir8x3"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_lfl3o"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="4_grt73"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_4xbp1"]
+
+[sub_resource type="Resource" id="Resource_gjk7p"]
+script = ExtResource("2_ir8x3")
+item = ExtResource("3_lfl3o")
+quantity = 6
+
+[sub_resource type="Resource" id="Resource_2v7co"]
+script = ExtResource("2_ir8x3")
+item = ExtResource("4_grt73")
+quantity = 2
+
+[resource]
+script = ExtResource("5_4xbp1")
+id = &"pantry"
+display_name = "Pantry"
+description = "16 slots for food and crops."
+icon = ExtResource("1_s6nqe")
+category = 3
+materials = Array[ExtResource("2_ir8x3")]([SubResource("Resource_gjk7p"), SubResource("Resource_2v7co")])
+placement = 2
+footprint = Vector3(1, 1.6, 0.5)
+unlocks = PackedStringArray()
+behaviour = 3
+container_slots = 16
+container_filter = &"food"
+parts = [{
+"at": [0, 0, 0],
+"box": [1.0, 1.6, 0.5],
+"mat": "planks"
+}, {
+"at": [0, 0.8, 0.26],
+"box": [0.9, 0.05, 0.05],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 28

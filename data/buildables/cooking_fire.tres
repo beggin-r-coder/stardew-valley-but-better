@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/campfire_kit.png" id="1_lbunc"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_imprc"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_7mdxy"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="4_r6pby"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_bw4t4"]
+
+[sub_resource type="Resource" id="Resource_lvyri"]
+script = ExtResource("2_imprc")
+item = ExtResource("3_7mdxy")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_kf1op"]
+script = ExtResource("2_imprc")
+item = ExtResource("4_r6pby")
+quantity = 5
+
+[resource]
+script = ExtResource("5_bw4t4")
+id = &"cooking_fire"
+display_name = "Cooking Fire"
+description = "A campfire with a spit. Rest by it, or roast fish and meat. Needs fuel."
+icon = ExtResource("1_lbunc")
+category = 2
+materials = Array[ExtResource("2_imprc")]([SubResource("Resource_lvyri"), SubResource("Resource_kf1op")])
+footprint = Vector3(1, 0.6, 1)
+max_health = 120
+unlocks = PackedStringArray()
+behaviour = 5
+station_id = &"campfire"
+parts = [{
+"at": [0, 0, 0],
+"scene": "res://scenes/world/structures/campfire.tscn"
+}]
+sort_order = 35

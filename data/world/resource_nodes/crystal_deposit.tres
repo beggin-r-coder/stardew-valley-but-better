@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ResourceNodeData" format=3]
+
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="1_68npx"]
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="2_hemkq"]
+[ext_resource type="Resource" path="res://data/items/crystal.tres" id="3_wjtui"]
+
+[resource]
+script = ExtResource("2_hemkq")
+id = &"crystal_deposit"
+display_name = "Crystal Cluster"
+prompt_verb = "Mine"
+yield_item = ExtResource("3_wjtui")
+bonus_item = ExtResource("1_68npx")
+bonus_chance = 0.5
+required_tool = &"pickaxe"
+required_tier = 2
+interaction_duration = 2.4
+respawn_seconds = 1200.0
+full_prop = "crystal_deposit"
+depleted_prop = "stone_node_depleted"
+gather_sound = &"stone"
+particle_color = Color(0.5, 0.85, 1, 1)
+blocks_movement = true
+collision_radius = 0.6
+collision_height = 0.8
+strike_health = 5.0
+gather_animation = &"mine"
+xp_kind = &"mine"

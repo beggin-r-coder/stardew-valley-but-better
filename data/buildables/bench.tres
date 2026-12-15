@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_bench.png" id="1_bi2bn"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_gbkfc"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_4h78g"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_w3jse"]
+
+[sub_resource type="Resource" id="Resource_meulo"]
+script = ExtResource("2_gbkfc")
+item = ExtResource("3_4h78g")
+quantity = 3
+
+[resource]
+script = ExtResource("4_w3jse")
+id = &"bench"
+display_name = "Bench"
+description = "A long seat for porches and campfires."
+icon = ExtResource("1_bi2bn")
+category = 1
+materials = Array[ExtResource("2_gbkfc")]([SubResource("Resource_meulo")])
+placement = 2
+footprint = Vector3(1.6, 0.5, 0.45)
+rotation_step = 45.0
+max_health = 60
+unlocks = PackedStringArray()
+behaviour = 6
+parts = [{
+"at": [0, 0.42, 0],
+"box": [1.6, 0.07, 0.45],
+"collide": false,
+"mat": "planks"
+}, {
+"at": [-0.68, 0, 0],
+"box": [0.08, 0.42, 0.4],
+"collide": false,
+"mat": "timber_beam"
+}, {
+"at": [0.68, 0, 0],
+"box": [0.08, 0.42, 0.4],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 18

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_kuree"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_pfw07"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_agkpc"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_s1vbx"]
+
+[sub_resource type="Resource" id="Resource_rhv05"]
+script = ExtResource("1_kuree")
+item = ExtResource("2_pfw07")
+quantity = 2
+
+[resource]
+script = ExtResource("4_s1vbx")
+id = &"saw_planks"
+display_name = "Sawn Planks"
+ingredients = Array[ExtResource("1_kuree")]([SubResource("Resource_rhv05")])
+output_item = ExtResource("3_agkpc")
+output_quantity = 4
+crafting_duration = 1.0
+required_station = &"sawmill"
+unlock_requirements = PackedStringArray()
+sort_order = 210
+alt_stations = PackedStringArray()
+processing_hours = 0.25
+category = &"sawing"
+xp = 1

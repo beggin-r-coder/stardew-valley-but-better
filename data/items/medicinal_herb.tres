@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/medicinal_herb.png" id="1_1kn4f"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_h6sc3"]
+
+[resource]
+script = ExtResource("2_h6sc3")
+id = &"medicinal_herb"
+display_name = "Medicinal Herb"
+description = "A cultivated healing herb. Restores health."
+icon = ExtResource("1_1kn4f")
+category = 1
+max_stack_size = 50
+tags = PackedStringArray("crop", "food")
+restores_health = 20.0
+restores_hunger = 2.0
+value = 4

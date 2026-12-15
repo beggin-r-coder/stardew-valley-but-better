@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_chair.png" id="1_wrqiq"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_ggjsa"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_e6vlk"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_yfkrx"]
+
+[sub_resource type="Resource" id="Resource_7vaay"]
+script = ExtResource("2_ggjsa")
+item = ExtResource("3_e6vlk")
+quantity = 2
+
+[resource]
+script = ExtResource("4_yfkrx")
+id = &"chair"
+display_name = "Chair"
+description = "Sit down for a moment."
+icon = ExtResource("1_wrqiq")
+category = 1
+materials = Array[ExtResource("2_ggjsa")]([SubResource("Resource_7vaay")])
+placement = 2
+footprint = Vector3(0.5, 1, 0.5)
+rotation_step = 45.0
+max_health = 60
+unlocks = PackedStringArray()
+behaviour = 6
+parts = [{
+"at": [0, 0.42, 0],
+"box": [0.5, 0.06, 0.5],
+"collide": false,
+"mat": "planks"
+}, {
+"at": [0, 0.48, -0.22],
+"box": [0.5, 0.55, 0.06],
+"collide": false,
+"mat": "planks"
+}, {
+"at": [-0.2, 0, 0.2],
+"box": [0.06, 0.42, 0.06],
+"collide": false,
+"mat": "timber_beam"
+}, {
+"at": [0.2, 0, 0.2],
+"box": [0.06, 0.42, 0.06],
+"collide": false,
+"mat": "timber_beam"
+}, {
+"at": [-0.2, 0, -0.2],
+"box": [0.06, 0.42, 0.06],
+"collide": false,
+"mat": "timber_beam"
+}, {
+"at": [0.2, 0, -0.2],
+"box": [0.06, 0.42, 0.06],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 17

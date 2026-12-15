@@ -67,7 +67,8 @@ func refresh() -> void:
 		return
 	var s := stack()
 	_icon.texture = s.item.icon if s else null
-	_qty_label.text = str(s.quantity) if s and s.quantity > 1 else ""
+	_icon.modulate = Color(1.0, 0.45, 0.42, 0.75) if s and s.is_broken() else Color.WHITE
+	_qty_label.text = str(s.quantity) if s and s.quantity > 1 else (str(s.charge) if s and s.charge >= 0 else "")
 	queue_redraw()
 
 
@@ -94,6 +95,13 @@ func _draw() -> void:
 		draw_rect(r.grow(-2), Color(1, 0.9, 0.6, 0.35 * _pulse), false, 3.0)
 	if key_hint != "":
 		draw_string(get_theme_default_font(), Vector2(5, 16), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UIKit.TEXT_DIM)
+	# durability (tools) or charge (watering can) bar along the bottom edge
+	if s and (s.durability >= 0 or s.charge >= 0):
+		var f := s.durability_fraction() if s.durability >= 0 else float(s.charge) / maxf(s.item.max_charge, 1)
+		var bar := Rect2(6, size.y - 7, size.x - 12, 3)
+		draw_rect(bar, Color(0, 0, 0, 0.6))
+		var col := Color(0.45, 0.7, 1.0) if s.durability < 0 else (UIKit.GOOD if f > 0.5 else (UIKit.GOLD if f > 0.2 else UIKit.BAD))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), col)
 
 
 func _gui_input(event: InputEvent) -> void:

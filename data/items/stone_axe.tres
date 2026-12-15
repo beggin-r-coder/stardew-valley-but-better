@@ -51,3 +51,5 @@ required_level = 2
 tags = PackedStringArray("weapon", "tool")
 tool_type = &"axe"
 tool_efficiency = 1.6
+tool_tier = 1
+max_durability = 140

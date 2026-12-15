@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/medicinal_herb.tres" id="1_f4rqf"]
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="2_5w3pf"]
+[ext_resource type="Resource" path="res://data/items/herb_seeds.tres" id="3_eqbdc"]
+
+[resource]
+script = ExtResource("2_5w3pf")
+id = &"medicinal_herb"
+display_name = "Medicinal Herb"
+seed_item = ExtResource("3_eqbdc")
+harvest_item = ExtResource("1_f4rqf")
+growth_hours = 28.0
+stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
+seed_return_chance = 0.0
+regrow_hours = 18.0
+seasons = PackedStringArray()
+atlas_row = 5

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_straw_bed.png" id="1_py17a"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_jd63n"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_7cgfn"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="4_lrbn8"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_5jmac"]
+
+[sub_resource type="Resource" id="Resource_psb3a"]
+script = ExtResource("2_jd63n")
+item = ExtResource("3_7cgfn")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_wgf73"]
+script = ExtResource("2_jd63n")
+item = ExtResource("4_lrbn8")
+quantity = 6
+
+[resource]
+script = ExtResource("5_5jmac")
+id = &"scarecrow"
+display_name = "Scarecrow"
+description = "Watches over the fields."
+icon = ExtResource("1_py17a")
+category = 4
+materials = Array[ExtResource("2_jd63n")]([SubResource("Resource_psb3a"), SubResource("Resource_wgf73")])
+footprint = Vector3(1, 1.9, 0.3)
+max_health = 50
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [0.1, 1.6, 0.1],
+"mat": "timber_beam"
+}, {
+"at": [0, 1.2, 0],
+"box": [1.0, 0.08, 0.08],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.85, 0],
+"box": [0.5, 0.55, 0.25],
+"collide": false,
+"mat": "linen"
+}, {
+"at": [0, 1.4, 0],
+"box": [0.32, 0.32, 0.3],
+"collide": false,
+"mat": "thatch"
+}]
+sort_order = 24

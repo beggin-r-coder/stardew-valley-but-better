@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FishingZoneDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="1_j7r7e"]
+[ext_resource type="Resource" path="res://data/fish/minnow.tres" id="2_806qh"]
+[ext_resource type="Resource" path="res://data/fish/catfish.tres" id="3_br7gg"]
+[ext_resource type="Resource" path="res://data/fish/silverfin.tres" id="4_ej0f2"]
+[ext_resource type="Script" path="res://scripts/fishing/fishing_zone_definition.gd" id="5_dglx0"]
+
+[resource]
+script = ExtResource("5_dglx0")
+id = &"underground_lake"
+display_name = "Underground Lake"
+kind = &"lake"
+fish = Array[ExtResource("1_j7r7e")]([ExtResource("2_806qh"), ExtResource("3_br7gg"), ExtResource("4_ej0f2")])
+weight_multipliers = {
+"silverfin": 1.6
+}
+bite_min = 3.5
+bite_max = 9.0
+night_rare_mult = 1.0

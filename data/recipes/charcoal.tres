@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_rgu5m"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_lfkc3"]
+[ext_resource type="Resource" path="res://data/items/charcoal.tres" id="3_t2nsg"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_o7wex"]
+
+[sub_resource type="Resource" id="Resource_tskg7"]
+script = ExtResource("1_rgu5m")
+item = ExtResource("2_lfkc3")
+quantity = 4
+
+[resource]
+script = ExtResource("4_o7wex")
+id = &"charcoal"
+display_name = "Charcoal"
+ingredients = Array[ExtResource("1_rgu5m")]([SubResource("Resource_tskg7")])
+output_item = ExtResource("3_t2nsg")
+output_quantity = 2
+crafting_duration = 1.0
+required_station = &"furnace"
+unlock_requirements = PackedStringArray()
+sort_order = 202
+alt_stations = PackedStringArray()
+processing_hours = 0.5
+requires_fuel = true
+category = &"smelting"
+xp = 2

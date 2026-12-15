@@ -33,10 +33,29 @@ func get_block_reason(player: Node) -> String:
 	return ""
 
 
+## Late at night the campfire offers a full sleep (advances the clock to morning)
+## instead of a short rest. Uses the same centralized sleep path as beds.
+func is_sleep_time() -> bool:
+	var wt := get_tree().get_first_node_in_group(&"world_time")
+	if wt == null:
+		return false
+	var h := float(wt.get(&"hour"))
+	return h >= 21.0 or h < 4.5
+
+
+func get_prompt(player: Node) -> String:
+	if is_sleep_time():
+		return "Sleep by the %s" % display_name.to_lower()
+	return super.get_prompt(player)
+
+
 func begin(_player: Node) -> bool:
 	return true  # instant: never latch busy
 
 
 func complete(player: Node) -> void:
 	if player is Player:
+		if is_sleep_time():
+			(player as Player).sleep_requested.emit(self)
+			return
 		(player as Player).machine.change(&"rest", {"spot": self})

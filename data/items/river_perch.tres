@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/river_perch.png" id="1_8s7lp"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_aqc1x"]
+
+[resource]
+script = ExtResource("2_aqc1x")
+id = &"river_perch"
+display_name = "River Perch"
+description = "Striped and spiny. Common in moving water by day."
+icon = ExtResource("1_8s7lp")
+max_stack_size = 20
+tags = PackedStringArray("fish")
+value = 6

@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_window_wall.png" id="1_u0fa7"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_yk245"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_4bctf"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_ounpx"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_b3wd3"]
+
+[sub_resource type="Resource" id="Resource_6jh7a"]
+script = ExtResource("2_yk245")
+item = ExtResource("3_4bctf")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_d3lne"]
+script = ExtResource("2_yk245")
+item = ExtResource("4_ounpx")
+quantity = 2
+
+[resource]
+script = ExtResource("5_b3wd3")
+id = &"window_wall"
+display_name = "Window Wall"
+description = "A wall with an open window."
+icon = ExtResource("1_u0fa7")
+materials = Array[ExtResource("2_yk245")]([SubResource("Resource_6jh7a"), SubResource("Resource_d3lne")])
+placement = 5
+footprint = Vector3(2, 2.4, 0.2)
+max_health = 160
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [2.0, 0.9, 0.16],
+"mat": "plaster"
+}, {
+"at": [0, 1.9, 0],
+"box": [2.0, 0.5, 0.16],
+"mat": "plaster"
+}, {
+"at": [-0.725, 0.9, 0],
+"box": [0.55, 1.0, 0.16],
+"mat": "plaster"
+}, {
+"at": [0.725, 0.9, 0],
+"box": [0.55, 1.0, 0.16],
+"mat": "plaster"
+}, {
+"at": [-0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0.93, 0, 0],
+"box": [0.14, 2.4, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.86, 0],
+"box": [1.0, 0.08, 0.3],
+"mat": "timber_beam"
+}, {
+"at": [0, 2.26, 0],
+"box": [2.0, 0.14, 0.22],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.9, 0],
+"box": [0.06, 1.0, 0.06],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 5

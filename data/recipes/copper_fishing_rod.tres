@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_sle1b"]
+[ext_resource type="Resource" path="res://data/items/copper_ingot.tres" id="2_ikdmo"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_raaxq"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_o8woc"]
+[ext_resource type="Resource" path="res://data/items/copper_fishing_rod.tres" id="5_1suc0"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_f1kp8"]
+
+[sub_resource type="Resource" id="Resource_2b8as"]
+script = ExtResource("1_sle1b")
+item = ExtResource("2_ikdmo")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_q64h2"]
+script = ExtResource("1_sle1b")
+item = ExtResource("3_raaxq")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_cl081"]
+script = ExtResource("1_sle1b")
+item = ExtResource("4_o8woc")
+quantity = 2
+
+[resource]
+script = ExtResource("6_f1kp8")
+id = &"copper_fishing_rod"
+display_name = "Copper Fishing Rod"
+ingredients = Array[ExtResource("1_sle1b")]([SubResource("Resource_2b8as"), SubResource("Resource_q64h2"), SubResource("Resource_cl081")])
+output_item = ExtResource("5_1suc0")
+crafting_duration = 1.0
+required_station = &"anvil"
+unlock_requirements = PackedStringArray()
+sort_order = 103
+alt_stations = PackedStringArray()

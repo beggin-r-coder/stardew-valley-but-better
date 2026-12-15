@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/tomato.tres" id="1_sc0jv"]
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="2_5csf2"]
+[ext_resource type="Resource" path="res://data/items/tomato_seeds.tres" id="3_0dxma"]
+
+[resource]
+script = ExtResource("2_5csf2")
+id = &"tomato"
+display_name = "Tomato"
+seed_item = ExtResource("3_0dxma")
+harvest_item = ExtResource("1_sc0jv")
+growth_hours = 40.0
+stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
+yield_min = 2
+yield_max = 3
+seed_return_chance = 0.0
+regrow_hours = 20.0
+seasons = PackedStringArray()
+atlas_row = 3
+xp = 5

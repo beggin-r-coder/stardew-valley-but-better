@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_nb5lc"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="2_5hkm0"]
+[ext_resource type="Resource" path="res://data/items/potato.tres" id="3_4hrrv"]
+[ext_resource type="Resource" path="res://data/items/carrot.tres" id="4_gw86y"]
+[ext_resource type="Resource" path="res://data/items/hunters_stew.tres" id="5_m3vhy"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_u7lo2"]
+
+[sub_resource type="Resource" id="Resource_l8sm7"]
+script = ExtResource("1_nb5lc")
+item = ExtResource("2_5hkm0")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_1t5x6"]
+script = ExtResource("1_nb5lc")
+item = ExtResource("3_4hrrv")
+
+[sub_resource type="Resource" id="Resource_wpiwm"]
+script = ExtResource("1_nb5lc")
+item = ExtResource("4_gw86y")
+
+[resource]
+script = ExtResource("6_u7lo2")
+id = &"hunters_stew"
+display_name = "Hunter's Stew"
+ingredients = Array[ExtResource("1_nb5lc")]([SubResource("Resource_l8sm7"), SubResource("Resource_1t5x6"), SubResource("Resource_wpiwm")])
+output_item = ExtResource("5_m3vhy")
+crafting_duration = 1.0
+required_station = &"cooking_pot"
+unlock_requirements = PackedStringArray()
+sort_order = 312
+alt_stations = PackedStringArray("stove")
+processing_hours = 0.75
+requires_fuel = true
+category = &"cooking"
+xp = 6

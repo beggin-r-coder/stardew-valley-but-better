@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_furnace.png" id="1_7pg1i"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_2q188"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_mc7ub"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_r3pxx"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_5m3dn"]
+
+[sub_resource type="Resource" id="Resource_tmfn0"]
+script = ExtResource("2_2q188")
+item = ExtResource("3_mc7ub")
+quantity = 14
+
+[sub_resource type="Resource" id="Resource_ka2h4"]
+script = ExtResource("2_2q188")
+item = ExtResource("4_r3pxx")
+quantity = 2
+
+[resource]
+script = ExtResource("5_5m3dn")
+id = &"furnace"
+display_name = "Furnace"
+description = "Smelts ore into ingots and wood into charcoal. Needs fuel."
+icon = ExtResource("1_7pg1i")
+category = 2
+materials = Array[ExtResource("2_2q188")]([SubResource("Resource_tmfn0"), SubResource("Resource_ka2h4")])
+placement = 2
+footprint = Vector3(1.2, 2, 1)
+max_health = 300
+unlocks = PackedStringArray()
+behaviour = 5
+station_id = &"furnace"
+parts = [{
+"at": [0, 0, 0],
+"box": [1.2, 1.1, 1.0],
+"mat": "stone_bricks"
+}, {
+"at": [0, 1.1, -0.15],
+"box": [0.45, 0.9, 0.45],
+"mat": "stone_bricks"
+}, {
+"at": [0, 0.25, 0.5],
+"box": [0.5, 0.35, 0.04],
+"collide": false,
+"mat": "iron_plate"
+}, {
+"at": [0, 0.45, 0.7],
+"light": [1.0, 0.5, 0.2, 1.0, 3.0]
+}]
+sort_order = 31

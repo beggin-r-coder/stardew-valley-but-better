@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_f16te"]
+
+[resource]
+script = ExtResource("1_f16te")
+id = &"brisk"
+display_name = "Brisk"
+description = "Move a little faster."
+color = Color(0.6, 0.85, 1, 1)
+group = &"tonic"
+duration = 180.0
+stat_bonuses = {
+"speed": 0.1
+}

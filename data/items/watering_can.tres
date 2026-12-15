@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/watering_can.png" id="1_khya3"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_qhcmd"]
+
+[resource]
+script = ExtResource("2_qhcmd")
+id = &"watering_can"
+display_name = "Watering Can"
+description = "Holds 10 waterings. Refill it at the river or the pond."
+icon = ExtResource("1_khya3")
+category = 2
+max_stack_size = 1
+tags = PackedStringArray("tool")
+tool_type = &"watering_can"
+max_charge = 10

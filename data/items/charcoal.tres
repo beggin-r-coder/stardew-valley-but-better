@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/charcoal.png" id="1_14k1x"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_83k2g"]
+
+[resource]
+script = ExtResource("2_83k2g")
+id = &"charcoal"
+display_name = "Charcoal"
+description = "Wood baked in a furnace. Burns cleaner and longer than logs."
+icon = ExtResource("1_14k1x")
+max_stack_size = 50
+tags = PackedStringArray("material", "fuel")
+fuel_hours = 2.5

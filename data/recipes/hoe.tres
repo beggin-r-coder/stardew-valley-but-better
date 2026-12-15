@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_2mk73"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_b3p84"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_tetpm"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_b4gu1"]
+[ext_resource type="Resource" path="res://data/items/hoe.tres" id="5_7sksw"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_8t3sq"]
+
+[sub_resource type="Resource" id="Resource_0vqlf"]
+script = ExtResource("1_2mk73")
+item = ExtResource("2_b3p84")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_owkh1"]
+script = ExtResource("1_2mk73")
+item = ExtResource("3_tetpm")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_sncwe"]
+script = ExtResource("1_2mk73")
+item = ExtResource("4_b4gu1")
+
+[resource]
+script = ExtResource("6_8t3sq")
+id = &"hoe"
+display_name = "Stone Hoe"
+ingredients = Array[ExtResource("1_2mk73")]([SubResource("Resource_0vqlf"), SubResource("Resource_owkh1"), SubResource("Resource_sncwe")])
+output_item = ExtResource("5_7sksw")
+crafting_duration = 1.0
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 56
+alt_stations = PackedStringArray()

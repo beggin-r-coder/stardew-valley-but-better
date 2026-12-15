@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_kj4eh"]
+
+[resource]
+script = ExtResource("1_kj4eh")
+id = &"hunter"
+display_name = "Hunter's Edge"
+description = "+3 attack and a sharper eye for weak spots."
+color = Color(0.95, 0.45, 0.4, 1)
+group = &"strength"
+duration = 300.0
+stat_bonuses = {
+"attack": 3.0,
+"crit_chance": 0.03
+}

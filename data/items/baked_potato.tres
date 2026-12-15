@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/nourished.tres" id="1_y60je"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/baked_potato.png" id="2_r0g8l"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_eynde"]
+
+[resource]
+script = ExtResource("3_eynde")
+id = &"baked_potato"
+display_name = "Baked Potato"
+description = "Soft and steaming."
+icon = ExtResource("2_r0g8l")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 8.0
+restores_stamina = 10.0
+restores_hunger = 30.0
+buff = ExtResource("1_y60je")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/minnow.tres" id="1_avpfd"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_3ba71"]
+
+[resource]
+script = ExtResource("2_3ba71")
+id = &"minnow"
+item = ExtResource("1_avpfd")
+weight_min = 0.03
+weight_max = 0.12
+difficulty = 0.12
+habitats = PackedStringArray("river", "pond", "underground_lake")
+weight = 40.0
+value = 4
+description = "A tiny silver fish. Fine bait, decent supper."
+cooking_tags = PackedStringArray("fish")

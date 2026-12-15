@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/river_perch.tres" id="1_s2k50"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_8dqcf"]
+
+[resource]
+script = ExtResource("2_8dqcf")
+id = &"river_perch"
+item = ExtResource("1_s2k50")
+weight_min = 0.2
+weight_max = 0.7
+habitats = PackedStringArray("river")
+active_time = &"day"
+weight = 30.0
+value = 8
+description = "Striped and spiny. Common in moving water by day."
+cooking_tags = PackedStringArray("fish")

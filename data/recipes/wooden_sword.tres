@@ -25,3 +25,4 @@ output_item = ExtResource("4_236jr")
 crafting_duration = 1.0
 unlock_requirements = PackedStringArray()
 sort_order = 25
+alt_stations = PackedStringArray()

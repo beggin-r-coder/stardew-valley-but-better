@@ -388,7 +388,7 @@ func test_save_v2_roundtrip() -> void:
 	var res: Array = SaveService.load_save(slot)
 	check(res[0] == SaveService.Status.OK, "v2 load ok")
 	var l: Dictionary = res[1]
-	check(int(l.save_version) == 2 and int(l.player.progression.level) == 3, "progression persisted")
+	check(int(l.save_version) == SaveService.SAVE_VERSION and int(l.player.progression.level) == 3, "progression persisted")
 	check(str(l.player.equipment.main_hand) == "stone_sword", "equipment persisted")
 	check((l.player.progression.once as Array).has("discover_a") and bool(l.regions.r.nodes.discover_a.d), "discovery persisted")
 	SaveService.delete_save(slot)

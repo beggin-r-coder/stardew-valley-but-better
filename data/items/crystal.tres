@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/crystal.png" id="1_0mlv8"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_8qb61"]
+
+[resource]
+script = ExtResource("2_8qb61")
+id = &"crystal"
+display_name = "Cave Crystal"
+description = "A clear crystal that rings when tapped. Rare and valuable."
+icon = ExtResource("1_0mlv8")
+rarity = 2
+max_stack_size = 30
+tags = PackedStringArray("material", "gem")
+value = 40

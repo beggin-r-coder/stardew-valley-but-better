@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_sawmill.png" id="1_5ofsi"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_vctbs"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_nwq8e"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="4_55lul"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="5_atvtt"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="6_eylxa"]
+
+[sub_resource type="Resource" id="Resource_g7bow"]
+script = ExtResource("2_vctbs")
+item = ExtResource("3_nwq8e")
+quantity = 8
+
+[sub_resource type="Resource" id="Resource_sb82r"]
+script = ExtResource("2_vctbs")
+item = ExtResource("4_55lul")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_mphy5"]
+script = ExtResource("2_vctbs")
+item = ExtResource("5_atvtt")
+quantity = 2
+
+[resource]
+script = ExtResource("6_eylxa")
+id = &"sawmill"
+display_name = "Sawmill"
+description = "Saws logs into planks over time. No fuel needed."
+icon = ExtResource("1_5ofsi")
+category = 2
+materials = Array[ExtResource("2_vctbs")]([SubResource("Resource_g7bow"), SubResource("Resource_sb82r"), SubResource("Resource_mphy5")])
+placement = 2
+footprint = Vector3(1.8, 1, 0.8)
+max_health = 180
+unlocks = PackedStringArray()
+behaviour = 5
+station_id = &"sawmill"
+parts = [{
+"at": [0, 0, 0],
+"box": [1.8, 0.7, 0.8],
+"mat": "planks"
+}, {
+"at": [0, 0.7, 0],
+"box": [0.04, 0.6, 0.6],
+"collide": false,
+"mat": "iron_plate"
+}, {
+"at": [0, 0.7, 0.2],
+"box": [1.6, 0.25, 0.25],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 32

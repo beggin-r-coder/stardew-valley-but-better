@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_plant.png" id="1_jy0y6"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_xh2iq"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_4xxak"]
+[ext_resource type="Resource" path="res://data/items/herb.tres" id="4_1mbhc"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_0xhki"]
+
+[sub_resource type="Resource" id="Resource_furs5"]
+script = ExtResource("2_xh2iq")
+item = ExtResource("3_4xxak")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_ifchl"]
+script = ExtResource("2_xh2iq")
+item = ExtResource("4_1mbhc")
+quantity = 2
+
+[resource]
+script = ExtResource("5_0xhki")
+id = &"potted_plant"
+display_name = "Potted Plant"
+description = "A leafy plant in a clay pot."
+icon = ExtResource("1_jy0y6")
+category = 1
+materials = Array[ExtResource("2_xh2iq")]([SubResource("Resource_furs5"), SubResource("Resource_ifchl")])
+placement = 2
+footprint = Vector3(0.5, 0.8, 0.5)
+max_health = 30
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [0.36, 0.3, 0.36],
+"mat": "red_bricks"
+}, {
+"at": [0, 0.3, 0],
+"box": [0.5, 0.45, 0.5],
+"collide": false,
+"mat": "leaves"
+}]
+sort_order = 22

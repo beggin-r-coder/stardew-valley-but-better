@@ -48,3 +48,4 @@ max_stack_size = 1
 equipment_slot = &"main_hand"
 tags = PackedStringArray("weapon", "tool")
 tool_type = &"axe"
+max_durability = 60

@@ -82,3 +82,5 @@ tags = PackedStringArray("weapon")
 stat_bonuses = {
 "crit_chance": 0.05
 }
+tool_tier = 3
+max_durability = 320

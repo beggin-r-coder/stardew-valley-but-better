@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_f4x2h"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_yefct"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_lvusj"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_moicd"]
+[ext_resource type="Resource" path="res://data/items/fishing_rod.tres" id="5_t5kck"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_bpsra"]
+
+[sub_resource type="Resource" id="Resource_ewpp8"]
+script = ExtResource("1_f4x2h")
+item = ExtResource("2_yefct")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_j3cgu"]
+script = ExtResource("1_f4x2h")
+item = ExtResource("3_lvusj")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_4m7un"]
+script = ExtResource("1_f4x2h")
+item = ExtResource("4_moicd")
+
+[resource]
+script = ExtResource("6_bpsra")
+id = &"fishing_rod"
+display_name = "Fishing Rod"
+ingredients = Array[ExtResource("1_f4x2h")]([SubResource("Resource_ewpp8"), SubResource("Resource_j3cgu"), SubResource("Resource_4m7un")])
+output_item = ExtResource("5_t5kck")
+crafting_duration = 1.0
+unlock_requirements = PackedStringArray()
+sort_order = 32
+alt_stations = PackedStringArray()

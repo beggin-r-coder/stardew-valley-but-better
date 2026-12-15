@@ -15,6 +15,9 @@ const SLOTS: Array[StringName] = [&"main_hand", &"head", &"body", &"accessory"]
 const SLOT_NAMES := {&"main_hand": "Main hand", &"head": "Head", &"body": "Body", &"accessory": "Accessory"}
 
 var items: Dictionary = {}  # slot -> ItemDefinition
+## slot -> remaining durability, for equipped items that wear (ItemDefinition.max_durability).
+## Carried over from / back to the bag stack, so equipping never repairs anything.
+var durability: Dictionary = {}
 var stats: CharacterStats
 var inventory: Inventory
 var level_provider: Callable  # () -> int
@@ -31,7 +34,44 @@ func get_item(slot: StringName) -> ItemDefinition:
 
 
 func weapon() -> WeaponDefinition:
+	if is_broken(&"main_hand"):
+		return null  # a broken weapon fights like bare hands until repaired
 	return items.get(&"main_hand") as WeaponDefinition
+
+
+func is_broken(slot: StringName) -> bool:
+	return int(durability.get(slot, -1)) == 0
+
+
+## Wears the item in `slot`. Returns true if this broke it.
+func wear(slot: StringName, amount: int) -> bool:
+	if not durability.has(slot) or int(durability[slot]) <= 0:
+		return false
+	durability[slot] = maxi(int(durability[slot]) - amount, 0)
+	if int(durability[slot]) == 0:
+		_apply(slot)
+		changed.emit(slot)
+		return true
+	return false
+
+
+## Repairs the equipped item to full. Returns false if there is nothing to repair.
+func repair(slot: StringName) -> bool:
+	var it: ItemDefinition = items.get(slot)
+	if it == null or not it.has_durability() or int(durability.get(slot, it.max_durability)) >= it.max_durability:
+		return false
+	durability[slot] = it.max_durability
+	_apply(slot)
+	changed.emit(slot)
+	return true
+
+
+func _stack_for(slot: StringName) -> ItemStack:
+	var it: ItemDefinition = items.get(slot)
+	var st := ItemStack.new(it, 1)
+	if durability.has(slot):
+		st.durability = int(durability[slot])
+	return st
 
 
 ## Empty string when allowed, otherwise a player-facing reason.
@@ -57,12 +97,20 @@ func equip_from_inventory(index: int) -> String:
 		return reason
 	var slot := item.equipment_slot
 	var old: ItemDefinition = items.get(slot)
+	var old_stack := _stack_for(slot) if old != null else null
+	var new_dur := stack.durability
+	var taken := stack.duplicate_stack()
+	taken.quantity = 1
 	if not inventory.remove_from_slot(index, 1):
 		return "Nothing there"
-	if old != null and not inventory.add_item_atomic(old, 1):
-		inventory.add_item_atomic(item, 1)  # roll back: the slot we just freed takes it back
+	if old_stack != null and not inventory.add_stack(old_stack):
+		inventory.add_stack(taken)  # roll back: the slot we just freed takes it back
 		return "Inventory full"
 	items[slot] = item
+	if new_dur >= 0:
+		durability[slot] = new_dur
+	else:
+		durability.erase(slot)
 	_apply(slot)
 	changed.emit(slot)
 	return ""
@@ -72,9 +120,10 @@ func unequip(slot: StringName) -> String:
 	var item: ItemDefinition = items.get(slot)
 	if item == null:
 		return ""
-	if not inventory.add_item_atomic(item, 1):
+	if not inventory.add_stack(_stack_for(slot)):
 		return "Inventory full"
 	items.erase(slot)
+	durability.erase(slot)
 	_apply(slot)
 	changed.emit(slot)
 	return ""
@@ -84,7 +133,7 @@ func _apply(slot: StringName) -> void:
 	if stats == null:
 		return
 	var item: ItemDefinition = items.get(slot)
-	stats.set_modifier(StringName("equip_%s" % slot), item.stat_bonuses if item else {})
+	stats.set_modifier(StringName("equip_%s" % slot), item.stat_bonuses if item and not is_broken(slot) else {})
 
 
 func reapply_all() -> void:
@@ -94,6 +143,7 @@ func reapply_all() -> void:
 
 func clear() -> void:
 	items.clear()
+	durability.clear()
 	reapply_all()
 	for s in SLOTS:
 		changed.emit(s)
@@ -104,11 +154,18 @@ func to_dict() -> Dictionary:
 	var d := {}
 	for s in items:
 		d[String(s)] = String((items[s] as ItemDefinition).id)
+	if not durability.is_empty():
+		var dd := {}
+		for s in durability:
+			dd[String(s)] = int(durability[s])
+		d["_dur"] = dd
 	return d
 
 
 func load_dict(d: Dictionary, resolver: Callable) -> void:
 	items.clear()
+	durability.clear()
+	var dd: Dictionary = d.get("_dur", {}) if d.get("_dur") is Dictionary else {}
 	for k in d:
 		var slot := StringName(str(k))
 		if not SLOTS.has(slot):
@@ -116,6 +173,8 @@ func load_dict(d: Dictionary, resolver: Callable) -> void:
 		var item: ItemDefinition = resolver.call(StringName(str(d[k])))
 		if item != null and item.equipment_slot == slot:
 			items[slot] = item
+			if item.has_durability():
+				durability[slot] = clampi(int(dd.get(String(slot), item.max_durability)), 0, item.max_durability)
 	reapply_all()
 	for s in SLOTS:
 		changed.emit(s)

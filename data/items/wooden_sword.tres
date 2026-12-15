@@ -77,3 +77,4 @@ category = 4
 max_stack_size = 1
 equipment_slot = &"main_hand"
 tags = PackedStringArray("weapon")
+max_durability = 90

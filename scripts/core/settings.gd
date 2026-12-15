@@ -46,6 +46,9 @@ var camera_shake: bool = true        # directional impact shake (off = no camera
 var damage_numbers: bool = true      # floating combat numbers
 var ambient_life: float = 1.0        # butterflies / fireflies / critters density 0..1
 var death_penalty: int = 1           # 0 none, 1 lose 10 % of carried materials, 2 lose 25 %
+# ---- Phase 3 gameplay
+var survival_mode: int = 1           # 0 off, 1 relaxed, 2 adventure, 3 survival (Survival.MODES)
+var tool_durability: bool = true     # tools wear out and need repairs
 
 
 func _ready() -> void:
@@ -161,4 +164,4 @@ func _keys() -> PackedStringArray:
 	return PackedStringArray(["quality", "render_scale", "shadow_quality", "vegetation_density", "particle_quality",
 		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_perf_overlay",
 		"camera_zoom", "joystick_deadzone", "depth_of_field", "dof_strength", "camera_shake", "damage_numbers",
-		"ambient_life", "death_penalty"])
+		"ambient_life", "death_penalty", "survival_mode", "tool_durability"])

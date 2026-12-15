@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_e0oqo"]
+
+[resource]
+script = ExtResource("1_e0oqo")
+id = &"soothing"
+display_name = "Soothed"
+description = "Slowly restores health."
+color = Color(0.6, 0.9, 0.55, 1)
+group = &"tonic"
+duration = 90.0
+regen_health = 0.6

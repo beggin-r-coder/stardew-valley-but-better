@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/carp.tres" id="1_pusfc"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_8xv1w"]
+
+[resource]
+script = ExtResource("2_8xv1w")
+id = &"carp"
+item = ExtResource("1_pusfc")
+rarity = 1
+weight_min = 0.8
+weight_max = 3.5
+difficulty = 0.45
+habitats = PackedStringArray("pond")
+weight = 22.0
+value = 14
+description = "A slow, heavy pond fish with gold scales."
+cooking_tags = PackedStringArray("fish")

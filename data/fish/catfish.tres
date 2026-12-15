@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FishDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/catfish.tres" id="1_q5i86"]
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="2_ym3x6"]
+
+[resource]
+script = ExtResource("2_ym3x6")
+id = &"catfish"
+item = ExtResource("1_q5i86")
+rarity = 1
+weight_min = 1.0
+weight_max = 4.5
+difficulty = 0.6
+habitats = PackedStringArray("pond", "underground_lake")
+active_time = &"night"
+weight = 16.0
+value = 18
+description = "Whiskered bottom-feeder that hunts after dark."
+cooking_tags = PackedStringArray("fish")

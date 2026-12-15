@@ -67,6 +67,8 @@ var _label: Label3D
 var _idle_wait := 2.0
 var _rewarded := false
 var _use_nav := false
+## Steer directly (no navmesh), e.g. in the mine which has no baked navigation.
+var force_direct := false
 
 
 ## Call before adding to the tree.
@@ -366,7 +368,7 @@ func _steer(point: Vector3, speed: float) -> void:
 
 func _set_goal(p: Vector3) -> void:
 	_goal = p
-	_use_nav = NavigationServer3D.map_get_iteration_id(nav.get_navigation_map()) > 0 \
+	_use_nav = not force_direct and NavigationServer3D.map_get_iteration_id(nav.get_navigation_map()) > 0 \
 		and not NavigationServer3D.map_get_regions(nav.get_navigation_map()).is_empty()
 	if _use_nav:
 		nav.target_position = p

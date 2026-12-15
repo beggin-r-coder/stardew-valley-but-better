@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_lantern.png" id="1_m80dt"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_24byp"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_x8pjj"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="4_xbk2c"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="5_054mg"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="6_of6ag"]
+
+[sub_resource type="Resource" id="Resource_0pblk"]
+script = ExtResource("2_24byp")
+item = ExtResource("3_x8pjj")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_gtwmt"]
+script = ExtResource("2_24byp")
+item = ExtResource("4_xbk2c")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_88r1v"]
+script = ExtResource("2_24byp")
+item = ExtResource("5_054mg")
+
+[resource]
+script = ExtResource("6_of6ag")
+id = &"lantern"
+display_name = "Standing Lantern"
+description = "Lights up at dusk."
+icon = ExtResource("1_m80dt")
+category = 1
+materials = Array[ExtResource("2_24byp")]([SubResource("Resource_0pblk"), SubResource("Resource_gtwmt"), SubResource("Resource_88r1v")])
+placement = 2
+footprint = Vector3(0.3, 1.5, 0.3)
+max_health = 60
+unlocks = PackedStringArray()
+behaviour = 7
+parts = [{
+"at": [0, 0, 0],
+"box": [0.08, 1.2, 0.08],
+"mat": "timber_beam"
+}, {
+"at": [0, 0, 0],
+"box": [0.26, 0.04, 0.26],
+"mat": "timber_beam"
+}, {
+"at": [0, 1.2, 0],
+"box": [0.24, 0.28, 0.24],
+"mat": "iron_plate"
+}, {
+"at": [0, 1.35, 0.2],
+"light": [1.0, 0.72, 0.42, 1.6, 6.0]
+}]
+sort_order = 20

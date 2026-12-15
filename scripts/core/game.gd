@@ -24,6 +24,9 @@ var touch: TouchControls
 var inventory_panel: InventoryPanel
 var crafting_panel: CraftingPanel
 var storage_panel: StoragePanel
+var production_panel: ProductionPanel
+var build_panel: BuildPanel
+var systems: WorldSystems
 var settings_panel: SettingsPanel
 var pause_menu: PauseMenu
 var main_menu: MainMenu
@@ -51,6 +54,11 @@ func _ready() -> void:
 	game_camera.bounds = region.camera_bounds
 	player.global_transform = region.get_spawn_transform()
 	_spawn_ambient_particles()
+	_add_input_actions()
+	systems = WorldSystems.new()
+	systems.name = "WorldSystems"
+	add_child(systems)
+	systems.setup(self, world, player, world_time, day_night, game_camera, region)
 	_build_ui()
 	_connect_world()
 	Sound.play_music(MUSIC, 3.0)
@@ -138,6 +146,15 @@ func _build_ui() -> void:
 	_menu_layer.add_child(storage_panel)
 	storage_panel.bind(player)
 	storage_panel.closed.connect(_on_panel_closed)
+	production_panel = ProductionPanel.new()
+	_menu_layer.add_child(production_panel)
+	production_panel.bind(player)
+	production_panel.closed.connect(_on_panel_closed)
+	build_panel = BuildPanel.new()
+	hud.add_child(build_panel)
+	build_panel.bind(systems.build_mode, player)
+	hud.weather = systems.weather
+	touch.exclusion_check = func(p: Vector2) -> bool: return hud.blocks_touch(p) or build_panel.blocks_point(p)
 	hud.respawn_pressed.connect(_on_respawn_pressed)
 	main_menu = MainMenu.new()
 	_menu_layer.add_child(main_menu)
@@ -174,6 +191,12 @@ func _connect_world() -> void:
 	player.rest_completed.connect(_on_rest_completed)
 	for c in get_tree().get_nodes_in_group(&"storage_chests"):
 		_hook_chest(c)
+	systems.construction.container_added.connect(_hook_chest)
+	systems.construction.station_added.connect(func(st: CraftingStation) -> void:
+		if not st.opened.is_connected(_on_station_opened):
+			st.opened.connect(_on_station_opened))
+	systems.production.open_requested.connect(_on_production_opened)
+	systems.build_mode.opened.connect(func() -> void: _close_panels())
 	if region.content:
 		if region.content.built:
 			_hook_discoveries()
@@ -297,6 +320,7 @@ func _begin_play() -> void:
 
 func _on_new_game() -> void:
 	region.reset_state()
+	systems.reset()
 	for c in _placed_root.get_children():
 		c.queue_free()
 	for d in get_tree().get_nodes_in_group(&"world_drops"):
@@ -311,6 +335,7 @@ func _on_new_game() -> void:
 	player.stats.revive(1.0)
 	world_time.day = 1
 	world_time.set_hour(8.5)
+	systems.sim.resync()
 	_begin_play()
 	hud.notify("The Verdant Wilds. Gather branches, stones and fibre to get started.")
 	save_game()
@@ -374,7 +399,7 @@ func _on_settings_closed() -> void:
 
 # ================================================================== panels
 func _any_panel_open() -> bool:
-	return inventory_panel.visible or crafting_panel.visible or storage_panel.visible \
+	return inventory_panel.visible or crafting_panel.visible or storage_panel.visible or production_panel.visible \
 		or hud.is_dialog_open() or hud.is_death_open()
 
 
@@ -397,6 +422,8 @@ func _close_panels() -> void:
 		crafting_panel.close()
 	if storage_panel.visible:
 		storage_panel.close()
+	if production_panel.visible:
+		production_panel.close()
 
 
 func _on_panel_closed() -> void:
@@ -407,6 +434,30 @@ func _on_panel_closed() -> void:
 
 func _on_station_opened(station_id: StringName, _station: CraftingStation) -> void:
 	_open_panel(crafting_panel, station_id)
+
+
+func _on_production_opened(state: ProductionState, _station: Node) -> void:
+	if mode != Mode.PLAYING or player.is_dead():
+		return
+	_close_panels()
+	systems.build_mode.close()
+	player.set_controls_enabled(false)
+	touch.set_active(false)
+	production_panel.open(state)
+
+
+## Phase 3 keys, added at runtime so project.godot input maps stay untouched.
+func _add_input_actions() -> void:
+	for spec in [[&"build", KEY_B, JOY_BUTTON_BACK], [&"rotate", KEY_R, JOY_BUTTON_RIGHT_SHOULDER]]:
+		if InputMap.has_action(spec[0]):
+			continue
+		InputMap.add_action(spec[0])
+		var k := InputEventKey.new()
+		k.physical_keycode = spec[1]
+		InputMap.action_add_event(spec[0], k)
+		var j := InputEventJoypadButton.new()
+		j.button_index = spec[2]
+		InputMap.action_add_event(spec[0], j)
 
 
 func _on_sign_read(title: String, body: String) -> void:
@@ -434,6 +485,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.is_action_pressed("crafting"):
 				_open_panel(crafting_panel, _nearby_station())
 				get_viewport().set_input_as_handled()
+			elif event.is_action_pressed("build") and not systems.build_mode.is_active():
+				if not player.is_busy() and not player.is_dead():
+					systems.build_mode.open()
+				get_viewport().set_input_as_handled()
 		Mode.PAUSED:
 			if event.is_action_pressed("pause") and not settings_panel.visible:
 				_resume()
@@ -459,6 +514,7 @@ func _process(delta: float) -> void:
 				hud.show_death(_penalty_text)
 		_autosave_t += delta
 		if _autosave_t >= AUTOSAVE_SECONDS and not player.is_busy() and not crafting_panel.visible \
+				and not systems.build_mode.is_active() \
 				and not player.is_dead() and not player.is_in_combat_action():
 			_autosave_t = 0.0
 			save_game()
@@ -478,6 +534,12 @@ func _menu_camera(delta: float) -> void:
 
 # ================================================================== placement
 func _on_place_requested(item: ItemDefinition, at: Vector3) -> void:
+	# Phase 3: anything with a buildable definition is placed through build mode
+	# (ghost preview, validation, rotation, atomic payment)
+	var bdef := Registry.buildable_for_item(item.id)
+	if bdef:
+		systems.build_mode.open(bdef)
+		return
 	var pos := _find_placement(at)
 	if pos == Vector3.INF:
 		player.notify_text("Can't place that here", true)
@@ -537,6 +599,7 @@ func build_save_data() -> Dictionary:
 		"inventory": player.inventory.to_dict(),
 		"world_time": world_time.to_dict(),
 		"regions": {String(region.region_id): region.collect_state()},
+		"world": systems.to_dict(),
 	}
 
 
@@ -582,6 +645,7 @@ func apply_save_data(data: Dictionary) -> void:
 	player.inventory.load_dict(data.get("inventory", {}), Registry.item_resolver())
 	player.load_dict(data.get("player", {}))
 	world_time.load_dict(data.get("world_time", {}))
+	systems.load_dict(data.get("world", {}) if data.get("world") is Dictionary else {})
 	_death_t = -1.0
 	hud.hide_death()
 	for d in get_tree().get_nodes_in_group(&"world_drops"):
@@ -616,6 +680,76 @@ func debug_give_tools() -> void:
 			&"iron_sword", &"storage_chest", &"healing_potion", &"leather_cap", &"hide_vest", &"spirit_charm"]:
 		player.inventory.add_item(Registry.get_item(id), 1)
 	hud.notify("+ tools, swords, armour, potion, chest, campfire kit")
+
+
+const DEBUG_GRANTS := {
+	"build": [["wood", 60], ["stone", 40], ["fiber", 30], ["planks", 40], ["hammer", 1], ["iron_ingot", 6]],
+	"seeds": [["wheat_seeds", 8], ["carrot_seeds", 8], ["potato_seeds", 8], ["tomato_seeds", 8],
+		["turnip_seeds", 8], ["herb_seeds", 8], ["hoe", 1], ["watering_can", 1]],
+	"fishing": [["fishing_rod", 1], ["copper_fishing_rod", 1], ["minnow", 3], ["trout", 2]],
+	"ores": [["copper_ore", 10], ["iron_ore", 10], ["coal", 10], ["charcoal", 6], ["copper_pickaxe", 1]],
+}
+
+
+func debug_phase3_grant(kind: String) -> String:
+	var got: PackedStringArray = []
+	for e in DEBUG_GRANTS.get(kind, []):
+		var it := Registry.get_item(StringName(e[0]))
+		if it and player.inventory.add_item(it, int(e[1])) < int(e[1]):
+			got.append("%s ×%d" % [it.display_name, e[1]])
+	return "+ " + ", ".join(got) if not got.is_empty() else "Bag full or items missing"
+
+
+func debug_phase3(what: String) -> String:
+	match what:
+		"unlock":
+			player.progression.add_once_xp(5000, "debug_unlock", "debug")
+			return "Level %d" % player.progression.level
+		"free_build":
+			systems.construction.free_build = not systems.construction.free_build
+			return "Free build %s" % ("on" if systems.construction.free_build else "off")
+		"clear_structures":
+			var n := systems.construction.count()
+			systems.construction.clear()
+			systems.construction.changed.emit()
+			return "Removed %d structures (contents discarded - debug only)" % n
+		"advance":
+			systems.sim.advance_hours(6.0)
+			return "Advanced 6 h -> day %d %s" % [world_time.day, world_time.clock_text()]
+		"grow":
+			return "Grew %d crops" % systems.farm.grow_all()
+		"water":
+			return "Watered %d plots" % systems.farm.water_near(player.global_position, 8.0)
+		"weather":
+			systems.weather.set_kind((systems.weather.kind + 1) % WeatherSystem.Kind.size(), true, systems.sim.now())
+			return "Weather: %s" % systems.weather.display_name()
+		"bite":
+			var fs := player.machine.current as FishingState
+			if fs and fs.phase == FishingState.Phase.WAITING:
+				fs.force_bite()
+				return "Bite!"
+			return "Cast a line first"
+		"queues":
+			var n2 := 0
+			for id in ProductionService.states:
+				var st: ProductionState = ProductionService.states[id]
+				n2 += st.queue.size()
+				st.burn_left += 100.0
+				st.simulate(100.0)
+			return "Completed %d queued jobs" % n2
+		"deposits":
+			systems.mine.reset_state()
+			return "Mine deposits reset (%d)" % systems.regrowth.regrow_all()
+		"mine":
+			if systems.underground:
+				systems.exit_mine(true)
+			else:
+				systems.enter_mine(true)
+			return "Underground" if systems.underground else "Surface"
+		"feed":
+			player.survival.eat(100.0)
+			return "Fed"
+	return ""
 
 
 func debug_spawn_enemy(id: StringName) -> Enemy:

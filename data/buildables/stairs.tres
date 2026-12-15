@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_stairs.png" id="1_twbfe"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_c873t"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_eiyek"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_4ffng"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_qjdpy"]
+
+[sub_resource type="Resource" id="Resource_h5o35"]
+script = ExtResource("2_c873t")
+item = ExtResource("3_eiyek")
+quantity = 6
+
+[sub_resource type="Resource" id="Resource_qxkbp"]
+script = ExtResource("2_c873t")
+item = ExtResource("4_4ffng")
+quantity = 2
+
+[resource]
+script = ExtResource("5_qjdpy")
+id = &"stairs"
+display_name = "Stairs"
+description = "Climbs one storey. Rises away from you."
+icon = ExtResource("1_twbfe")
+materials = Array[ExtResource("2_c873t")]([SubResource("Resource_h5o35"), SubResource("Resource_qxkbp")])
+placement = 7
+footprint = Vector3(1.4, 2.4, 3.6)
+max_health = 140
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"ramp": [1.4, 2.4, 3.6]
+}, {
+"at": [0, 0.0, 1.575],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 0.3, 1.125],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 0.6, 0.6749999999999999],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 0.8999999999999999, 0.22499999999999987],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 1.2, -0.2250000000000001],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 1.5, -0.675],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 1.7999999999999998, -1.1250000000000002],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [0, 2.1, -1.575],
+"box": [1.4, 0.3, 0.45],
+"collide": false,
+"mat": "floorboards"
+}, {
+"at": [-0.72, 0, -1.75],
+"box": [0.1, 2.4, 0.1],
+"collide": false,
+"mat": "timber_beam"
+}, {
+"at": [0.72, 0, -1.75],
+"box": [0.1, 2.4, 0.1],
+"collide": false,
+"mat": "timber_beam"
+}]
+sort_order = 12

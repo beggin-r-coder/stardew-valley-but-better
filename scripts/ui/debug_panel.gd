@@ -16,9 +16,13 @@ func _ready() -> void:
 	_panel.position = Vector2(12, 90)
 	_panel.visible = false
 	add_child(_panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(360, 560)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel.add_child(scroll)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	_panel.add_child(v)
+	scroll.add_child(v)
 	v.add_child(UIKit.label("Debug Tools (F3)", 18, UIKit.GOLD))
 	_section(v, "Inventory")
 	_buttons(v, [
@@ -75,6 +79,25 @@ func _ready() -> void:
 			game.player.detector.set_debug_visible(_ranges)],
 		["Save test", func() -> void: _say(game.debug_save_test())],
 		["Load", func() -> void: _say(game.load_game())],
+	])
+	_section(v, "Phase 3: build / farm / fish / production")
+	_buttons(v, [
+		["+Build mats", func() -> void: _say(game.debug_phase3_grant("build"))],
+		["+Seeds", func() -> void: _say(game.debug_phase3_grant("seeds"))],
+		["+Fishing", func() -> void: _say(game.debug_phase3_grant("fishing"))],
+		["+Ores/fuel", func() -> void: _say(game.debug_phase3_grant("ores"))],
+		["Unlock all", func() -> void: _say(game.debug_phase3("unlock"))],
+		["Free build", func() -> void: _say(game.debug_phase3("free_build"))],
+		["Clear builds", func() -> void: _say(game.debug_phase3("clear_structures"))],
+		["+6 h", func() -> void: _say(game.debug_phase3("advance"))],
+		["Grow crops", func() -> void: _say(game.debug_phase3("grow"))],
+		["Water near", func() -> void: _say(game.debug_phase3("water"))],
+		["Weather", func() -> void: _say(game.debug_phase3("weather"))],
+		["Force bite", func() -> void: _say(game.debug_phase3("bite"))],
+		["Finish queues", func() -> void: _say(game.debug_phase3("queues"))],
+		["Reset deposits", func() -> void: _say(game.debug_phase3("deposits"))],
+		["Mine in/out", func() -> void: _say(game.debug_phase3("mine"))],
+		["Feed", func() -> void: _say(game.debug_phase3("feed"))],
 	])
 	_status = UIKit.label("", 13, UIKit.TEXT_DIM)
 	v.add_child(_status)

@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_definition.gd" id="1_gcnci"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/iron_axe.png" id="2_p01pf"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_definition.gd" id="3_xcswf"]
+
+[sub_resource type="Resource" id="Resource_uofuq"]
+script = ExtResource("1_gcnci")
+id = &"chop_heavy"
+damage_multiplier = 1.8
+windup = 0.3
+active = 0.12
+recovery = 0.4
+attack_range = 1.45
+knockback = 7.0
+stamina_cost = 20.0
+hitstop = 0.07
+shake = 0.4
+animation = &"chop"
+impact_frame = 3
+sfx = &"swing_heavy"
+
+[sub_resource type="Resource" id="Resource_rstpw"]
+script = ExtResource("1_gcnci")
+id = &"chop_swing"
+windup = 0.18
+recovery = 0.34
+arc_degrees = 100.0
+knockback = 4.5
+stamina_cost = 8.0
+animation = &"chop"
+impact_frame = 3
+
+[resource]
+script = ExtResource("3_xcswf")
+weapon_visual = 1
+damage = 16.0
+attack_speed = 0.95
+palette = PackedColorArray(0.21960784, 0.23529412, 0.26666668, 1, 0.3529412, 0.3764706, 0.41568628, 1, 0.5254902, 0.54901963, 0.5882353, 1, 0.7372549, 0.7607843, 0.7921569, 1, 0.93333334, 0.9490196, 0.9647059, 1, 0.101960786, 0.10980392, 0.13333334, 1, 0.21176471, 0.12941177, 0.101960786, 1, 0.3529412, 0.22745098, 0.13333334, 1, 0.47843137, 0.32156864, 0.1882353, 1, 0.6117647, 0.42352942, 0.24313726, 1, 0.72156864, 0.53333336, 0.30980393, 1, 0.11764706, 0.07058824, 0.047058824, 1)
+light_combo = Array[ExtResource("1_gcnci")]([SubResource("Resource_rstpw")])
+heavy_attack = SubResource("Resource_uofuq")
+id = &"iron_axe"
+display_name = "Iron Axe"
+description = "Heavy and keen. The best axe in the valley."
+icon = ExtResource("2_p01pf")
+category = 2
+rarity = 2
+max_stack_size = 1
+equipment_slot = &"main_hand"
+required_level = 3
+tags = PackedStringArray("weapon", "tool")
+tool_type = &"axe"
+tool_efficiency = 2.6
+tool_tier = 3
+max_durability = 360

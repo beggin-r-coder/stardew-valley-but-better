@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/potato.tres" id="1_k7vch"]
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="2_nvt0x"]
+[ext_resource type="Resource" path="res://data/items/potato_seeds.tres" id="3_lcdvr"]
+
+[resource]
+script = ExtResource("2_nvt0x")
+id = &"potato"
+display_name = "Potato"
+seed_item = ExtResource("3_lcdvr")
+harvest_item = ExtResource("1_k7vch")
+growth_hours = 36.0
+stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
+yield_min = 2
+yield_max = 4
+seed_return_chance = 0.3
+seasons = PackedStringArray()
+atlas_row = 2

@@ -50,3 +50,5 @@ equipment_slot = &"main_hand"
 tags = PackedStringArray("weapon", "tool")
 tool_type = &"pickaxe"
 tool_efficiency = 1.6
+tool_tier = 1
+max_durability = 140

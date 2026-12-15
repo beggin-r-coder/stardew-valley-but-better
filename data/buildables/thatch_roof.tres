@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_thatch_roof.png" id="1_2w4gl"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_mtupw"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_rscb0"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_hhwwm"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_mg7kh"]
+
+[sub_resource type="Resource" id="Resource_vujt3"]
+script = ExtResource("2_mtupw")
+item = ExtResource("3_rscb0")
+quantity = 8
+
+[sub_resource type="Resource" id="Resource_w34q2"]
+script = ExtResource("2_mtupw")
+item = ExtResource("4_hhwwm")
+
+[resource]
+script = ExtResource("5_mg7kh")
+id = &"thatch_roof"
+display_name = "Thatch Roof"
+description = "Bundled straw. Cheap and quick."
+icon = ExtResource("1_2w4gl")
+materials = Array[ExtResource("2_mtupw")]([SubResource("Resource_vujt3"), SubResource("Resource_w34q2")])
+placement = 4
+footprint = Vector3(2, 0.6, 2)
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [2.3, 0.22, 2.3],
+"mat": "thatch"
+}, {
+"at": [0, 0.22, 0],
+"box": [1.6, 0.22, 1.6],
+"mat": "thatch"
+}, {
+"at": [0, 0.44, 0],
+"box": [0.9, 0.2, 0.9],
+"mat": "thatch"
+}]
+sort_order = 9

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_stone_foundation.png" id="1_24njl"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_uu3hv"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_w84x4"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_kibja"]
+
+[sub_resource type="Resource" id="Resource_xhgio"]
+script = ExtResource("2_uu3hv")
+item = ExtResource("3_w84x4")
+quantity = 8
+
+[resource]
+script = ExtResource("4_kibja")
+id = &"stone_foundation"
+display_name = "Stone Foundation"
+description = "Heavy stone base. Very durable."
+icon = ExtResource("1_24njl")
+materials = Array[ExtResource("2_uu3hv")]([SubResource("Resource_xhgio")])
+placement = 3
+footprint = Vector3(2, 0.2, 2)
+max_health = 400
+required_level = 2
+unlocks = PackedStringArray()
+provides_floor = true
+parts = [{
+"at": [0, -1.62, 0],
+"box": [2.0, 1.5, 2.0],
+"mat": "stone_bricks"
+}, {
+"at": [0, -0.12, 0],
+"box": [2.0, 0.12, 2.0],
+"mat": "stone_bricks"
+}]
+sort_order = 1
+xp = 3

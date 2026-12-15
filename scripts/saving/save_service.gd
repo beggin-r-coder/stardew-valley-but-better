@@ -7,7 +7,7 @@ extends RefCounted
 ##   save as <file>.bak, then rename into place.
 ## * Validation + migration hooks; corrupted primary saves fall back to the backup.
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const SAVE_DIR := "user://saves"
 const DEFAULT_SLOT := "slot_1"
 const MAX_FILE_BYTES := 4 * 1024 * 1024
@@ -92,9 +92,59 @@ static func migrate(data: Dictionary) -> Dictionary:
 			pl["equipment"] = {}
 		data["player"] = pl
 		v = 2
+	if v < 3:
+		_migrate_v3(data)
+		v = 3
 	data["save_version"] = maxi(v, SAVE_VERSION)
 	_sanitize(data)
 	return data
+
+
+## v3 (Phase 3): world simulation state (structures, farm, production, weather,
+## mine), survival and buffs. Phase 2 placed chests and campfires become regular
+## construction records so they can be moved/demolished like everything else; their
+## contents and positions carry over unchanged.
+static func _migrate_v3(data: Dictionary) -> void:
+	var world: Dictionary = data.get("world", {}) if data.get("world") is Dictionary else {}
+	var records: Array = []
+	var regions: Dictionary = data.get("regions", {}) if data.get("regions") is Dictionary else {}
+	var n := 0
+	for rid in regions:
+		var rs: Variant = regions[rid]
+		if not rs is Dictionary:
+			continue
+		var keep: Array = []
+		for e in (rs as Dictionary).get("placed", []):
+			if not e is Dictionary:
+				continue
+			var item := str(e.get("item", ""))
+			var map := {"storage_chest": "small_chest", "campfire_kit": "campfire"}
+			if map.has(item) and e.get("pos") is Array and (e["pos"] as Array).size() == 3:
+				n += 1
+				var rec := {"id": "m%d" % n, "def": map[item], "pos": e["pos"], "rot": 0.0, "slot": "",
+					"paid": [[item, 1]], "region": str(rid)}
+				if item == "storage_chest" and e.get("state") is Dictionary:
+					rec["inv"] = e["state"]
+				records.append(rec)
+			else:
+				keep.append(e)
+		(rs as Dictionary)["placed"] = keep
+	var st: Dictionary = world.get("structures", {}) if world.get("structures") is Dictionary else {}
+	var existing: Array = st.get("records", []) if st.get("records") is Array else []
+	existing.append_array(records)
+	st["records"] = existing
+	st["next"] = maxi(int(st.get("next", 1)), 1)
+	world["structures"] = st
+	for k in ["farm", "production", "weather", "mine", "survival_world"]:
+		if not world.get(k) is Dictionary:
+			world[k] = {}
+	data["world"] = world
+	var pl: Dictionary = data.get("player", {})
+	if not pl.get("survival") is Dictionary:
+		pl["survival"] = {"hunger": 100.0, "fatigue": 0.0}
+	if not pl.get("buffs") is Array:
+		pl["buffs"] = []
+	data["player"] = pl
 
 
 ## Repairs out-of-range values instead of rejecting the whole save.
@@ -112,6 +162,20 @@ static func _sanitize(data: Dictionary) -> void:
 	var cp: Variant = pl.get("checkpoint")
 	if cp != null and not (cp is Array and (cp as Array).size() == 3 and _finite_coords(cp)):
 		pl.erase("checkpoint")
+	var sv: Variant = pl.get("survival")
+	if sv is Dictionary:
+		(sv as Dictionary)["hunger"] = clampf(float((sv as Dictionary).get("hunger", 100.0)), 0.0, 100.0)
+		(sv as Dictionary)["fatigue"] = clampf(float((sv as Dictionary).get("fatigue", 0.0)), 0.0, 100.0)
+	var world: Variant = data.get("world")
+	if world is Dictionary:
+		var st: Variant = (world as Dictionary).get("structures")
+		if st is Dictionary:
+			var good: Array = []
+			for r in (st as Dictionary).get("records", []):
+				if r is Dictionary and r.get("pos") is Array and (r["pos"] as Array).size() == 3 \
+						and _finite_coords(r["pos"]) and str(r.get("def", "")) != "" and str(r.get("id", "")) != "":
+					good.append(r)
+			(st as Dictionary)["records"] = good
 
 
 static func _finite_coords(a: Array) -> bool:

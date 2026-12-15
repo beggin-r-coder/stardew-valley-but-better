@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_4dcpd"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="2_n54os"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_8udhr"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="4_e0q1s"]
+[ext_resource type="Resource" path="res://data/items/hammer.tres" id="5_5vr7y"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_8pf4y"]
+
+[sub_resource type="Resource" id="Resource_bu0im"]
+script = ExtResource("1_4dcpd")
+item = ExtResource("2_n54os")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_dptnx"]
+script = ExtResource("1_4dcpd")
+item = ExtResource("3_8udhr")
+quantity = 2
+
+[sub_resource type="Resource" id="Resource_vhr7p"]
+script = ExtResource("1_4dcpd")
+item = ExtResource("4_e0q1s")
+quantity = 2
+
+[resource]
+script = ExtResource("6_8pf4y")
+id = &"hammer"
+display_name = "Builder's Hammer"
+ingredients = Array[ExtResource("1_4dcpd")]([SubResource("Resource_bu0im"), SubResource("Resource_dptnx"), SubResource("Resource_vhr7p")])
+output_item = ExtResource("5_5vr7y")
+crafting_duration = 1.0
+unlock_requirements = PackedStringArray()
+sort_order = 33
+alt_stations = PackedStringArray()

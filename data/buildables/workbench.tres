@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_workbench.png" id="1_axfgx"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_i8g2v"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_d7se6"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="4_js825"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_wyjxr"]
+
+[sub_resource type="Resource" id="Resource_f2yko"]
+script = ExtResource("2_i8g2v")
+item = ExtResource("3_d7se6")
+quantity = 6
+
+[sub_resource type="Resource" id="Resource_daoa2"]
+script = ExtResource("2_i8g2v")
+item = ExtResource("4_js825")
+quantity = 2
+
+[resource]
+script = ExtResource("5_wyjxr")
+id = &"workbench"
+display_name = "Workbench"
+description = "Crafts tools, planks and furniture parts."
+icon = ExtResource("1_axfgx")
+category = 2
+materials = Array[ExtResource("2_i8g2v")]([SubResource("Resource_f2yko"), SubResource("Resource_daoa2")])
+placement = 2
+footprint = Vector3(1.6, 1, 0.8)
+max_health = 160
+unlocks = PackedStringArray()
+behaviour = 4
+station_id = &"workbench"
+parts = [{
+"at": [0, 0.78, 0],
+"box": [1.6, 0.12, 0.8],
+"mat": "planks"
+}, {
+"at": [-0.7, 0, 0],
+"box": [0.12, 0.78, 0.7],
+"mat": "timber_beam"
+}, {
+"at": [0.7, 0, 0],
+"box": [0.12, 0.78, 0.7],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.25, 0],
+"box": [1.4, 0.06, 0.6],
+"mat": "planks"
+}, {
+"at": [0.5, 0.9, 0.2],
+"box": [0.25, 0.14, 0.18],
+"collide": false,
+"mat": "iron_plate"
+}]
+sort_order = 29

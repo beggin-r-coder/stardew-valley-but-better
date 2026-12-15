@@ -29,3 +29,4 @@ output_item = ExtResource("5_qgxbr")
 crafting_duration = 1.0
 unlock_requirements = PackedStringArray()
 sort_order = 35
+alt_stations = PackedStringArray()

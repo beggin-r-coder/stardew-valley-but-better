@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_nkl1h"]
+[ext_resource type="Resource" path="res://data/items/medicinal_herb.tres" id="2_kh66p"]
+[ext_resource type="Resource" path="res://data/items/herb.tres" id="3_onnb7"]
+[ext_resource type="Resource" path="res://data/items/herbal_tea.tres" id="4_mvlsa"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="5_ejbgd"]
+
+[sub_resource type="Resource" id="Resource_4l6rn"]
+script = ExtResource("1_nkl1h")
+item = ExtResource("2_kh66p")
+
+[sub_resource type="Resource" id="Resource_dxrhk"]
+script = ExtResource("1_nkl1h")
+item = ExtResource("3_onnb7")
+
+[resource]
+script = ExtResource("5_ejbgd")
+id = &"herbal_tea"
+display_name = "Herbal Tea"
+ingredients = Array[ExtResource("1_nkl1h")]([SubResource("Resource_4l6rn"), SubResource("Resource_dxrhk")])
+output_item = ExtResource("4_mvlsa")
+crafting_duration = 1.0
+required_station = &"cooking_pot"
+unlock_requirements = PackedStringArray()
+sort_order = 311
+alt_stations = PackedStringArray("stove")
+processing_hours = 0.2
+requires_fuel = true
+category = &"cooking"
+xp = 3

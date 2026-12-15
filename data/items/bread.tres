@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/nourished.tres" id="1_meqyy"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/bread.png" id="2_kobdj"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_xoi6m"]
+
+[resource]
+script = ExtResource("3_xoi6m")
+id = &"bread"
+display_name = "Bread"
+description = "A dense country loaf."
+icon = ExtResource("2_kobdj")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 5.0
+restores_stamina = 15.0
+restores_hunger = 35.0
+buff = ExtResource("1_meqyy")

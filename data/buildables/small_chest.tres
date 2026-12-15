@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/storage_chest.tres" id="1_v8x5h"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/storage_chest.png" id="2_lsy76"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="3_v0o2s"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_w6wad"]
+
+[resource]
+script = ExtResource("4_w6wad")
+id = &"small_chest"
+display_name = "Storage Chest"
+description = "12 slots. Contents are kept when it is moved."
+icon = ExtResource("2_lsy76")
+category = 3
+from_item = ExtResource("1_v8x5h")
+placement = 2
+footprint = Vector3(0.9, 0.7, 0.6)
+refund_fraction = 1.0
+unlocks = PackedStringArray()
+behaviour = 3
+container_slots = 12
+parts = [{
+"at": [0, 0, 0],
+"prop": "storage_chest"
+}, {
+"at": [0, 0, 0],
+"box": [0.85, 0.65, 0.55],
+"collide": true,
+"hidden": true,
+"mat": "planks"
+}]
+sort_order = 25

@@ -11,6 +11,10 @@ signal depleted_changed(is_depleted: bool)
 @export var persistent_id := ""
 
 var harvests_left := 1
+## Absolute game hour this node grows back (ResourceRegrowth); -1 = not depleted.
+var regrow_at := -1.0
+## Fallback countdown (real seconds) only used when no ResourceRegrowth exists
+## (isolated tests / tools).
 var respawn_left := 0.0
 var strike_health := 0.0
 var _since_strike := 0.0
@@ -65,7 +69,12 @@ func is_depleted() -> bool:
 
 
 func _tool_ok(player: Node) -> bool:
-	return data.required_tool == &"" or (player is Player and (player as Player).has_tool(data.required_tool))
+	if data.required_tool == &"":
+		return true
+	if not player is Player:
+		return false
+	var t := (player as Player).best_tool(data.required_tool)
+	return t != null and t.tool_tier >= data.required_tier
 
 
 func uses_strikes() -> bool:
@@ -93,6 +102,10 @@ func strike(player: Player) -> bool:
 	if is_depleted():
 		return true
 	strike_health -= strike_power(player)
+	for t in [data.required_tool, data.bonus_tool]:
+		if t != &"" and player.has_tool(t):
+			player.wear_tool(t)
+			break
 	_since_strike = 0.0
 	set_process(true)
 	play_hit_feedback(player)
@@ -116,8 +129,13 @@ func get_block_reason(player: Node) -> String:
 	if is_depleted():
 		return "Nothing left to gather"
 	if not _tool_ok(player):
+		if data.required_tier > 0 and player is Player and (player as Player).has_tool(data.required_tool):
+			return "Needs a %s %s or better" % [TIER_NAMES[data.required_tier], data.required_tool]
 		return "Requires %s" % _tool_label(data.required_tool)
 	return ""
+
+
+const TIER_NAMES := ["wooden", "stone", "copper", "iron"]
 
 
 func get_prompt(player: Node) -> String:
@@ -188,8 +206,7 @@ func _on_completed(player: Node) -> void:
 	Sound.play(&"pickup")
 	harvests_left -= 1
 	if is_depleted():
-		respawn_left = data.respawn_seconds
-		set_process(data.respawn_seconds > 0.0)
+		_schedule_regrowth()
 		Effects.burst(self, global_position + Vector3(0, 0.3, 0), data.particle_color, 16)
 	_refresh_visual()
 
@@ -209,9 +226,24 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+func _schedule_regrowth() -> void:
+	if data.respawn_seconds <= 0.0:
+		return
+	var rg := ResourceRegrowth.instance
+	if rg:
+		regrow_at = rg.now() + rg.hours_for(data.respawn_seconds)
+		rg.schedule(self)
+	else:
+		respawn_left = data.respawn_seconds
+		set_process(true)
+
+
 func respawn() -> void:
 	harvests_left = data.max_harvests
 	respawn_left = 0.0
+	regrow_at = -1.0
+	if ResourceRegrowth.instance:
+		ResourceRegrowth.instance.unschedule(self)
 	strike_health = data.strike_health
 	set_process(false)
 	_refresh_visual()
@@ -245,13 +277,33 @@ static func _tool_label(t: StringName) -> String:
 
 # ---------------------------------------------------------------- persistence
 func get_save_state() -> Dictionary:
-	return {"h": harvests_left, "r": respawn_left}
+	var d := {"h": harvests_left}
+	if is_depleted():
+		d["g"] = regrow_at
+		if respawn_left > 0.0:
+			d["r"] = respawn_left
+	return d
 
 
 func apply_save_state(d: Dictionary) -> void:
 	harvests_left = clampi(int(d.get("h", data.max_harvests)), 0, data.max_harvests)
-	respawn_left = maxf(float(d.get("r", 0.0)), 0.0)
-	set_process(is_depleted() and respawn_left > 0.0)
+	respawn_left = 0.0
+	regrow_at = -1.0
+	set_process(false)
+	var rg := ResourceRegrowth.instance
+	if is_depleted() and data.respawn_seconds > 0.0:
+		if rg:
+			if d.has("g") and float(d["g"]) >= 0.0:
+				regrow_at = float(d["g"])
+			else:
+				# v2 saves stored real seconds left
+				regrow_at = rg.now() + rg.hours_for(maxf(float(d.get("r", data.respawn_seconds)), 0.0))
+			rg.schedule(self)
+		else:
+			respawn_left = maxf(float(d.get("r", data.respawn_seconds)), 0.0)
+			set_process(true)
+	elif rg:
+		rg.unschedule(self)
 	_refresh_visual()
 
 

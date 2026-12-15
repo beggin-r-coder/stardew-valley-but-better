@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_straw_bed.png" id="1_5gc5x"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_nwjbj"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_foayn"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="4_b0lrn"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_8iwr6"]
+
+[sub_resource type="Resource" id="Resource_yn842"]
+script = ExtResource("2_nwjbj")
+item = ExtResource("3_foayn")
+quantity = 10
+
+[sub_resource type="Resource" id="Resource_4aio1"]
+script = ExtResource("2_nwjbj")
+item = ExtResource("4_b0lrn")
+quantity = 2
+
+[resource]
+script = ExtResource("5_8iwr6")
+id = &"straw_bed"
+display_name = "Straw Bed"
+description = "A rough bedroll. Better than the ground."
+icon = ExtResource("1_5gc5x")
+category = 1
+materials = Array[ExtResource("2_nwjbj")]([SubResource("Resource_yn842"), SubResource("Resource_4aio1")])
+placement = 2
+footprint = Vector3(1, 0.3, 2)
+max_health = 60
+unlocks = PackedStringArray()
+behaviour = 2
+parts = [{
+"at": [0, 0, 0],
+"box": [1.0, 0.22, 2.0],
+"mat": "thatch"
+}, {
+"at": [0, 0.22, -0.7],
+"box": [0.6, 0.1, 0.35],
+"mat": "linen"
+}]
+sort_order = 15

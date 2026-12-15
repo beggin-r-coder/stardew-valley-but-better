@@ -120,6 +120,30 @@
   ],
   "pixels_per_meter": 48
  },
+ "coal_deposit": {
+  "file": "coal_deposit.png",
+  "size": [
+   68,
+   53
+  ],
+  "anchor": [
+   34,
+   43
+  ],
+  "pixels_per_meter": 48
+ },
+ "copper_deposit": {
+  "file": "copper_deposit.png",
+  "size": [
+   72,
+   51
+  ],
+  "anchor": [
+   36,
+   42
+  ],
+  "pixels_per_meter": 48
+ },
  "corrupted_tree": {
   "file": "corrupted_tree.png",
   "size": [
@@ -141,6 +165,18 @@
   "anchor": [
    17,
    33
+  ],
+  "pixels_per_meter": 48
+ },
+ "crystal_deposit": {
+  "file": "crystal_deposit.png",
+  "size": [
+   70,
+   54
+  ],
+  "anchor": [
+   35,
+   43
   ],
   "pixels_per_meter": 48
  },

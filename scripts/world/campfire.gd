@@ -6,6 +6,9 @@ extends Node3D
 @export var light_energy := 2.2
 @export var light_range := 7.0
 @export var lit := true
+## When set (player-built cooking fire), the campfire is also a cooking station
+## whose ProductionState has this stable id.
+var production_id := ""
 
 var flames: Sprite3D
 var light: OmniLight3D
@@ -20,6 +23,15 @@ func _ready() -> void:
 	var rest := RestSpot.new()
 	rest.name = "RestSpot"
 	add_child(rest)
+	if production_id != "":
+		var ps := ProductionStation.new()
+		ps.name = "Cooking"
+		ps.station_id = &"campfire"
+		ps.state_id = production_id
+		ps.display_name = "Cooking Fire"
+		ps.prompt_verb = "Cook at"
+		ps.position = Vector3(0, 0.3, 0.95)
+		add_child(ps)
 	var base := Sprite3D.new()
 	PixelProps.configure(base, "campfire")
 	add_child(base)

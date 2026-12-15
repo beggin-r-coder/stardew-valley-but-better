@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/campfire_kit.tres" id="1_14jay"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/campfire_kit.png" id="2_ngxi5"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="3_f7pp8"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_cntbm"]
+
+[resource]
+script = ExtResource("4_cntbm")
+id = &"campfire"
+display_name = "Campfire"
+description = "A simple fire to rest by."
+icon = ExtResource("2_ngxi5")
+category = 2
+from_item = ExtResource("1_14jay")
+footprint = Vector3(1, 0.6, 1)
+refund_fraction = 1.0
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"scene": "res://scenes/world/structures/campfire.tscn"
+}]
+sort_order = 36

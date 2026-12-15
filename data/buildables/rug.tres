@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_rug.png" id="1_uhvig"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_eiy73"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_hpwet"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_wta2j"]
+
+[sub_resource type="Resource" id="Resource_sqyj4"]
+script = ExtResource("2_eiy73")
+item = ExtResource("3_hpwet")
+quantity = 6
+
+[resource]
+script = ExtResource("4_wta2j")
+id = &"rug"
+display_name = "Woven Rug"
+description = "Warms up a room. You can walk over it."
+icon = ExtResource("1_uhvig")
+category = 1
+materials = Array[ExtResource("2_eiy73")]([SubResource("Resource_sqyj4")])
+placement = 2
+footprint = Vector3(2, 0.02, 1.4)
+max_health = 40
+unlocks = PackedStringArray()
+occupies = false
+parts = [{
+"at": [0, 0.02, 0],
+"mat": "rug",
+"quad": [2.0, 1.4]
+}]
+sort_order = 21

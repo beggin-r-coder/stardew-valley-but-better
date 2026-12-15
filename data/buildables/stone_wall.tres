@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_stone_wall.png" id="1_mikw1"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_1ktlw"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="3_5wscv"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_wn3ea"]
+
+[sub_resource type="Resource" id="Resource_l7umh"]
+script = ExtResource("2_1ktlw")
+item = ExtResource("3_5wscv")
+quantity = 8
+
+[resource]
+script = ExtResource("4_wn3ea")
+id = &"stone_wall"
+display_name = "Stone Wall"
+description = "Solid dressed stone."
+icon = ExtResource("1_mikw1")
+materials = Array[ExtResource("2_1ktlw")]([SubResource("Resource_l7umh")])
+placement = 5
+footprint = Vector3(2, 2.4, 0.24)
+max_health = 380
+required_level = 2
+unlocks = PackedStringArray()
+parts = [{
+"at": [0, 0, 0],
+"box": [2.0, 2.4, 0.24],
+"mat": "stone_bricks"
+}]
+sort_order = 4

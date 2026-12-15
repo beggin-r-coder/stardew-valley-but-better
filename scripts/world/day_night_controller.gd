@@ -22,13 +22,36 @@ const KEYS := [
 ]
 
 var night_factor := 0.0
+## Weather (WeatherSystem): 0..1 overcast dimming and extra fog.
+var weather_dim := 0.0
+var weather_fog := 0.0
+## Underground (mine): no sun or sky, dim cold ambient; local lights do the work.
+var underground := false
+var _bucket := -1
 
 
 func _ready() -> void:
+	add_to_group(&"day_night")
 	if world_time:
-		world_time.time_changed.connect(apply_time)
+		world_time.time_changed.connect(_on_time)
 	Settings.changed.connect(apply_quality)
 	apply_quality()
+	apply_time(world_time.hour if world_time else 9.0)
+
+
+## Static lighting (Low preset) re-lights in half-hour steps instead of every frame.
+func _on_time(h: float) -> void:
+	if Settings.dynamic_lighting:
+		apply_time(h)
+		return
+	var b := int(h * 2.0)
+	if b != _bucket:
+		_bucket = b
+		apply_time(b * 0.5)
+
+
+func refresh() -> void:
+	_bucket = -1
 	apply_time(world_time.hour if world_time else 9.0)
 
 
@@ -46,6 +69,14 @@ func _sample(h: float) -> Array:
 
 func apply_time(h: float) -> void:
 	var s := _sample(h)
+	if weather_dim > 0.0:
+		var grey := Color(0.55, 0.6, 0.66)
+		s[0] = (s[0] as Color).lerp(grey, weather_dim * 0.6)
+		s[1] = float(s[1]) * (1.0 - 0.45 * weather_dim)
+		s[2] = (s[2] as Color).lerp(grey * 0.9, weather_dim * 0.5)
+		s[4] = (s[4] as Color).lerp(Color(0.5, 0.55, 0.6) * (1.0 - float(s[5]) * 0.8), weather_dim * 0.7)
+	if underground:
+		s = [Color(0.4, 0.45, 0.6), 0.0, Color(0.2, 0.22, 0.32), 0.55, Color(0.02, 0.02, 0.04), 1.0]
 	night_factor = s[5]
 	if sun:
 		sun.light_color = s[0]
@@ -68,6 +99,9 @@ func apply_time(h: float) -> void:
 		env.ambient_light_energy = s[3]
 		env.background_color = s[4]
 		env.fog_light_color = s[4]
+		env.fog_density = _base_fog_density() + weather_fog * 0.035 + (0.02 if underground else 0.0)
+	if sun:
+		sun.visible = not underground
 	get_tree().call_group(&"night_listeners", &"set_night", night_factor)
 	get_tree().call_group(&"screen_grade", &"set_haze", s[4])
 	# post grade + light shafts: sun direction (screen side), how low it is, its colour
@@ -75,7 +109,16 @@ func apply_time(h: float) -> void:
 	get_tree().call_group(&"post_fx", &"set_sun", dt, night_factor, s[0])
 	# drifting cloud shadows only by day (they read as noise under moonlight)
 	RenderingServer.global_shader_parameter_set(&"cloud_strength",
-		0.42 * (1.0 - night_factor) if Settings.lighting_effects else 0.0)
+		(0.42 + 0.3 * weather_dim) * (1.0 - night_factor) if Settings.lighting_effects and not underground else 0.0)
+
+
+var _fog_base := -1.0
+
+
+func _base_fog_density() -> float:
+	if _fog_base < 0.0 and world_environment and world_environment.environment:
+		_fog_base = world_environment.environment.fog_density
+	return maxf(_fog_base, 0.0)
 
 
 func apply_quality() -> void:

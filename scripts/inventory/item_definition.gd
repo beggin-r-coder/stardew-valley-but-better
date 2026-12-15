@@ -40,6 +40,25 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, LEGENDARY }
 @export var restores_stamina: float = 0.0
 ## Placeable scene spawned in front of the player when used from the hotbar.
 @export var placeable_scene: PackedScene
+## Hunger restored when eaten (Survival). 0 = no food value.
+@export var restores_hunger: float = 0.0
+## Timed effect applied when consumed (BuffSystem rules decide refresh/replace).
+@export var buff: BuffDefinition
+
+@export_group("Phase 3")
+## Tool tier: 0 wooden, 1 stone, 2 copper, 3 iron. Some deposits need a minimum tier.
+@export_range(0, 3) var tool_tier: int = 0
+## > 0: every stack of this item carries its own durability (only for unstackable
+## items: max_stack_size must be 1). 0 = never wears out.
+@export_range(0, 9999) var max_durability: int = 0
+## > 0: the item holds charges (watering can water). Per stack, like durability.
+@export_range(0, 999) var max_charge: int = 0
+## Game hours one unit burns in a fuelled ProductionStation (0 = not a fuel).
+@export var fuel_hours: float = 0.0
+## Crop planted when this item is used on tilled soil (seeds).
+@export var seed_crop: StringName = &""
+## Nominal value (future merchants); also used to rank fish.
+@export var value: int = 0
 
 
 func is_stackable() -> bool:
@@ -47,7 +66,19 @@ func is_stackable() -> bool:
 
 
 func is_consumable() -> bool:
-	return restores_health > 0.0 or restores_stamina > 0.0
+	return restores_health > 0.0 or restores_stamina > 0.0 or restores_hunger > 0.0 or buff != null
+
+
+func has_durability() -> bool:
+	return max_durability > 0 and max_stack_size == 1
+
+
+func is_seed() -> bool:
+	return seed_crop != &""
+
+
+func has_tag(tag: StringName) -> bool:
+	return tags.has(String(tag))
 
 
 func is_placeable() -> bool:

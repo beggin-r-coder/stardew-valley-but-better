@@ -174,11 +174,16 @@ func _run() -> void:
 			slot = i
 	inv.assign_hotbar(0, slot)
 	inv.select_hotbar(0)
-	var placed_before := get_tree().get_nodes_in_group(&"placed_objects").size()
+	# Phase 3: placeable items open build mode (ghost preview); confirming places it
+	var placed_before: int = game.systems.construction.count()
 	p.use_selected_item()
+	await wait(0.6)
+	check(game.systems.build_mode.is_active(), "campfire kit opens build mode")
+	game.systems.build_mode.confirm()
 	await wait(0.5)
-	var placed_after := get_tree().get_nodes_in_group(&"placed_objects").size()
-	check(placed_after == placed_before + 1, "campfire kit places a campfire")
+	var placed_after: int = game.systems.construction.count()
+	check(placed_after == placed_before + 1 and inv.count_item(&"campfire_kit") == 0, "campfire kit places a campfire")
+	game.systems.build_mode.close()
 
 	print("== smoke: save / load")
 	var inv_before := JSON.stringify(inv.to_dict())
@@ -190,7 +195,7 @@ func _run() -> void:
 	await wait(0.3)
 	check(JSON.stringify(inv.to_dict()) == inv_before, "inventory restored on load (%s)" % msg)
 	check(p.global_position.distance_to(pos_before) < 0.5, "position restored on load")
-	check(get_tree().get_nodes_in_group(&"placed_objects").size() == placed_after, "placed campfire restored")
+	check(game.systems.construction.count() == placed_after, "placed campfire restored")
 	if branch:
 		var st: Dictionary = game.build_save_data()["regions"]["verdant_wilds"]["nodes"]
 		check(st.has(branch.persistent_id), "gathered node state is part of the save")

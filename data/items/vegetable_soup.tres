@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/hearty.tres" id="1_c830b"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/vegetable_soup.png" id="2_bsrq1"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_kujdk"]
+
+[resource]
+script = ExtResource("3_kujdk")
+id = &"vegetable_soup"
+display_name = "Vegetable Soup"
+description = "Warm broth thick with garden roots."
+icon = ExtResource("2_bsrq1")
+category = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 20.0
+restores_stamina = 20.0
+restores_hunger = 45.0
+buff = ExtResource("1_c830b")

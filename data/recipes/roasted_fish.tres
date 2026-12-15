@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_8iopt"]
+[ext_resource type="Resource" path="res://data/items/roasted_fish.tres" id="2_sxacc"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="3_neveb"]
+
+[sub_resource type="Resource" id="Resource_bnt6f"]
+script = ExtResource("1_8iopt")
+tag = &"fish"
+tag_label = "Any fish"
+
+[resource]
+script = ExtResource("3_neveb")
+id = &"roasted_fish"
+display_name = "Roasted Fish"
+ingredients = Array[ExtResource("1_8iopt")]([SubResource("Resource_bnt6f")])
+output_item = ExtResource("2_sxacc")
+crafting_duration = 1.0
+required_station = &"campfire"
+unlock_requirements = PackedStringArray()
+sort_order = 300
+alt_stations = PackedStringArray("stove")
+processing_hours = 0.2
+requires_fuel = true
+category = &"cooking"
+xp = 3

@@ -1,7 +1,9 @@
 class_name StorageChest
 extends Interactable
-## Placeable storage (12 stacks). Opening it shows the transfer panel; contents are
-## saved with the placed object (WorldRegion.collect_state -> "state").
+## Storage container. Opening it shows the transfer panel. Phase 3: every container
+## is a construction piece; its Inventory is owned by ConstructionManager (keyed by
+## the piece's stable id) and only referenced here, so contents persist independently
+## of this node and can never be duplicated by re-instancing it.
 
 signal opened(chest: StorageChest)
 
@@ -9,6 +11,17 @@ const CAPACITY := 12
 
 var storage := Inventory.new(CAPACITY, 0)
 var sprite: Sprite3D
+## false when the owner builds its own 3D geometry and collision (large chest, crate).
+var use_sprite := true
+var container_id := ""
+
+
+## Call before adding to the tree.
+func configure(inv: Inventory, title: String, with_sprite: bool, id: String) -> void:
+	storage = inv
+	display_name = title
+	use_sprite = with_sprite
+	container_id = id
 
 
 func _init() -> void:
@@ -27,6 +40,8 @@ func _ready() -> void:
 	cs.shape = sh
 	cs.position.y = 0.3
 	add_child(cs)
+	if not use_sprite:
+		return
 	sprite = Sprite3D.new()
 	PixelProps.configure(sprite, "storage_chest")
 	add_child(sprite)

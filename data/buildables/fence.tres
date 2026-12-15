@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_fence.png" id="1_i5txb"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_3s8a5"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_05jcd"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="4_sipm2"]
+
+[sub_resource type="Resource" id="Resource_ngwk1"]
+script = ExtResource("2_3s8a5")
+item = ExtResource("3_05jcd")
+quantity = 2
+
+[resource]
+script = ExtResource("4_sipm2")
+id = &"fence"
+display_name = "Fence"
+description = "A rail fence. Rotates in 45° steps."
+icon = ExtResource("1_i5txb")
+materials = Array[ExtResource("2_3s8a5")]([SubResource("Resource_ngwk1")])
+footprint = Vector3(2, 1, 0.2)
+rotation_step = 45.0
+max_health = 80
+unlocks = PackedStringArray()
+parts = [{
+"at": [-0.93, 0, 0],
+"box": [0.14, 1.0, 0.14],
+"mat": "timber_beam"
+}, {
+"at": [0.93, 0, 0],
+"box": [0.14, 1.0, 0.14],
+"mat": "timber_beam"
+}, {
+"at": [0, 0.35, 0],
+"box": [2.0, 0.08, 0.06],
+"mat": "planks"
+}, {
+"at": [0, 0.75, 0],
+"box": [2.0, 0.08, 0.06],
+"mat": "planks"
+}]
+sort_order = 10

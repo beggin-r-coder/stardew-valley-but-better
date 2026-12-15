@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/trout.png" id="1_rwn0v"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_j4jl3"]
+
+[resource]
+script = ExtResource("2_j4jl3")
+id = &"trout"
+display_name = "Speckled Trout"
+description = "Pink-flanked and quick. Loves cool river water."
+icon = ExtResource("1_rwn0v")
+rarity = 1
+max_stack_size = 20
+tags = PackedStringArray("fish")
+value = 6

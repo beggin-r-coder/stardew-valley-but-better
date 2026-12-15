@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_k6ocm"]
+[ext_resource type="Resource" path="res://data/items/potato.tres" id="2_r7hgl"]
+[ext_resource type="Resource" path="res://data/items/potato_seeds.tres" id="3_ltmnc"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="4_nv3g6"]
+
+[sub_resource type="Resource" id="Resource_4kk0f"]
+script = ExtResource("1_k6ocm")
+item = ExtResource("2_r7hgl")
+
+[resource]
+script = ExtResource("4_nv3g6")
+id = &"seeds_potato"
+display_name = "Potato Seeds"
+ingredients = Array[ExtResource("1_k6ocm")]([SubResource("Resource_4kk0f")])
+output_item = ExtResource("3_ltmnc")
+output_quantity = 2
+crafting_duration = 1.0
+required_station = &"workbench"
+unlock_requirements = PackedStringArray()
+sort_order = 182
+alt_stations = PackedStringArray()

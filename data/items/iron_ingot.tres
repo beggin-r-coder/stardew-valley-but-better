@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/iron_ingot.png" id="1_beyju"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_b4tt0"]
+
+[resource]
+script = ExtResource("2_b4tt0")
+id = &"iron_ingot"
+display_name = "Iron Ingot"
+description = "A heavy grey bar. The start of every serious tool."
+icon = ExtResource("1_beyju")
+rarity = 1
+max_stack_size = 50
+tags = PackedStringArray("material", "refined", "metal")

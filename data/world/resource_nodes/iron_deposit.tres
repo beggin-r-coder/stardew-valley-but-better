@@ -13,6 +13,7 @@ yield_item = ExtResource("3_gg7rh")
 bonus_item = ExtResource("1_7i4bn")
 bonus_chance = 0.6
 required_tool = &"pickaxe"
+required_tier = 1
 interaction_duration = 2.0
 max_harvests = 2
 respawn_seconds = 480.0

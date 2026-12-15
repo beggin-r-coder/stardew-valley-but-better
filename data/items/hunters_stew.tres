@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/buffs/hunter.tres" id="1_bbxpg"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/hunters_stew.png" id="2_jmpad"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="3_j30ke"]
+
+[resource]
+script = ExtResource("3_j30ke")
+id = &"hunters_stew"
+display_name = "Hunter's Stew"
+description = "Meat and roots, slow-cooked. Sharpens the senses."
+icon = ExtResource("2_jmpad")
+category = 1
+rarity = 1
+max_stack_size = 20
+tags = PackedStringArray("food", "cooked", "consumable")
+restores_health = 25.0
+restores_stamina = 30.0
+restores_hunger = 60.0
+buff = ExtResource("1_bbxpg")

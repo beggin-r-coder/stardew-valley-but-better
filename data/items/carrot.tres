@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/carrot.png" id="1_cmqf5"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_ba1um"]
+
+[resource]
+script = ExtResource("2_ba1um")
+id = &"carrot"
+display_name = "Carrot"
+description = "Sweet and crunchy. Edible raw."
+icon = ExtResource("1_cmqf5")
+category = 1
+max_stack_size = 50
+tags = PackedStringArray("crop", "food")
+restores_health = 3.0
+restores_hunger = 8.0
+value = 4

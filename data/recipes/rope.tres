@@ -18,3 +18,4 @@ ingredients = Array[ExtResource("1_ygr6b")]([SubResource("Resource_johbj")])
 output_item = ExtResource("3_upgax")
 unlock_requirements = PackedStringArray()
 sort_order = 10
+alt_stations = PackedStringArray()

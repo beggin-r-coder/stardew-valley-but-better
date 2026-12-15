@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/catfish.png" id="1_bplxg"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_44ibs"]
+
+[resource]
+script = ExtResource("2_44ibs")
+id = &"catfish"
+display_name = "Catfish"
+description = "Whiskered bottom-feeder that hunts after dark."
+icon = ExtResource("1_bplxg")
+rarity = 1
+max_stack_size = 20
+tags = PackedStringArray("fish")
+value = 6

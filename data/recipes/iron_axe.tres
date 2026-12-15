@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_r4wqn"]
+[ext_resource type="Resource" path="res://data/items/iron_ingot.tres" id="2_bmidh"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_rkx42"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_vd5p5"]
+[ext_resource type="Resource" path="res://data/items/iron_axe.tres" id="5_xeiq8"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_6nkff"]
+
+[sub_resource type="Resource" id="Resource_fdlwc"]
+script = ExtResource("1_r4wqn")
+item = ExtResource("2_bmidh")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_5jj4k"]
+script = ExtResource("1_r4wqn")
+item = ExtResource("3_rkx42")
+
+[sub_resource type="Resource" id="Resource_ityys"]
+script = ExtResource("1_r4wqn")
+item = ExtResource("4_vd5p5")
+
+[resource]
+script = ExtResource("6_6nkff")
+id = &"iron_axe"
+display_name = "Iron Axe"
+ingredients = Array[ExtResource("1_r4wqn")]([SubResource("Resource_fdlwc"), SubResource("Resource_5jj4k"), SubResource("Resource_ityys")])
+output_item = ExtResource("5_xeiq8")
+crafting_duration = 1.0
+required_station = &"anvil"
+unlock_requirements = PackedStringArray()
+sort_order = 110
+alt_stations = PackedStringArray()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Resource" path="res://data/items/wheat.tres" id="1_xu7cv"]
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="2_isxb1"]
+[ext_resource type="Resource" path="res://data/items/wheat_seeds.tres" id="3_mcq3w"]
+
+[resource]
+script = ExtResource("2_isxb1")
+id = &"wheat"
+display_name = "Wheat"
+seed_item = ExtResource("3_mcq3w")
+harvest_item = ExtResource("1_xu7cv")
+growth_hours = 30.0
+stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
+yield_min = 2
+yield_max = 3
+seed_return_chance = 0.5
+seasons = PackedStringArray()
+xp = 3

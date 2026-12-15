@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildableDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/b_platform.png" id="1_r7axc"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_bk52u"]
+[ext_resource type="Resource" path="res://data/items/wood.tres" id="3_e0p2i"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="4_p8wv4"]
+[ext_resource type="Script" path="res://scripts/construction/buildable_definition.gd" id="5_eb6wg"]
+
+[sub_resource type="Resource" id="Resource_1r50q"]
+script = ExtResource("2_bk52u")
+item = ExtResource("3_e0p2i")
+quantity = 4
+
+[sub_resource type="Resource" id="Resource_1klbi"]
+script = ExtResource("2_bk52u")
+item = ExtResource("4_p8wv4")
+quantity = 2
+
+[resource]
+script = ExtResource("5_eb6wg")
+id = &"platform"
+display_name = "Wooden Platform"
+description = "A raised deck. Furniture can stand on it."
+icon = ExtResource("1_r7axc")
+materials = Array[ExtResource("2_bk52u")]([SubResource("Resource_1r50q"), SubResource("Resource_1klbi")])
+footprint = Vector3(2, 0.5, 2)
+max_health = 150
+unlocks = PackedStringArray()
+provides_floor = true
+floor_height = 0.5
+parts = [{
+"at": [0, 0.38, 0],
+"box": [2.0, 0.12, 2.0],
+"mat": "floorboards"
+}, {
+"at": [-0.9, 0, -0.9],
+"box": [0.14, 0.38, 0.14],
+"mat": "timber_beam"
+}, {
+"at": [0.9, 0, -0.9],
+"box": [0.14, 0.38, 0.14],
+"mat": "timber_beam"
+}, {
+"at": [-0.9, 0, 0.9],
+"box": [0.14, 0.38, 0.14],
+"mat": "timber_beam"
+}, {
+"at": [0.9, 0, 0.9],
+"box": [0.14, 0.38, 0.14],
+"mat": "timber_beam"
+}]
+sort_order = 13

@@ -101,8 +101,12 @@ func bind(p: Player) -> void:
 
 func open(p_station: StringName = &"") -> void:
 	station = p_station
-	_title.text = "Workbench" if station == &"workbench" else "Crafting"
-	_recipes = Registry.recipes.duplicate()
+	_title.text = station_title(station) if station != &"" else "Crafting"
+	# timed recipes (smelting, cooking, sawing) belong to ProductionStations
+	_recipes = []
+	for r in Registry.recipes:
+		if not r.is_processing():
+			_recipes.append(r)
 	_sel = clampi(_sel, 0, maxi(_recipes.size() - 1, 0))
 	_rebuild_list()
 	_refresh()
@@ -172,24 +176,29 @@ func _refresh() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		var ic := TextureRect.new()
-		ic.texture = ing.item.icon
+		ic.texture = ing.item.icon if ing.item else null
 		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.custom_minimum_size = Vector2(32, 32)
 		row.add_child(ic)
-		var have := inv.count_item(ing.item.id)
-		var name_l := UIKit.label(ing.item.display_name, 15)
+		var have := ing.count_in(inv)
+		var name_l := UIKit.label(ing.label(), 15)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_l)
 		row.add_child(UIKit.label("%d / %d" % [have, ing.quantity], 15, UIKit.GOOD if have >= ing.quantity else UIKit.BAD))
 		_ing_box.add_child(row)
 	if rec.required_station != &"":
-		var st_ok := rec.required_station == station
-		_ing_box.add_child(UIKit.label("Station: Workbench", 14, UIKit.GOOD if st_ok else UIKit.BAD))
+		var st_ok := rec.can_use_station(station)
+		_ing_box.add_child(UIKit.label("Station: %s" % station_title(rec.required_station), 14, UIKit.GOOD if st_ok else UIKit.BAD))
 	var res2 := CraftingService.check(rec, inv, station)
 	_craft_btn.disabled = res2 != CraftingService.Result.OK or _busy
 	_status.text = "Ready to craft" if res2 == CraftingService.Result.OK else CraftingService.result_message(res2)
 	_status.add_theme_color_override("font_color", UIKit.GOOD if res2 == CraftingService.Result.OK else UIKit.TEXT_DIM)
+
+
+static func station_title(id: StringName) -> String:
+	return {&"workbench": "Workbench", &"anvil": "Anvil", &"furnace": "Furnace", &"campfire": "Cooking Fire",
+		&"cooking_pot": "Cooking Pot", &"stove": "Kitchen Stove", &"sawmill": "Sawmill"}.get(id, String(id).capitalize())
 
 
 func _craft() -> void:

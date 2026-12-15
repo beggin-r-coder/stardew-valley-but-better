@@ -14,3 +14,4 @@ max_stack_size = 20
 tags = PackedStringArray("food", "consumable", "monster")
 restores_health = 12.0
 restores_stamina = 20.0
+restores_hunger = 8.0

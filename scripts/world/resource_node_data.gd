@@ -14,6 +14,8 @@ extends Resource
 @export_range(1, 99) var bonus_amount := 1
 ## Tool that must be carried (e.g. &"axe"). Empty = bare hands.
 @export var required_tool: StringName = &""
+## Minimum tier of required_tool (0 wooden, 1 stone, 2 copper, 3 iron).
+@export_range(0, 3) var required_tier := 0
 ## Tool that is optional but speeds gathering up (uses ItemDefinition.tool_efficiency).
 @export var bonus_tool: StringName = &""
 @export_range(0.1, 10.0) var interaction_duration := 1.0

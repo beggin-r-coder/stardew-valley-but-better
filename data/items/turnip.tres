@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/turnip.png" id="1_mc8h8"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_tuv8g"]
+
+[resource]
+script = ExtResource("2_tuv8g")
+id = &"turnip"
+display_name = "Turnip"
+description = "A hardy root. Edible raw, better in soup."
+icon = ExtResource("1_mc8h8")
+category = 1
+max_stack_size = 50
+tags = PackedStringArray("crop", "food")
+restores_health = 2.0
+restores_hunger = 6.0
+value = 4

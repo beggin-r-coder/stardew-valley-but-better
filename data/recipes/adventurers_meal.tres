@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_jfnyo"]
+[ext_resource type="Resource" path="res://data/items/bread.tres" id="2_0y7sm"]
+[ext_resource type="Resource" path="res://data/items/tomato.tres" id="3_naan5"]
+[ext_resource type="Resource" path="res://data/items/carrot.tres" id="4_txets"]
+[ext_resource type="Resource" path="res://data/items/adventurers_meal.tres" id="5_kksbt"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="6_kxg58"]
+
+[sub_resource type="Resource" id="Resource_3bj68"]
+script = ExtResource("1_jfnyo")
+tag = &"fish"
+tag_label = "Any fish"
+
+[sub_resource type="Resource" id="Resource_7qt0f"]
+script = ExtResource("1_jfnyo")
+item = ExtResource("2_0y7sm")
+
+[sub_resource type="Resource" id="Resource_irlue"]
+script = ExtResource("1_jfnyo")
+item = ExtResource("3_naan5")
+
+[sub_resource type="Resource" id="Resource_etutc"]
+script = ExtResource("1_jfnyo")
+item = ExtResource("4_txets")
+
+[resource]
+script = ExtResource("6_kxg58")
+id = &"adventurers_meal"
+display_name = "Adventurer's Meal"
+ingredients = Array[ExtResource("1_jfnyo")]([SubResource("Resource_3bj68"), SubResource("Resource_7qt0f"), SubResource("Resource_irlue"), SubResource("Resource_etutc")])
+output_item = ExtResource("5_kksbt")
+crafting_duration = 1.0
+required_station = &"stove"
+unlock_requirements = PackedStringArray()
+sort_order = 321
+alt_stations = PackedStringArray()
+processing_hours = 0.75
+requires_fuel = true
+category = &"cooking"
+xp = 8

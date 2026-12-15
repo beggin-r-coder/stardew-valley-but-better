@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/tomato.png" id="1_23xjw"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_ibq12"]
+
+[resource]
+script = ExtResource("2_ibq12")
+id = &"tomato"
+display_name = "Tomato"
+description = "Juicy and bright. Edible raw."
+icon = ExtResource("1_23xjw")
+category = 1
+max_stack_size = 50
+tags = PackedStringArray("crop", "food")
+restores_health = 4.0
+restores_hunger = 8.0
+value = 4

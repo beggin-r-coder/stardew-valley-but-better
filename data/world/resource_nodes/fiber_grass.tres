@@ -1,16 +1,19 @@
 [gd_resource type="Resource" script_class="ResourceNodeData" format=3]
 
-[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="1_svrhv"]
-[ext_resource type="Resource" path="res://data/items/fiber.tres" id="2_3amb3"]
+[ext_resource type="Resource" path="res://data/items/wheat_seeds.tres" id="1_3amb3"]
+[ext_resource type="Script" path="res://scripts/world/resource_node_data.gd" id="2_44g01"]
+[ext_resource type="Resource" path="res://data/items/fiber.tres" id="3_p0354"]
 
 [resource]
-script = ExtResource("1_svrhv")
+script = ExtResource("2_44g01")
 id = &"fiber_grass"
 display_name = "Tall Grass"
 prompt_verb = "Cut"
-yield_item = ExtResource("2_3amb3")
+yield_item = ExtResource("3_p0354")
 yield_min = 2
 yield_max = 3
+bonus_item = ExtResource("1_3amb3")
+bonus_chance = 0.2
 interaction_duration = 0.55
 respawn_seconds = 120.0
 full_prop = "fiber_grass"

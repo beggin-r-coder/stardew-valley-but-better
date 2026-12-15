@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FishingZoneDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/fishing/fish_definition.gd" id="1_wqpx8"]
+[ext_resource type="Resource" path="res://data/fish/minnow.tres" id="2_4uua8"]
+[ext_resource type="Resource" path="res://data/fish/carp.tres" id="3_b4v4k"]
+[ext_resource type="Resource" path="res://data/fish/catfish.tres" id="4_g654l"]
+[ext_resource type="Script" path="res://scripts/fishing/fishing_zone_definition.gd" id="5_x0j7g"]
+
+[resource]
+script = ExtResource("5_x0j7g")
+id = &"pond"
+display_name = "Spring Pond"
+kind = &"pond"
+fish = Array[ExtResource("1_wqpx8")]([ExtResource("2_4uua8"), ExtResource("3_b4v4k"), ExtResource("4_g654l")])
+bite_min = 3.0
+bite_max = 8.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/silverfin.png" id="1_pmqbw"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_rirvl"]
+
+[resource]
+script = ExtResource("2_rirvl")
+id = &"silverfin"
+display_name = "Silverfin"
+description = "A shimmering rare fish said to rise only at night."
+icon = ExtResource("1_pmqbw")
+rarity = 2
+max_stack_size = 20
+tags = PackedStringArray("fish")
+value = 45
