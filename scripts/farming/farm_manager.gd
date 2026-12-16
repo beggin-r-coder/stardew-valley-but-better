@@ -161,6 +161,8 @@ func can_till(p: Vector3) -> String:
 			return "This place is protected"
 	if construction == null:
 		return "No ground here"
+	if construction.frontier_reserved.is_valid() and construction.frontier_reserved.call(center):
+		return "Keep this route clear"
 	var lo := INF
 	var hi := -INF
 	for o in [Vector2(0.05, 0.05), Vector2(0.95, 0.05), Vector2(0.05, 0.95), Vector2(0.95, 0.95), Vector2(0.5, 0.5)]:

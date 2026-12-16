@@ -19,6 +19,7 @@ global uniform vec2 camera_near_fade;  // view depth (m) where occluding props s
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);
 
+uniform int climate = -1;
 uniform float alpha_cut : hint_range(0.0, 1.0) = 0.5;
 uniform float light_wrap : hint_range(0.0, 1.0) = 0.55;
 uniform float ambient_boost : hint_range(0.0, 1.0) = 0.0;
@@ -137,6 +138,16 @@ void fragment() {
 		c.rgb = npc_palette[clamp(k, 0, 24)].rgb;
 	}
 	vec3 col = mix(c.rgb * tint.rgb * v_tint, vec3(1.0), hit_flash);
+	if (climate >= 0 && col.g > col.r * 1.05) {
+		float l = dot(col,vec3(.28,.58,.14));
+		if (climate == 2) {
+			col = mix(vec3(.035,.11,.17),vec3(.68,.86,1.),smoothstep(.04,.44,l));
+			if (l > .24) col = vec3(.88,.96,1.);
+		}
+		if (climate == 1) col *= vec3(1.6,1.05,.64);
+		if (climate == 4) col *= vec3(.54,.84,1.27);
+		if (climate == 6) col = vec3(l*1.42,l*.78,l*1.92);
+	}
 	ALBEDO = col;
 	EMISSION = col * emission_energy + col * ambient_boost * 0.25;
 }

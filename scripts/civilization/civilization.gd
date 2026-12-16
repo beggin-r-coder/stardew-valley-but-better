@@ -331,7 +331,15 @@ func merchant_open(mid: StringName) -> bool:
 
 
 func shop_ctx(npc: StringName) -> Dictionary:
-	return {"rep_tier": reputation.tier(SETTLEMENT), "rel_tier": relationships.tier(npc), "mods": events.price_mods()}
+	var mods := events.price_mods().duplicate(true)
+	if systems and systems.game is Game and systems.game.frontier:
+		var f: Frontier = systems.game.frontier
+		if f.current>=0 and area=="" and not systems.underground:
+			var local: String = Geography.BIOMES[f.current][6]
+			var factor := 0.88 if local==String(npc) else 1.08
+			if f.current==2 and Frontier.route(hour()).arrived and hour()<15: factor *= 0.95
+			mods["buy_mult"] = float(mods.get("buy_mult",1.0))*factor
+	return {"rep_tier": reputation.tier(SETTLEMENT), "rel_tier": relationships.tier(npc), "mods": mods}
 
 
 func buy(npc: StringName, mid: StringName, item_id: StringName, qty: int) -> Dictionary:

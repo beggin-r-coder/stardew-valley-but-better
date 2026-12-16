@@ -68,7 +68,7 @@ func _ready() -> void:
 
 ## Rain where the player is (fishing bites, visuals).
 func is_raining() -> bool:
-	return not underground and raining_surface()
+	return not underground and local_kind() in [Kind.LIGHT_RAIN,Kind.HEAVY_RAIN]
 
 
 ## Rain on the surface (farm watering), even while the player is in the mine.
@@ -76,8 +76,23 @@ func raining_surface() -> bool:
 	return kind in [Kind.LIGHT_RAIN, Kind.HEAVY_RAIN]
 
 
+var climate := -1
+
+func local_kind() -> int:
+	if climate == 3: return Kind.CLEAR
+	if climate == 4 and kind <= Kind.CLOUDY: return Kind.FOG
+	if climate == 2 and kind == Kind.CLEAR: return Kind.CLOUDY
+	if climate == 5 and kind == Kind.CLOUDY: return Kind.LIGHT_RAIN
+	return kind
+
+func set_climate(b: int) -> void:
+	if climate != b:
+		climate = b
+		_apply()
+		weather_changed.emit(local_kind())
+
 func display_name() -> String:
-	return NAMES[kind]
+	return "Snow" if climate==2 and is_raining() else NAMES[local_kind()]
 
 
 func _process(_delta: float) -> void:
@@ -134,16 +149,22 @@ func set_underground(on: bool) -> void:
 func _apply() -> void:
 	if not is_inside_tree():
 		return
-	var heavy := kind == Kind.HEAVY_RAIN
-	var rain := kind in [Kind.LIGHT_RAIN, Kind.HEAVY_RAIN] and not underground
+	var snow := climate==2
+	(_rain.mesh as QuadMesh).size = Vector2(0.075,0.075) if snow else Vector2(0.025,0.55)
+	_rain.initial_velocity_min = 2.0 if snow else 15.0
+	_rain.initial_velocity_max = 3.0 if snow else 18.0
+	_rain.lifetime = 4.8 if snow else 0.9
+	_rain.spread = 14.0 if snow else 3.0
+	var heavy := local_kind() == Kind.HEAVY_RAIN
+	var rain := local_kind() in [Kind.LIGHT_RAIN, Kind.HEAVY_RAIN] and not underground
 	var amount := int((300 if heavy else 130) * clampf(Settings.particle_quality, 0.15, 1.0))
 	if rain and _rain.amount != amount:
 		_rain.amount = maxi(amount, 16)
 	_rain.emitting = rain
 	if day_night:
 		day_night.weather_dim = {Kind.CLEAR: 0.0, Kind.CLOUDY: 0.45, Kind.LIGHT_RAIN: 0.6, Kind.HEAVY_RAIN: 0.85,
-			Kind.FOG: 0.35}[kind] if not underground else 0.0
-		day_night.weather_fog = (1.0 if kind == Kind.FOG else (0.4 if heavy else 0.0)) if not underground else 0.0
+			Kind.FOG: 0.35}[local_kind()] if not underground else 0.0
+		day_night.weather_fog = (1.0 if local_kind() == Kind.FOG else (0.4 if heavy else 0.0)) if not underground else 0.0
 		day_night.refresh()
 
 

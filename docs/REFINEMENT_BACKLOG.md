@@ -35,3 +35,7 @@ Each entry gives the current state, its limitation, the improvement wanted, and 
 | Settlements | One village | Only one settlement and one travelling merchant | Second settlement from the same layout format (Phase 5+) | P3 | Layout data |
 | Tavern room sleep | Uses the normal sleep path | No room interior or bed scene upstairs; the fade covers it | Upstairs room interior | P3 | Layout data |
 | Touch UI | 44–54 px buttons, tap-anywhere dialogue | Not tested on a device | Device pass for every Phase 4 panel | P1 | Device access |
+
+## Southreach
+
+The 64-jump probe measured integrations longer than the soft budget. Profile the collision, MultiMesh and content stages separately on target phones. Split far scenery from near interactions, limit initial warm-up, and add directional prefetch. Diagnose Godot shutdown resource reports with --verbose. Test the web fallback and long sessions on hardware. Extend regional weather to farm hydration. Add independent trader designs, cavern layouts, distinct regional enemies and a wider variety of mountain and desert landmarks. Test atlas legibility at 2048 m and add pinch zoom.

@@ -11,7 +11,7 @@ extends Control
 
 signal closed
 
-const TABS := ["Quests", "Rumours", "People", "Willowbrook", "Map"]
+const TABS := ["Quests", "Rumours", "People", "Willowbrook", "Map", "Atlas"]
 
 var civ: Civilization
 var player: Player
@@ -20,6 +20,7 @@ var _panel: PanelContainer
 var _tabs: HBoxContainer
 var _body: HBoxContainer
 var _sel_quest: StringName = &""
+var frontier: Frontier
 var _map: Control
 
 
@@ -70,6 +71,7 @@ func bind(p_civ: Civilization, p_player: Player) -> void:
 func open(p_tab := "Quests") -> void:
 	visible = true
 	_sel_quest = civ.quests.tracked
+	if p_tab=="Map" and frontier and frontier.current>=0: p_tab="Atlas"
 	_set_tab(p_tab)
 	_center()
 	CivUI.pop(_panel)
@@ -105,6 +107,25 @@ func _refresh() -> void:
 			_people()
 		"Willowbrook":
 			_settlement()
+		"Atlas":
+			var chart := TrailMap.new()
+			chart.frontier = frontier
+			chart.custom_minimum_size = Vector2(430,430)
+			_body.add_child(chart)
+			var list := _column(375)
+			_para(list,"Southreach • %d m • Seed %d"%[frontier.geo.width,frontier.geo.world_seed],16,UIKit.GOLD,350)
+			_para(list,"Take the south pass at x 0. Tap the chart to mark a trail. Gold diamonds mark trading posts. Travel from the surface.",14,UIKit.TEXT,345)
+			var trip := Frontier.route(frontier.game.world_time.hour)
+			_para(list,"Caravan • Greenwatch 07–11 → Rimehold 15–19 → Greenwatch",13,UIKit.GOLD,345)
+			_para(list,"Now at z %d • Black dots mark cavern ladders."%trip.z,13,UIKit.TEXT,345)
+			for id in ["home"]+frontier.stops.keys():
+				var c := Frontier.NONE if id=="home" else frontier.parse(id)
+				var label := "Adventurer’s Clearing" if id=="home" else "%s   (%s)"%[Frontier.NAMES[int(frontier.stops[id])],id]
+				var button := UIKit.button(label,315)
+				button.pressed.connect(func() -> void:
+					if frontier.travel(c): close()
+					else: button.text = "Travel requires a safe, idle surface stop")
+				list.add_child(button)
 		"Map":
 			_map_tab()
 	_center.call_deferred()
@@ -339,7 +360,8 @@ func _draw_region(r: Rect2, font: Font) -> void:
 		var wp: Vector2 = to_px.call(civ.region_sign.global_position)
 		_map.draw_string(font, wp + Vector2(-8, 6), "⌂", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UIKit.GOLD)
 		_map.draw_string(font, wp + Vector2(12, 5), "Willowbrook" if civ.visited else "Road east", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.TEXT)
-	if not civ.systems.underground:
+	_map.draw_string(font,Vector2(365,414),"↓ Southreach • Atlas",HORIZONTAL_ALIGNMENT_LEFT,-1,15,UIKit.GOLD)
+	if not civ.systems.underground and world.has_point(Vector2(player.position.x,player.position.z)):
 		var pp: Vector2 = to_px.call(player.global_position)
 		_map.draw_circle(pp, 7, Color(0.95, 0.3, 0.25))
 		_map.draw_circle(pp, 3, Color.WHITE)
@@ -389,11 +411,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("inventory") \
-			or (event.is_action_pressed("journal") and tab != "Map") or (event.is_action_pressed("map") and tab == "Map"):
+			or (event.is_action_pressed("journal") and tab != "Map") or (event.is_action_pressed("map") and tab in ["Map","Atlas"]):
 		close()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("map"):
-		_set_tab("Map")
+		_set_tab("Atlas" if frontier and frontier.current>=0 else "Map")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("journal"):
 		_set_tab("Quests")

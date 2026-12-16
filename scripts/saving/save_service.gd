@@ -207,6 +207,21 @@ static func validate(data: Variant) -> bool:
 		return false
 	if not d["player"] is Dictionary or not d["inventory"] is Dictionary:
 		return false
+	if d.has("frontier"):
+		if not d.frontier is Dictionary: return false
+		var f: Dictionary = d.frontier
+		if typeof(f.get("width")) not in [TYPE_FLOAT,TYPE_INT]: return false
+		if f.get("version")!=1 or int(f.width) not in [512,1024,2048]: return false
+		if typeof(f.get("seed")) not in [TYPE_FLOAT,TYPE_INT]: return false
+		for field in ["changes","caves","stops","seen"]:
+			if not f.get(field) is Dictionary: return false
+		for field in ["changes","caves"]:
+			for state in f[field].values():
+				if not state is Dictionary: return false
+		for field in ["pin","shaft"]:
+			if not f.get(field) is String: return false
+		for b in f.stops.values():
+			if typeof(b) not in [TYPE_FLOAT,TYPE_INT] or int(b)<0 or int(b)>6: return false
 	var pos = d["player"].get("position")
 	if not pos is Array or pos.size() != 3:
 		return false

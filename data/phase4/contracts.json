@@ -33,6 +33,7 @@
   {"kind": "explore", "title": "Survey: %s", "objective": "reach", "weight": 0.6, "expiry_hours": 96,
    "targets": [
      {"target": "abandoned_campsite", "label": "Abandoned Campsite", "min_rank": 0, "count": [1, 1], "gold_each": [12, 16], "points": 10},
+     {"target": "frostpeak", "label": "Frostpeak (south through the Meadows)", "min_rank": 0, "count": [1, 1], "gold_each": [45, 60], "points": 25},
      {"target": "stone_ruins", "label": "Stone Ruins", "min_rank": 0, "count": [1, 1], "gold_each": [16, 20], "points": 12},
      {"target": "forest_shrine", "label": "Forest Shrine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14},
      {"target": "old_mine", "label": "Old Mine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14}

@@ -264,3 +264,7 @@ Every value can also be changed individually in **Settings → Graphics**.
 - [ ] Willowbrook square with 12 and 40 villagers on Medium/Low: frame time and thermal behaviour.
 - [ ] Dialogue, shop and journal on a 6" screen: choice button size (44 px), scroll lists, thumb reach of Confirm.
 - [ ] Label3D signs and name tags: legibility and cost on mobile GPUs.
+
+## Southreach
+
+Low quality keeps a one-cell ring around the current cell (nine maximum). Other presets keep two (25 maximum). Decoration density follows Settings.vegetation_density. The job limit is two. Use the performance overlay to inspect live cells, pending jobs and integration peaks. Mobile hardware, browser frame pacing and GPU budgets need separate qualification.

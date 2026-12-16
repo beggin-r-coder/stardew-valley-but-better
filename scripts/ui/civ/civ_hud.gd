@@ -80,6 +80,9 @@ func blocks_point(p: Vector2) -> bool:
 
 
 func _process(_d: float) -> void:
+	if civ and civ.systems.game.get("frontier"):
+		var f: Frontier = civ.systems.game.frontier
+		_tracker.offset_top = 236 if f.current>=0 and not civ.systems.underground else 104
 	if _dirty and civ:
 		_dirty = false
 		_refresh()

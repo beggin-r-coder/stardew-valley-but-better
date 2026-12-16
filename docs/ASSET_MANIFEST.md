@@ -129,3 +129,7 @@ These hooks exist and play a shared sound today; dedicated sounds would improve 
 Phase 4 adds no dependencies or plugins. All content is JSON data in `data/phase4/` written for this project.
 
 None. The project only uses the Godot engine (MIT) and its built-in default font.
+
+## Southreach
+
+tools/art/character_gen.py renders 824 Wayfarer frames across eight headings. tools/art/npc_gen.py renders 205 frames each for villager, worker, elder and guard. Use Python with Pillow and NumPy and pass --jobs 2 to each script at project root. Reimport in Godot after both finish. Existing atlas dimensions, palette keys, anchors and animation names are retained. Wayhouse draws the regional stalls in code. Replace its draw method with a Texture2D of the same proportions to use a painted atlas. The river, field props and encounter sprites reuse existing assets.

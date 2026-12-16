@@ -38,6 +38,7 @@ var free_build := false
 var water_y := -0.55
 ## Areas nobody may build in: [Vector2 centre, radius].
 var protected_zones: Array = []
+var frontier_reserved: Callable
 var bounds := Rect2(-37, -35, 80, 70)
 var region_id := "verdant_wilds"
 var player: Player
@@ -230,6 +231,9 @@ func validate(def: BuildableDefinition, aim: Vector3, rot: float, ignore := "") 
 	if res.reason != "":
 		return res
 	var pos: Vector3 = res.pos
+	if frontier_reserved.is_valid() and frontier_reserved.call(pos):
+		res.reason = "Keep this route clear"
+		return res
 	if not bounds.has_point(Vector2(pos.x, pos.z)) and not is_underground_at(pos):
 		res.reason = "Outside the buildable area"
 		return res

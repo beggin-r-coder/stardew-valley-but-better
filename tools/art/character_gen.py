@@ -52,13 +52,13 @@ DIRECTIONS = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
 # Palette (sampled from the concept illustration, hand tuned into ramps)
 # ramp index: 0 = contour/darkest, 1 = shadow, 2 = mid, 3 = light, 4 = highlight
 # ---------------------------------------------------------------------------
-OUTLINE = "#2a1a18"
+OUTLINE = "#241322"
 RAMPS = {
     "skin":    ["#a35d47", "#d99d73", "#edb383", "#faca98", "#fde0bc"],
-    "hair":    ["#2a1414", "#4a2524", "#683631", "#86483d", "#a6604b"],
-    "scarf":   ["#4a181c", "#78282b", "#983433", "#b2433b", "#c85a48"],
-    "shirt":   ["#7a5a44", "#c39c74", "#dcb68c", "#f0caa0", "#f9deba"],
-    "pants":   ["#2e1b19", "#45282a", "#583430", "#6c4236", "#7d4d3c"],
+    "hair":    ["#28131f", "#482132", "#743739", "#99504a", "#de7959"],
+    "scarf":   ["#500f26", "#911431", "#c02239", "#e43c42", "#ff7650"],
+    "shirt":   ["#7a5a44", "#d09c78", "#f1c69a", "#ffe2b5", "#fff4d6"],
+    "pants":   ["#2e1b19", "#442639", "#623341", "#81434a", "#9c5552"],
     "boot":    ["#2e1b19", "#4c2d24", "#683d2c", "#875334", "#9f6840"],
     "cuff":    ["#7a5a44", "#b8926c", "#d6ae86", "#eac69a", "#f6dab4"],
     "leather": ["#2c1b18", "#45281f", "#5c3929", "#764832", "#8b5a3c"],
@@ -66,7 +66,7 @@ RAMPS = {
     "glove":   ["#2c1b18", "#47292a", "#5e372f", "#72453a", "#84523f"],
     "roll":    ["#6a4a34", "#a07e5c", "#c3a07a", "#dfc098", "#f0d8b4"],
     "metal":   ["#1e1614", "#3a2a22", "#594030", "#79593f", "#9a7a58"],
-    "glass":   ["#c88a30", "#f0b048", "#f8c860", "#fedb83", "#fff2c4"],
+    "glass":   ["#c88a30", "#ffaf19", "#ffd638", "#fff995", "#fff2c4"],
     "leaf":    ["#232e15", "#3a4720", "#566828", "#76893a", "#97a94a"],
     "buckle":  ["#3a2a22", "#867664", "#ad9c86", "#cdbda5", "#e8dcc8"],
     "brass":   ["#4a3014", "#8a6420", "#c8962c", "#e8bc42", "#fae07a"],
@@ -654,10 +654,10 @@ def build_model():
     # neck + big scarf
     add(Prim("cap", ((0, 11.0, 0.0), (0, 15.0, 0.6), 2.6), "skin", "torso"))
     add(Prim("tor", ((0, 13.4, 0.6), 4.9, 3.1), "scarf", "torso", noise=0.35, nfreq=0.8, pattern="scarf"))
-    add(Prim("ell", ((-1.2, 12.0, 4.8), (5.4, 3.2, 2.8)), "scarf", "torso", noise=0.35, nfreq=0.9, pattern="scarf"))
+    add(Prim("ell", ((-1.2, 12.0, 4.8), (6.8, 3.8, 3.1)), "scarf", "torso", noise=0.35, nfreq=0.9, pattern="scarf"))
     add(Prim("ell", ((-4.6, 12.8, 1.0), (3.8, 3.2, 4.8)), "scarf", "torso", noise=0.3, nfreq=0.9, pattern="scarf"))
     add(Prim("cap", ((0, 0, 0), (-1.6, -9.0, 0.8), (3.0, 2.0)), "scarf", "scarf_tail", noise=0.3, nfreq=1.0, pattern="scarf"))
-    add(Prim("cap", ((0, 0, 0), (-2.5, -12.5, -3.0), (3.2, 2.0)), "scarf", "scarf_back", noise=0.3, nfreq=1.0, pattern="scarf"))
+    add(Prim("cap", ((0, 0, 0), (-4.5, -16.0, -4.0), (3.2, 2.0)), "scarf", "scarf_back", noise=0.3, nfreq=1.0, pattern="scarf"))
     # ---- arms: puffy short sleeves, bare forearms, fingerless gloves ----
     for s in ("r", "l"):
         add(Prim("ell", ((0, -1.6, 0), (4.2, 4.4, 4.2)), "shirt", "arm_u_" + s, pattern="shirt"))
@@ -674,8 +674,8 @@ def build_model():
     for bx in (-3.6, 3.4):
         add(Prim("cylx", ((-3.0 + bx, 15.4, -9.6), 4.95, 0.6), "leather", "torso", group="rollstrap"))
     # lantern hanging off the pack, character's right hip
-    lx, ly, lz = -10.6, 0.4, -6.4
-    add(Prim("box", ((lx, ly, lz), (2.1, 3.0, 2.1), 0.5), "glass", "torso"))
+    lx, ly, lz = -13.2, 0.8, -8.6
+    add(Prim("box", ((lx, ly, lz), (2.5, 3.1, 2.5), 0.5), "glass", "torso"))
     add(Prim("box", ((lx, ly + 3.4, lz), (2.6, 0.8, 2.6), 0.3), "metal", "torso", group="lantern"))
     add(Prim("box", ((lx, ly - 3.4, lz), (2.6, 0.8, 2.6), 0.3), "metal", "torso", group="lantern"))
     add(Prim("cap", ((lx, ly + 4.2, lz), (lx + 1.4, ly + 6.8, lz - 1.2), 0.6), "metal", "torso", group="lantern"))
@@ -696,7 +696,7 @@ def build_model():
     # big swept locks: crown flicks up and back, sides sweep back, back layers fall down
     locks = [
         # direction on skull, flow, length, width
-        ((0.05, 1.0, 0.35), (0.3, 0.8, -0.5), 13.0, 6.4),      # cowlick
+        ((0.05, 1.0, 0.35), (-0.85, 0.65, -0.35), 14.0, 6.4),      # cowlick
         ((-0.45, 0.9, 0.35), (-0.5, 0.75, -0.45), 11.5, 6.0),
         ((0.5, 0.85, 0.3), (0.65, 0.6, -0.45), 11.5, 6.0),
         ((-0.2, 0.95, -0.2), (-0.2, 0.85, -0.5), 10.0, 6.0),
@@ -719,7 +719,7 @@ def build_model():
     for x, sweep, L, w in ((-7.0, -0.35, 10.0, 3.8), (-3.4, -0.2, 10.5, 4.2), (0.4, 0.05, 10.0, 4.2),
                            (4.0, 0.25, 9.5, 4.0), (7.4, 0.4, 9.0, 3.6)):
         d = (x / 13.0, 0.78, 0.62)
-        _lock(P, d, (sweep, -1.0, 0.25), L, r0=w, r1=0.8, flat=2.0, bend=-0.12, bone="head", base=0.9)
+        _lock(P, d, (sweep - 0.54, -1.0, 0.32), L + 1.4, r0=w, r1=0.8, flat=2.0, bend=-0.12, bone="head", base=0.9)
     # side locks over the ears, down to the cheeks
     for sx in (-1, 1):
         _lock(P, (0.95 * sx, 0.3, 0.3), (0.3 * sx, -1.0, 0.2), 7.5, r0=3.6, r1=0.9, flat=1.8, bend=0.05,
@@ -994,7 +994,7 @@ def paint_face(img, bones, yaw, view, up, right, depth, mat):
             continue
         out = 1 if px >= fcx else -1          # screen direction away from the face centre
         narrow = facing < 0.55
-        w = 2 if narrow else 4
+        w = 3 if narrow else 5
         xs = [x + i - (w - 1) // 2 for i in range(w)]
         if out < 0:
             xs = xs[::-1]                         # xs[-1] is always the outer column
@@ -1011,6 +1011,7 @@ def paint_face(img, bones, yaw, view, up, right, depth, mat):
             # sclera on the outer edge, two-pixel shine on the inner-top of the iris
             for yy in (y - 1, y, y + 1):
                 put(xs[-1], yy, EYE_SCLERA)
+            put(xs[2], y - 2, EYE_SHINE)
             put(xs[1], y - 2, EYE_SHINE)
             put(xs[1], y - 1, EYE_SHINE)
         else:

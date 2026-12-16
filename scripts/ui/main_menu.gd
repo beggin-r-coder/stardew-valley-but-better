@@ -8,6 +8,8 @@ signal new_game_pressed
 signal settings_pressed
 signal quit_pressed
 
+var seed_entry := LineEdit.new()
+var extent := OptionButton.new()
 var _continue: Button
 var _box: VBoxContainer
 var _col: Control
@@ -48,7 +50,7 @@ func _ready() -> void:
 	var title := UIKit.label("Verdant Wilds", 58, UIKit.GOLD, true)
 	title.add_theme_constant_override("outline_size", 8)
 	_box.add_child(title)
-	var sub := UIKit.label("A crafting journey  ·  Phase 1 vertical slice", 17, UIKit.TEXT, true)
+	var sub := UIKit.label("Southreach  ·  Beyond the Whispering Woods", 17, UIKit.TEXT, true)
 	_box.add_child(sub)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 26
@@ -59,6 +61,15 @@ func _ready() -> void:
 	var ng := UIKit.button("New Journey", 260)
 	ng.pressed.connect(func() -> void: new_game_pressed.emit())
 	_box.add_child(ng)
+	var row := HBoxContainer.new()
+	seed_entry.placeholder_text = "Random seed"
+	seed_entry.max_length = 24
+	seed_entry.custom_minimum_size.x = 170
+	row.add_child(seed_entry)
+	for size in [512,1024,2048]:
+		extent.add_item("%d m"%size,size)
+	row.add_child(extent)
+	_box.add_child(row)
 	var st := UIKit.button("Settings", 260)
 	st.pressed.connect(func() -> void: settings_pressed.emit())
 	_box.add_child(st)

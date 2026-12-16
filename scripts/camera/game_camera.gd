@@ -137,7 +137,7 @@ func _recompute_size() -> void:
 
 func snap_to_target() -> void:
 	if target:
-		focus = _target_position()
+		focus = target.global_position
 		_look = Vector3.ZERO
 		_apply_position()
 

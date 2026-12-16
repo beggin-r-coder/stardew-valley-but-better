@@ -314,3 +314,7 @@ func apply_save_state(d: Dictionary) -> void:
 
 func reset_state() -> void:
 	respawn()
+
+func _exit_tree() -> void:
+	if is_instance_valid(ResourceRegrowth.instance):
+		ResourceRegrowth.instance.unschedule(self)

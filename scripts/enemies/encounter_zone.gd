@@ -107,6 +107,7 @@ func spawn_one() -> Enemy:
 		if ground == Vector3.INF:
 			continue
 		var e: Enemy = ARCHETYPE_SCRIPTS[enemy.archetype].new()
+		e.force_direct = has_meta("frontier")
 		e.setup(enemy, global_position, radius + leash, difficulty)
 		e.name = "%s_%d" % [enemy.id, _rng.randi() % 100000]
 		get_parent().add_child(e)

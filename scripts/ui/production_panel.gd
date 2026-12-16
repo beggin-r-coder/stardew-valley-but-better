@@ -95,6 +95,7 @@ func _ready() -> void:
 	_fuel_btn = UIKit.button("Add fuel", 110)
 	_fuel_btn.custom_minimum_size = Vector2(110, 52)
 	_fuel_btn.pressed.connect(_add_fuel)
+	_fuel_row.add_child(_fuel_btn)
 	right.add_child(UIKit.label("Output", 13, UIKit.TEXT_DIM))
 	_out_grid = GridContainer.new()
 	_out_grid.columns = 6
@@ -172,8 +173,6 @@ func _rebuild_slots() -> void:
 	for s in _out_slots:
 		s.queue_free()
 	_out_slots.clear()
-	if _fuel_btn.get_parent():
-		_fuel_row.remove_child(_fuel_btn)
 	var fuel := ProductionState.uses_fuel(state.station_id)
 	_fuel_row.visible = fuel
 	if fuel:
@@ -182,7 +181,7 @@ func _rebuild_slots() -> void:
 			s.clicked.connect(func(sl: ItemSlot) -> void: _take_back(state.fuel, sl.index))
 			_fuel_row.add_child(s)
 			_fuel_slots.append(s)
-		_fuel_row.add_child(_fuel_btn)
+		_fuel_row.move_child(_fuel_btn,-1)
 	for i in state.output.capacity:
 		var s := ItemSlot.new(state.output, i)
 		s.clicked.connect(func(sl: ItemSlot) -> void: _take_back(state.output, sl.index))

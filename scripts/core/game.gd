@@ -18,6 +18,7 @@ const MENU_PAN_SECONDS := 16.0
 @onready var world_time: WorldTime = $World/WorldTime
 @onready var day_night: DayNightController = $World/DayNight
 
+var frontier: Frontier
 var mode := Mode.MENU
 var hud: HUD
 var touch: TouchControls
@@ -66,6 +67,22 @@ func _ready() -> void:
 	add_child(systems)
 	systems.setup(self, world, player, world_time, day_night, game_camera, region)
 	_build_ui()
+	frontier = Frontier.new()
+	world.add_child(frontier)
+	frontier.setup(self)
+	journal_panel.frontier = frontier
+	var compass := TrailMap.new()
+	compass.frontier = frontier
+	compass.mini = true
+	compass.position = Vector2(-142,102)
+	compass.size = Vector2(120,120)
+	hud.root.add_child(compass)
+	compass.set_anchor(SIDE_LEFT,1.0,true)
+	compass.set_anchor(SIDE_RIGHT,1.0,true)
+	compass.offset_left = -142
+	compass.offset_right = -22
+	compass.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed: _open_civ_panel(journal_panel,"Atlas"))
 	_connect_world()
 	Sound.play_music(MUSIC, 3.0)
 	_enter_menu(true)
@@ -337,6 +354,8 @@ func _on_respawn_pressed() -> void:
 	if not player.is_dead():
 		return
 	hud.hide_death()
+	frontier.leave()
+	frontier.ensure(frontier.geo.cell(respawn_point()))
 	player.respawn(respawn_point(), 0.6)
 	game_camera.snap_to_target()
 	touch.set_active(mode == Mode.PLAYING)
@@ -396,8 +415,11 @@ func _on_new_game() -> void:
 	world_time.set_hour(8.5)
 	systems.civ.load_dict({})  # again: clock and position are the new game's now
 	systems.sim.resync()
+	var value := main_menu.seed_entry.text.strip_edges()
+	var number := randi() if value.is_empty() else (value.to_int() if value.is_valid_int() else value.hash())
+	frontier.restore({"seed":number,"width":main_menu.extent.get_selected_id()})
 	_begin_play()
-	hud.notify("The Verdant Wilds. Gather branches, stones and fibre to get started.")
+	hud.notify("Follow the woods south to Southreach. Open the Atlas with L.")
 	save_game()
 
 
@@ -669,6 +691,7 @@ func _find_placement(at: Vector3) -> Vector3:
 # ================================================================== save / load
 func build_save_data() -> Dictionary:
 	return {
+		"frontier": frontier.snapshot(),
 		"region_id": String(region.region_id),
 		"player": player.to_dict(),
 		"inventory": player.inventory.to_dict(),
@@ -721,6 +744,7 @@ func apply_save_data(data: Dictionary) -> void:
 	player.load_dict(data.get("player", {}))
 	world_time.load_dict(data.get("world_time", {}))
 	systems.load_dict(data.get("world", {}) if data.get("world") is Dictionary else {})
+	frontier.restore(data.get("frontier",{}))
 	_death_t = -1.0
 	hud.hide_death()
 	for d in get_tree().get_nodes_in_group(&"world_drops"):

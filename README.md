@@ -1,4 +1,15 @@
-# Verdant Wilds — DashPanda Games (Phase 3)
+# Verdant Wilds — DashPanda Games (Phase 5)
+
+## Southreach • Phase 5
+
+![The Wayfarer arriving at Rimehold](docs/screenshots/phase5/post.png)
+
+Choose a seed and size below **New Journey** or continue an existing save. Walk south through the Whispering Woods near x=0. The lantern marks the pass. Follow the road through Greenwatch to Rimehold. Look for paired pillars with crystals beside the road to enter the caverns.
+
+Press **M** for the field map, or **L → Atlas**. Tap to pin a destination. Select an unlocked trading post to travel when safe. The performance overlay shows the seed, active cells, pending generation jobs and peak integration time.
+
+See [implementation and test notes](docs/PHASE_5_REPORT.md) for known limits and verification instructions.
+
 
 An HD-2D open-world crafting RPG vertical slice built in **Godot 4.7 (GDScript)**.
 It has a real 3D world, hand-pixelled 8-direction sprite characters and props,

@@ -55,6 +55,10 @@ func _process(delta: float) -> void:
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0] \
 		+ "Preset %s  scale %.2f  %s" % [Settings.QUALITY_NAMES[Settings.quality], Settings.render_scale,
 			RenderingServer.get_current_rendering_method()]
+	if get_parent() is Game and get_parent().frontier:
+		var f: Frontier = get_parent().frontier
+		_label.text += "\nSeed %d  cell %s  live %d  jobs %d  peak %.1f ms" % [
+			f.geo.world_seed,f.key(f.last),f.live.size(),f.jobs.size(),f.peak_us/1000.0]
 	_accum = 0.0
 	_frames = 0
 	_worst = 0.0

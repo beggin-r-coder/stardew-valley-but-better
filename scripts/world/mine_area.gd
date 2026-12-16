@@ -44,9 +44,14 @@ var _torches: Array[OmniLight3D] = []
 var built := false
 
 
+var origin := ORIGIN
+var layout := LAYOUT.duplicate()
+var prefix := "mine"
+var foe := ""
+
 func _ready() -> void:
 	add_to_group(&"mine")
-	position = ORIGIN
+	position = origin
 	_build()
 
 
@@ -55,15 +60,15 @@ static func cell_center(x: int, z: int) -> Vector3:
 
 
 func contains(p: Vector3) -> bool:
-	var l := p - ORIGIN
+	var l := p - origin
 	return l.y > -6.0 and l.y < 12.0 and l.x > -2.0 and l.z > -2.0 \
-		and l.x < LAYOUT[0].length() * CELL + 2.0 and l.z < LAYOUT.size() * CELL + 2.0
+		and l.x < layout[0].length() * CELL + 2.0 and l.z < layout.size() * CELL + 2.0
 
 
 func _build() -> void:
-	var rows := LAYOUT.size()
-	var cols: int = LAYOUT[0].length()
-	bounds = Rect2(ORIGIN.x + 2.0, ORIGIN.z + 2.0, cols * CELL - 4.0, rows * CELL - 4.0)
+	var rows := layout.size()
+	var cols: int = layout[0].length()
+	bounds = Rect2(origin.x + 2.0, origin.z + 2.0, cols * CELL - 4.0, rows * CELL - 4.0)
 	var rock := BuildMaterials.material("cave_rock")
 	var floor_mat := BuildMaterials.material("cave_floor")
 	var body := StaticBody3D.new()
@@ -73,7 +78,7 @@ func _build() -> void:
 	var walls: Array[Vector3] = []
 	var deposit_id := 0
 	for z in rows:
-		var line: String = LAYOUT[z]
+		var line: String = layout[z]
 		var run_start := -1
 		for x in cols + 1:
 			var ch := line[x] if x < cols else "#"
@@ -92,7 +97,7 @@ func _build() -> void:
 				"w":
 					_water_cell(body, c)
 				"S":
-					spawn_point = ORIGIN + c + Vector3(0, 0.2, 1.2)
+					spawn_point = origin + c + Vector3(0, 0.2, 1.2)
 					exit_interact = MineExit.new()
 					exit_interact.position = c
 					add_child(exit_interact)
@@ -100,7 +105,7 @@ func _build() -> void:
 				"T":
 					_torch(c)
 				"e":
-					_enemy_spots.append(ORIGIN + c + Vector3(0, 0.4, 0))
+					_enemy_spots.append(origin + c + Vector3(0, 0.4, 0))
 				"R":
 					_rubble(body, c)
 				"c", "C", "I", "K", "s":
@@ -111,7 +116,7 @@ func _build() -> void:
 						var n := ResourceNode.new()
 						n.data = data
 						deposit_id += 1
-						n.persistent_id = "mine_%d" % deposit_id
+						n.persistent_id = "%s_%d" % [prefix, deposit_id]
 						n.name = n.persistent_id
 						n.position = c
 						add_child(n)
@@ -162,7 +167,7 @@ func _water_cell(body: StaticBody3D, c: Vector3) -> void:
 		lake = FishingZone.new()
 		lake.name = "UndergroundLake"
 		lake.def = load("res://data/fishing_zones/underground_lake.tres")
-		lake.surface_y = ORIGIN.y - 0.25
+		lake.surface_y = origin.y - 0.25
 		add_child(lake)
 	var water := MeshInstance3D.new()
 	water.mesh = BuildMaterials.box(Vector3(CELL, 0.1, CELL))
@@ -252,7 +257,7 @@ func spawn_enemies(world: Node) -> void:
 	clear_enemies()
 	var ids := ["forest_slime", "forest_slime", "corrupted_spirit", "forest_slime", "wild_boar"]
 	for i in _enemy_spots.size():
-		var id: String = ids[i % ids.size()]
+		var id: String = ids[i % ids.size()] if foe == "" else foe
 		var def := load("res://data/enemies/%s.tres" % id) as EnemyDefinition
 		if def == null:
 			continue

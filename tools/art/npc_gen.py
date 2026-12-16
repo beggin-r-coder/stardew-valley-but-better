@@ -55,6 +55,18 @@ def body_model(body):
     cy, cz = cg.HEAD_C[1], cg.HEAD_C[2]
     P = [p for p in cg.build_model() if p.group not in DROP_GROUPS and p.mat not in DROP_MATS]
     add = P.append
+    # Guild colours on the brim, with a brass clasp and a swept plume.
+    if body in ("worker", "elder", "guard"):
+        P[:] = [p for p in P if p.mat != "hair" or p.kind != "lock"]
+        if body != "guard":
+            add(cg.Prim("ell", ((0, cy+5, cz), (17, 1.6, 15)), "leather", "head"))
+            add(cg.Prim("ell", ((0, cy+8, cz), (13, 7, 12)), "scarf", "head"))
+        add(cg.Prim("cap", ((9, cy+6, cz+8), (15, cy+17, cz-2), (2.4, 0.5)), "scarf", "head"))
+        add(cg.Prim("ell", ((10, cy+6, cz+9), (2, 2, 2)), "brass", "head"))
+    else:
+        for side in (-1, 1):
+            add(cg.Prim("ell", ((side*12, cy+6, cz-4), (5, 5, 6)), "hair", "head"))
+            add(cg.Prim("ell", ((side*12, cy+6, cz+1), (4, 1.6, 2)), "scarf", "head"))
     if body == "worker":
         # work apron (accent) tied over the shirt, hanging over the thighs
         add(cg.Prim("box", ((0, 4.6, 5.4), (6.6, 5.4, 0.9), 0.6), "scarf", "torso", pattern="folds"))
@@ -68,7 +80,6 @@ def body_model(body):
         add(cg.Prim("ell", ((0, cy - 6.5, cz + 9.6), (4.8, 1.6, 1.8)), "hair", "head", noise=0.2, nfreq=1.0))
     elif body == "guard":
         # helmet instead of the tall hair, chest plate and a tabard (accent)
-        P = [p for p in P if p.mat != "hair" or p.kind != "lock"]
         add(cg.Prim("ell", ((0, cy + 3.0, cz - 0.6), (13.4, 11.6, 13.0)), "iron", "head", noise=0.05,
                     sub=("ell", ((0, cy - 5.0, cz + 10.8), (10.0, 9.0, 8.4)))))
         add(cg.Prim("ell", ((0, cy + 2.0, cz - 0.6), (14.6, 1.6, 14.2)), "iron", "head"))

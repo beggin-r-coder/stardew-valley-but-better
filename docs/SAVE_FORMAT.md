@@ -62,3 +62,7 @@ Saves are JSON at `user://saves/<slot>.json`, written atomically: a temp file is
 - Phase 4 tests: v3 → v4 migration, idempotency, and a full civ round trip (gold, ledger, relationships, reputation, merchants, quests with pending rewards, guild board, events, rumours, NPC positions).
 - Phase 4 demo: after a full in-game day, save → menu → reset → continue, then compare gold, reputation, a relationship, guild registration and points, quest state, the paid room night, merchant stock, rumours, the location (village), inventory and the villager count (12).
 - Phase 3 demo: save → menu → reset → continue, then compare structures, chest contents, plots, station fuel, inventory, day, hunger and door state.
+
+## Southreach
+
+Version 4 accepts an optional frontier object with an independent generator version. See WORLD_PERSISTENCE.md. Saves made before Southreach continue with default geography. Keep backups when switching between game builds because an old client will not retain unknown frontier state.
