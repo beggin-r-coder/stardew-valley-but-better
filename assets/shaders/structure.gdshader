@@ -3,6 +3,7 @@
 // cut-out for roofs / tall walls in front of the player.
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 
@@ -32,17 +33,16 @@ void vertex() {
 }
 
 void fragment() {
-	float s = texels_per_meter / tex_size;
 	vec3 an = abs(v_normal);
 	vec2 uv;
 	if (use_uv) {
 		uv = UV;
 	} else if (an.y > an.x && an.y > an.z) {
-		uv = v_world.xz * s;
+		uv = (art_texel(v_world.xz, texels_per_meter) + .5) / tex_size;
 	} else if (an.x > an.z) {
-		uv = vec2(v_world.z, -v_world.y) * s;
+		uv = (art_texel(vec2(v_world.z, -v_world.y), texels_per_meter) + .5) / tex_size;
 	} else {
-		uv = vec2(v_world.x, -v_world.y) * s;
+		uv = (art_texel(vec2(v_world.x, -v_world.y), texels_per_meter) + .5) / tex_size;
 	}
 	if (occlusion_fade > 0.5) {
 		vec3 pv = (VIEW_MATRIX * vec4(player_position + vec3(0.0, 0.85, 0.0), 1.0)).xyz;

@@ -6,6 +6,7 @@
 //    above head height, with an ordered dither so the edge stays pixel-crisp.
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 
@@ -15,6 +16,7 @@ global uniform vec2 build_cut_fwd;  // camera forward on the ground plane
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float texels_per_meter = 48.0;
+uniform bool worn_lane = false;
 uniform float tex_size = 96.0;
 instance uniform vec4 highlight = vec4(0.0);
 instance uniform float cut_mode = 0.0;
@@ -35,6 +37,14 @@ void vertex() {
 }
 
 void fragment() {
+	if (worn_lane) {
+		vec2 edge = UV2 - abs(UV);
+		vec2 pixel = floor(v_world.xz * ART_GRID);
+		float wear = (cloud_noise(pixel / 11.) - .5) * .32
+			+ (cloud_hash(floor(pixel / 3.)) - .5) * .21
+			+ (cloud_hash(pixel) - .5) * .11;
+		if (min(edge.x, edge.y) < wear) discard;
+	}
 	if (build_cut.w > 0.5 && cut_mode > 0.5) {
 		vec2 d = v_world.xz - build_cut.xz;
 		float r = length(d);
@@ -50,15 +60,14 @@ void fragment() {
 			}
 		}
 	}
-	float s = texels_per_meter / tex_size;
 	vec3 an = abs(v_normal);
 	vec2 uv;
 	if (an.y > an.x && an.y > an.z) {
-		uv = v_world.xz * s;
+		uv = (art_texel(v_world.xz, texels_per_meter) + .5) / tex_size;
 	} else if (an.x > an.z) {
-		uv = vec2(v_world.z, -v_world.y) * s;
+		uv = (art_texel(vec2(v_world.z, -v_world.y), texels_per_meter) + .5) / tex_size;
 	} else {
-		uv = vec2(v_world.x, -v_world.y) * s;
+		uv = (art_texel(vec2(v_world.x, -v_world.y), texels_per_meter) + .5) / tex_size;
 	}
 	vec3 c = texture(albedo_tex, uv).rgb * tint.rgb;
 	ALBEDO = mix(c, highlight.rgb, highlight.a);

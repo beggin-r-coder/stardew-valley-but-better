@@ -128,6 +128,7 @@ func _refresh() -> void:
 						frontier.pin = Frontier.NONE
 						chart.queue_redraw())
 			chart.info = _para(list,"Drag to pan. Tap to pin. Gold marks posts, pink marks relics, ! marks surveys.",14,UIKit.TEXT,345)
+			_para(list,"Petal Trail  %d/3  •  %s"%[frontier.petals.count(),frontier.petals.hint()],14,Color("ffafbf"),345)
 			var trip := Frontier.route(frontier.game.world_time.hour)
 			_para(list,"Caravan • Greenwatch 07–11 → Rimehold 15–19 → Greenwatch",13,UIKit.GOLD,345)
 			_para(list,"Now at z %d • Black dots mark cavern ladders."%trip.z,13,UIKit.TEXT,345)

@@ -1,8 +1,18 @@
 # Verdant Wilds — DashPanda Games (Phase 5)
 
+## Petal Trail
+
+![Mallow and the adventurer in the clearing](docs/screenshots/phase5/grove_mallow.png)
+
+Look for a pink flower floating beside the winged stone in Adventurer’s Clearing. Dodge through it or stand beside it for about a second and a half. Find the other two blossoms near Greenwatch and Rimehold in any order. The journal’s Atlas tracks your next clue.
+
+Each blossom grants 25 XP and restores up to 25 stamina once. Collect all three to meet Mallow, a fox spirit who follows you and draws in road wisps from 1.8 metres away.
+
+[Willowbrook lanes](docs/screenshots/phase5/grove_town.png) · [Greenwatch](docs/screenshots/phase5/grove_gate.png) · [Mirrorwater Tarn](docs/screenshots/phase5/grove_pond.png) · [Rimehold](docs/screenshots/phase5/grove_snow.png)
+
 ## Windstep
 
-![The winged waystone at Adventurer’s Clearing](docs/screenshots/phase5/wind_glade.png)
+![The winged waystone at Adventurer’s Clearing](docs/screenshots/phase5/grove_home.png)
 
 Head south from the clearing and follow the winged lights. Hold a movement direction through a dodge to come out running. Sprint through the next wisp before the mint bar runs out to build a chain. Each wisp restores stamina and makes sprinting cheaper. The speed bonus grows for up to five pickups. Releasing movement lets you stop immediately.
 

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 
 global uniform vec3 player_position;
@@ -31,7 +32,7 @@ void fragment() {
 		float dist = length((VERTEX.xy - pc.xy*VERTEX.z/pc.z)*vec2(1.,.78));
 		if (dist < 1.45 && noise_at(floor(FRAGCOORD.xy))>smoothstep(.85,1.45,dist)) discard;
 	}
-	vec2 p = floor(UV*24.);
+	vec2 p = floor(UV*ART_GRID);
 	float n = noise_at(p);
 	int style = int(UV2.x+.5);
 	vec3 base = COLOR.rgb;

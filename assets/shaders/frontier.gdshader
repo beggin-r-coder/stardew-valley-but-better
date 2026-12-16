@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 uniform sampler2D grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D dirt_path : source_color, filter_nearest, repeat_enable;
@@ -23,7 +24,7 @@ float patch(vec2 xy) {
 		mix(grain(p+vec2(0,1)),grain(p+vec2(1,1)),uv.x),uv.y);
 }
 void fragment() {
-	vec2 px = floor(world.xz*48.);
+	vec2 px = art_texel(world.xz, 48.);
 	vec2 uv = (px+.5)/128.;
 	vec2 tile = floor(px/3.);
 	float n = grain(tile);
@@ -38,7 +39,7 @@ void fragment() {
 	float edge = UV.x+wobble;
 	if (slope.y<.81+wobble*.21) {
 		vec2 rock = vec2(abs(slope.x)>abs(slope.z) ? world.z : world.x, -world.y);
-		col = texture(cliff_rock,(floor(rock*40.)+.5)/128.).rgb;
+		col = texture(cliff_rock,(art_texel(rock, 48.)+.5)/128.).rgb;
 		if (slope.y>.735) col *= .62;
 	} else if (world.y<-.025+wobble*.36) {
 		col = texture(riverbank,uv).rgb * mix(vec3(.57,.76,.83),vec3(1.),smoothstep(-.22,.02,world.y));

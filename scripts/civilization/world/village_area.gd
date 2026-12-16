@@ -234,18 +234,25 @@ func _build_ground() -> void:
 
 
 func _build_lanes() -> void:
+	var dirt := _m("terrain/dirt_path").duplicate() as ShaderMaterial
+	dirt.set_shader_parameter(&"worn_lane", true)
 	for lane in data.get("lanes", []):
 		var pts: Array = lane.pts
 		var w := float(lane.get("w", 3.0))
-		var m := _m("cobble") if str(lane.get("kind")) == "cobble" else _m("terrain/dirt_path")
-		var y := 0.012 if str(lane.get("kind")) == "cobble" else 0.008
+		var paved := str(lane.get("kind")) == "cobble"
+		var y := 0.012 if paved else 0.008
 		for i in pts.size() - 1:
 			var a := Vector3(float(pts[i][0]), 0, float(pts[i][1]))
 			var b := Vector3(float(pts[i + 1][0]), 0, float(pts[i + 1][1]))
 			var d := b - a
 			var yaw := atan2(d.x, d.z)
 			var basis := Basis(Vector3.UP, yaw)
-			_batch.box(m, origin + (a + b) * 0.5 + Vector3(0, y - 0.01, 0), Vector3(w, 0.02, d.length() + w * 0.5), basis, false)
+			var center := origin + (a + b) * 0.5 + Vector3.UP * y
+			var length := d.length() + w * 0.5
+			if paved:
+				_batch.box(_m("cobble"), center - Vector3.UP * 0.01, Vector3(w, 0.02, length), basis, false)
+			else:
+				_batch.dirt_lane(dirt, center, Vector2(w, length), basis)
 	for pz in data.get("plazas", []):
 		var r: Array = pz.rect
 		_batch.box(_m("cobble"), origin + Vector3(float(r[0]) + float(r[2]) * 0.5, 0.005, float(r[1]) + float(r[3]) * 0.5),

@@ -72,3 +72,15 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/w
 This checks movement from spawn, dodge recovery with and without steering, two road pickups, braking, expiry, wet terrain coverage in both river columns, fishing and ground effects. For visual inspection, replace `--headless` with `--rendering-method gl_compatibility --resolution 1280x720` and append `-- --shots`. That mode writes the clearing, road, river, lake, highlands and running HUD to `/tmp/wind_*.png`.
 
 Wisps recharge after 14 seconds in a loaded cell. Their cooldown and the active chain are temporary. Leaving a cell until it streams out resets its wisps. The chain lasts 3.35 seconds per pickup. Moving through an ordinary roll gives 1.12 seconds of acceleration without adding invulnerability. An attack, hit or teleport clears the boost.
+
+## Petal Trail verification
+
+Run from the project root after Godot import. Use a temporary save directory because the probe starts a new game and writes a save.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/grove_probe.tscn
+```
+
+The probe checks tree dimensions and mesh reuse, visits all three sites, collects with idle and dodge, retries a claimed reward and reloads the fox unlock. The existing frontier discovery dictionary stores keys petal_0 through petal_2. Older saves start with no petals.
+
+With a display, omit `--headless` and append `-- --shots` to capture the world with the HUD hidden in /tmp/grove_*.png. The capture route stages the completed reward for the last image. Add `--town` after `--shots` to skip the first four views.

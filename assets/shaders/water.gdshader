@@ -1,4 +1,4 @@
-// Stylised pixel-art river (opaque, mobile friendly), drawn on a chunky 16 px/m grid
+// Stylised pixel-art river (opaque, mobile friendly), drawn on a shared world grid
 // to match the trees.
 // COLOR.r = distance-from-centre factor, COLOR.g = true water depth over the terrain
 // (0 at the shoreline .. 1 at 1.2 m, baked by the region builder), UV.x = flow
@@ -9,6 +9,7 @@
 // * thin flow streaks drifting downstream, sun glints in open water
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 
 uniform vec4 shore : source_color = vec4(0.49, 0.79, 0.65, 1.0);
 uniform vec4 shallow : source_color = vec4(0.19, 0.68, 0.64, 1.0);
@@ -20,7 +21,7 @@ uniform vec4 streak : source_color = vec4(0.42, 0.64, 0.68, 1.0);
 uniform vec4 sparkle : source_color = vec4(1.0, 0.98, 0.86, 1.0);
 uniform bool signed_depth = false;
 uniform float flow_speed = 0.55;
-uniform float texels_per_meter = 16.0;
+
 
 varying vec3 v_world;
 
@@ -40,8 +41,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 tx = floor(v_world.xz * texels_per_meter);     // texel grid
-	vec2 px = (tx + 0.5) / texels_per_meter;            // texel centre (m)
+	vec2 tx = floor(v_world.xz * ART_GRID);     // texel grid
+	vec2 px = (tx + 0.5) / ART_GRID;            // texel centre (m)
 	float t = TIME * flow_speed;
 	float d = signed_depth ? clamp((COLOR.g-.5)*2.35,0.,1.) : COLOR.g;
 	// depth bands with a texel dither on their borders

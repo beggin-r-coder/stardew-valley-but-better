@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	seed_view.position.y = .92 + roundf(3.*sin(clock*3.))*.045
 	seed_view.scale.y = 1. + .08*roundf(sin(clock*11.))
-	if dist < 1.15*1.15 and hero.input_enabled and hero.machine.current_name in [&"walk",&"run",&"dodge"]:
+	if dist < hero.windstep.pickup_radius*hero.windstep.pickup_radius and hero.input_enabled and hero.machine.current_name in [&"walk",&"run",&"dodge"]:
 		hero.windstep.collect()
 		cooldown = 14.
 		visible = false

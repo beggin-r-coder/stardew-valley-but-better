@@ -50,6 +50,21 @@ func plane(m: Material, center: Vector3, size: Vector2, shadow := false, cut := 
 	_group(m, shadow, cut).append_from(BuildMaterials.quad(size), 0, Transform3D(Basis.IDENTITY, center))
 
 
+## Signed offsets and half extents let the shader weather all four edges,
+## even on diagonals and at the ends of lanes of different lengths.
+func dirt_lane(m: Material, center: Vector3, size: Vector2, basis: Basis) -> void:
+	var st := _group(m, false)
+	var half_size := size * 0.5
+	var extent := half_size + Vector2.ONE * 0.32
+	for corner: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1),
+			Vector2(-1,-1), Vector2(1,1), Vector2(-1,1)]:
+		var offset := extent * corner
+		st.set_normal(Vector3.UP)
+		st.set_uv(offset)
+		st.set_uv2(half_size)
+		st.add_vertex(center + basis * Vector3(offset.x, 0, offset.y))
+
+
 ## One flat triangle (both faces when double is true).
 func tri(m: Material, a: Vector3, b: Vector3, c: Vector3, double := true, shadow := true, cut := 0.0) -> void:
 	var st := _group(m, shadow, cut)

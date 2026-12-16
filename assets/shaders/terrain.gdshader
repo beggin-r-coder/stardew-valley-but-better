@@ -9,6 +9,7 @@
 //   (shared with sprites, see cloud_shadows.gdshaderinc) add life to the light.
 shader_type spatial;
 render_mode specular_disabled;
+#include "res://assets/shaders/world_grid.gdshaderinc"
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 
@@ -85,7 +86,7 @@ bool is_turf(int m) {
 
 void fragment() {
 	float scale = texels_per_meter / tex_size;
-	vec2 texel = floor(v_world.xz * texels_per_meter);
+	vec2 texel = art_texel(v_world.xz, texels_per_meter);
 	float n = hash(floor(texel / 2.0)) - 0.5;
 	int m = pick(texel, COLOR);
 	// grass overhang: bare ground just below (screen-down = +z) a turf edge sits in its
@@ -110,7 +111,7 @@ void fragment() {
 		vec3 an = abs(v_normal);
 		vec2 pw = side_x ? v_world.zy : v_world.xy;
 		if (an.y > max(an.x, an.z)) { pw = v_world.xz; }
-		vec2 ptex = floor(pw * texels_per_meter);
+		vec2 ptex = art_texel(pw, texels_per_meter);
 		uv = (ptex + 0.5) / texels_per_meter * scale;
 		uv.y = -uv.y;
 		tx = side_x ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);

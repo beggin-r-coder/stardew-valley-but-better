@@ -153,3 +153,9 @@ XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_co
 The winged seed in `scripts/frontier/road_wisp.gd` is an original 21 × 13 pixel sprite. Its amber centre and mint wings also appear on the stone trail marker in `scripts/frontier/waystone.gd`. That mesh and its floating gem reuse the house geometry and material library. In `scripts/player/windstep.gd` a world-space particle trail reuses the existing chip texture and a rising sequence of pitches uses the pickup sound.
 
 The Southreach skyline is a distant background quad. `southreach_horizon.gdshader` draws the stepped ridges and pine silhouettes in world coordinates using the current haze colour. These silhouettes have no collision or map markers.
+
+## Grove and Petal Trail
+
+Godot generates the tree meshes and painted leaf atlases in `scripts/world/grove.gd`. Trees reuse the original placement data. The forest still uses the baked atlas for small props. The blossom and Mallow sprites are pixel rows in `scripts/frontier/petal_trail.gd`. These additions need no external asset pack or Python bake.
+
+The base environment grid is 24 pixels per metre in `assets/shaders/world_grid.gdshaderinc`. Keep the original texture density for material repeats. Sample at cell centres to preserve physical texture sizes. Perspective and individual tree scaling still affect the number of screen pixels per cell.

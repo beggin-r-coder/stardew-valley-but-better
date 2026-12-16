@@ -19,6 +19,7 @@ var respawn_left := 0.0
 var strike_health := 0.0
 var _since_strike := 0.0
 var sprite: Sprite3D
+var sapling: MeshInstance3D
 var _body: StaticBody3D
 var _rng := RandomNumberGenerator.new()
 
@@ -257,7 +258,17 @@ func respawn() -> void:
 func _refresh_visual() -> void:
 	var dep := is_depleted()
 	var id := data.depleted_prop if dep and data.depleted_prop != "" else data.full_prop
-	PixelProps.configure(sprite, id, data.wind, data.occlude and not dep)
+	# Keep the strike tween on the parent and swap back to the stump on harvest.
+	if id == "young_tree" and not dep:
+		if not sapling:
+			sapling = MeshInstance3D.new()
+			sapling.mesh = preload("res://scripts/world/grove.gd").mesh_for("young_tree")
+			sprite.add_child(sapling)
+		sprite.texture = null
+		sapling.show()
+	else:
+		if sapling: sapling.hide()
+		PixelProps.configure(sprite, id, data.wind, data.occlude and not dep)
 	sprite.visible = not (dep and (data.hide_when_depleted or data.depleted_prop == ""))
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not dep else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	monitorable = not dep

@@ -44,6 +44,7 @@ var border := PackedFloat32Array()
 var peak_us := 0
 var integrations := 0
 var sum_us := 0
+var petals := preload("res://scripts/frontier/petal_trail.gd").new()
 var horizon := MeshInstance3D.new()
 var skyline := ShaderMaterial.new()
 var water_material := ShaderMaterial.new()
@@ -60,6 +61,8 @@ class Work:
 
 func setup(owner_game: Game) -> void:
 	game = owner_game
+	add_child(petals)
+	petals.setup(self)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(178,90)
 	horizon.mesh = quad
@@ -126,6 +129,7 @@ func setup(owner_game: Game) -> void:
 func _starting_trail() -> void:
 	var land := game.region.content
 	if not land.built: await land.ready_built
+	petals.install(self,0,land.ground(petals.SITES[0].x,petals.SITES[0].y))
 	var stone := preload("res://scripts/frontier/waystone.gd").new()
 	stone.position = land.ground(-2.7,1.1)
 	add_child(stone)
@@ -193,7 +197,7 @@ func mask_cover(root: Node) -> void:
 			var point: Vector3 = locations[i][0]
 			var sc := float(locations[i][1])
 			if exclusion.has(FarmManager.cell_of(point)): point.y-=100
-			view.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(sc,sc,1)),point))
+			view.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(sc,sc,sc if view.has_meta("grove") else 1.)),point))
 
 func rain_at(c: Vector2i) -> bool:
 	var weather := game.systems.weather
@@ -244,6 +248,7 @@ func restore(d: Dictionary) -> void:
 	packed = d.get("packed",{}).duplicate()
 	markets = d.get("markets",{}).duplicate(true)
 	seen = d.get("seen",{}).duplicate()
+	petals.refresh()
 	stops = d.get("stops",{}).duplicate()
 	pin = parse(d.get("pin",""))
 	deltas = d.get("changes",{}).duplicate(true)
@@ -499,6 +504,9 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		var stone := preload("res://scripts/frontier/waystone.gd").new()
 		stone.position = geo.at(p+Vector2(-2.45,7.75))
 		root.add_child(stone)
+	for i in range(1,petals.SITES.size()):
+		var at := geo.at(petals.SITES[i])
+		if geo.cell(at)==c: petals.install(root,i,at)
 	# Half-cell spacing keeps the next wisp within a sprint's reach.
 	for axis in [Vector2.RIGHT, Vector2.DOWN]:
 		if (c.y if axis == Vector2.RIGHT else c.x)%3 != 0: continue

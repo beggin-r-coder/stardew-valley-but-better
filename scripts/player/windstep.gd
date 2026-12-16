@@ -5,6 +5,7 @@ const DURATION := 3.35
 const MINT := Color("65f6cd")
 const GOLD := Color("ffcf65")
 var remaining := 0.0
+var pickup_radius := 1.15
 var chain := 0
 var trail: CPUParticles3D
 
