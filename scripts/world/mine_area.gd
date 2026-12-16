@@ -48,6 +48,7 @@ var origin := ORIGIN
 var layout := LAYOUT.duplicate()
 var prefix := "mine"
 var foe := ""
+var challenge := 1.1
 
 func _ready() -> void:
 	add_to_group(&"mine")
@@ -239,7 +240,7 @@ func _torch(c: Vector3) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.68, 0.36)
 	l.light_energy = 2.4
-	l.omni_range = 7.5
+	l.omni_range = 11.0 if foe!="" else 7.5
 	l.position = c + Vector3(0, 1.6, 0)
 	add_child(l)
 	_torches.append(l)
@@ -262,7 +263,7 @@ func spawn_enemies(world: Node) -> void:
 		if def == null:
 			continue
 		var e: Enemy = EncounterZone.ARCHETYPE_SCRIPTS[def.archetype].new()
-		e.setup(def, _enemy_spots[i], 5.0, 1.1)
+		e.setup(def, _enemy_spots[i], 5.0, challenge)
 		e.force_direct = true
 		e.name = "mine_enemy_%d" % i
 		e.add_to_group(&"mine_enemies")

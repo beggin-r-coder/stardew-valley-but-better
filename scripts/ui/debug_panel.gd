@@ -24,6 +24,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 4)
 	scroll.add_child(v)
 	v.add_child(UIKit.label("Debug Tools (F3)", 18, UIKit.GOLD))
+	if OS.is_debug_build(): _frontier_controls(v)
 	_section(v, "Inventory")
 	_buttons(v, [
 		["+Resources", func() -> void: game.debug_give_resources()],
@@ -154,3 +155,92 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_toggle"):
 		toggle()
 		get_viewport().set_input_as_handled()
+
+var world_readout: Label
+var timer := 0.0
+var debug_run := 0
+
+func _frontier_controls(parent: VBoxContainer) -> void:
+	_section(parent,"Southreach • world inspector")
+	world_readout = UIKit.label("",13,UIKit.TEXT)
+	world_readout.custom_minimum_size.x = 325
+	world_readout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(world_readout)
+	var coords := LineEdit.new()
+	coords.placeholder_text = "Cell x,y  (e.g. -2,2)"
+	parent.add_child(coords)
+	var picker := OptionButton.new()
+	for b in Geography.BIOMES: picker.add_item(b.display_name)
+	parent.add_child(picker)
+	_buttons(parent,[
+		["Go",func() -> void: jump(game.frontier.parse(coords.text))],
+		["Biome",func() -> void: seek(picker.selected,false)],
+		["Post",func() -> void: seek(picker.selected,true)],
+		["Reload",func() -> void: jump(game.frontier.last,true)],
+		["Stress / stop",func() -> void: debug_run = 0 if debug_run else 128],
+		["Export PNG",export_overview],
+	])
+
+func seek(b: int,post: bool) -> void:
+	var f: Frontier = game.frontier
+	for y in f.geo.width/32:
+		for x in range(4,4-f.geo.width/32,-1):
+			var c := Vector2i(x,y)
+			if f.geo.biome(f.geo.center(c))==b and (not post or f.is_stop(c)):
+				jump(c)
+				return
+	_say("No matching post in this seed")
+
+func jump(c: Vector2i,reload_cell := false) -> void:
+	var f: Frontier = game.frontier
+	if not OS.is_debug_build() or not f.geo.valid(c) or game.systems.underground or game.systems.civ.area!="": return
+	if reload_cell and f.live.has(c):
+		f.capture(f.live[c])
+		f.live[c].free()
+		f.pending.erase(c)
+		f.live.erase(c)
+	f.ensure(c)
+	game.systems._teleport(f.geo.at(f.geo.center(c))+Vector3.UP*0.35)
+
+func _process(delta: float) -> void:
+	if not world_readout or not _panel.visible: return
+	timer+=delta
+	if timer<0.33: return
+	timer=0
+	var f: Frontier = game.frontier
+	if not f: return
+	if debug_run>0:
+		debug_run-=1
+		jump(Vector2i(-(debug_run%10),debug_run%16))
+	var b := f.current
+	var p: Vector3 = game.player.position
+	var counts := [0,0,0]
+	for node in f.live.values():
+		for child in node.get_children():
+			if child is ResourceNode: counts[0]+=1
+			if child is EncounterZone: counts[1]+=1
+			if child is RewardCache: counts[2]+=1
+	var climate := "%s  %d°C  %d%% moisture"%[Geography.BIOMES[b].display_name,Geography.BIOMES[b].temperature.dot(Vector2(0.5,0.5)),Geography.BIOMES[b].moisture.dot(Vector2(0.5,0.5))] if b>=0 else "Hub"
+	world_readout.text = ("%s  Seed %d  Cell %s  XYZ %s
+%s
+Live %d • Jobs %d • Staged %d • Peak %.2f ms
+%d resources / %d zones / %d relics
+Reserved %s • Deltas %d • Packed regions %d"%[
+		f.world_name,f.geo.world_seed,f.key(f.last),p.snapped(Vector3.ONE*0.1),climate,f.live.size(),f.jobs.size(),f.pending.size(),f.peak_stage_us/1000.0,
+		counts[0],counts[1],counts[2],str(f.reserved(p)),f.deltas.size(),f.packed.size()])
+
+func export_overview() -> void:
+	var f: Frontier = game.frontier
+	var g := f.geo
+	var image := Image.create(512,512,false,Image.FORMAT_RGBA8)
+	for y in 512:
+		for x in 512:
+			var p := Vector2(144-g.width,38)+Vector2(x,y)*(g.width/512.0)
+			var c := g.cell(Vector3(p.x,0,p.y))
+			var color: Color = Geography.BIOMES[g.biome(p)].ground
+			if g.lane(p.x)<2 or g.lane(p.y-54)<2: color=Color.BISQUE
+			if g.height(p.x,p.y)<-0.22: color=Color.DEEP_SKY_BLUE
+			if f.is_stop(c) and g.center(c).distance_to(p)<8: color=Color.GOLD
+			if f.live.has(c) and (int(p.x+16)%32==0 or int(p.y-38)%32==0): color=Color.WHITE
+			image.set_pixel(x,y,color)
+	_say("user://southreach.png" if image.save_png("user://southreach.png")==OK else "Export failed")

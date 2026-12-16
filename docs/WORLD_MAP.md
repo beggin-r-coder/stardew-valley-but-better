@@ -1,5 +1,7 @@
-# Map controls
+# Atlas and minimap
 
-M opens the local map at home and the Atlas on the frontier. Select Atlas from the journal anywhere. Tap a chart cell to set a cyan waypoint and tap it again to clear. Red marks your position. Gold marks unlocked posts and black dots mark cave cells. The small field map shows distance. Select a named stop to return. Travel checks that the destination is known and the player is alive, idle, on the surface and away from threats. The clearing is always known.
+M opens the local map at home and the Atlas on the frontier. L opens the journal. Drag to pan. Use the wheel, magnify gesture or zoom buttons, Center and Clear pin. Tap a cell to inspect its discoveries and toggle a waypoint. The compact map updates about eight times per second. Hide it under Settings → Controls.
 
-The map records visited cells, not individual texels. Keep TrailMap and Frontier.key aligned for map changes.
+Red marks the player, gold the unlocked posts, black the shafts, pink the relics and cyan the waypoint. Blue marks lakes, river and coastline on explored cells. The Home label marks the pass. Active regional surveys show a nearby target when quest markers are enabled. The original journal map covers the clearing and Willowbrook.
+
+Select an unlocked destination when alive, idle and safe on the surface. Travel prepares the landing chunk synchronously and resets interaction focus. The clearing is always known. To add stops update Frontier.is_stop, the reserved area, candidate generation and map symbols together.

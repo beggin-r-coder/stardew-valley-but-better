@@ -26,6 +26,11 @@ const STAGES := ["Seed", "Germinating", "Sprout", "Growing", "Mature"]
 
 var plots := {}  # Vector2i -> Dictionary
 var raining := false
+var local_rain: Callable
+
+func wet_at(c: Vector2i) -> bool:
+	return local_rain.call(c) if local_rain.is_valid() else raining
+
 var construction: ConstructionManager
 var player: Player
 var water_y := -0.55
@@ -208,7 +213,7 @@ func till(p: Vector3) -> String:
 	for o in [Vector2(0.02, 0.02), Vector2(0.98, 0.02), Vector2(0.02, 0.98), Vector2(0.98, 0.98)]:
 		hs.append(float(construction.ground_at(Vector3(c.x + o.x, 0, c.y + o.y)).get("y", 0.0)))
 	plots[c] = {"x": c.x, "z": c.y, "y": (hs[0] + hs[1] + hs[2] + hs[3]) * 0.25, "h": hs,
-		"moist": DEFAULT_WATER_HOURS if raining else 0.0, "crop": "", "prog": 0.0, "fert": 0, "harv": 0, "idle": 0.0}
+		"moist": DEFAULT_WATER_HOURS if wet_at(c) else 0.0, "crop": "", "prog": 0.0, "fert": 0, "harv": 0, "idle": 0.0}
 	_changed()
 	return ""
 
@@ -316,6 +321,7 @@ func water_near(p: Vector3, radius: float) -> int:
 ## Rain soaks every plot.
 func rain_watering() -> void:
 	for c in plots:
+		if local_rain.is_valid() and not wet_at(c): continue
 		var pl: Dictionary = plots[c]
 		var d := crop_def(pl)
 		pl.moist = maxf(float(pl.moist), d.water_hours if d else DEFAULT_WATER_HOURS)
@@ -332,7 +338,7 @@ func simulate(from_h: float, to_h: float) -> void:
 	for c in plots:
 		var pl: Dictionary = plots[c]
 		var d := crop_def(pl)
-		if raining:
+		if wet_at(c):
 			pl.moist = maxf(float(pl.moist), d.water_hours if d else DEFAULT_WATER_HOURS)
 		var moist := float(pl.moist)
 		var wet_time := minf(dt, moist)

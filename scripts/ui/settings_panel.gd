@@ -141,7 +141,11 @@ func _build_controls() -> void:
 		func(on: bool) -> void: Settings.set_value("camera_shake", on)))
 	_row(p, "Damage numbers", _check("damage_numbers",
 		func(on: bool) -> void: Settings.set_value("damage_numbers", on)))
-	_row(p, "Wildlife (butterflies, fireflies)", _slider("ambient_life", 0.0, 1.0, 0.05,
+	_row(p, "Southreach minimap", _check("show_minimap",
+		func(on: bool) -> void: Settings.set_value("show_minimap", on)))
+	_row(p, "Hunger and fatigue", _option("survival_mode", ["Off","Relaxed","Adventure","Survival"],
+		func(i: int) -> void: Settings.set_value("survival_mode", i)))
+	_row(p, "Wildlife", _slider("ambient_life", 0.0, 1.0, 0.05,
 		func(x: float) -> void: Settings.set_value("ambient_life", x)))
 	_row(p, "Death penalty", _option("death_penalty", ["None", "Light (10 %)", "Harsh (25 %)"],
 		func(i: int) -> void: Settings.set_value("death_penalty", i)))
@@ -172,6 +176,8 @@ func _sync() -> void:
 	_widgets.joystick_deadzone.value = Settings.joystick_deadzone
 	_widgets.camera_shake.button_pressed = Settings.camera_shake
 	_widgets.damage_numbers.button_pressed = Settings.damage_numbers
+	_widgets.show_minimap.button_pressed = Settings.show_minimap
+	_widgets.survival_mode.selected = Settings.survival_mode
 	_widgets.ambient_life.value = Settings.ambient_life
 	_widgets.death_penalty.selected = Settings.death_penalty
 	_refreshing = false

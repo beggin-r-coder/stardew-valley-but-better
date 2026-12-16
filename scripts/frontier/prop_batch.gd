@@ -32,6 +32,10 @@ static func commit(parent: Node3D, _props: Dictionary, _decor: Dictionary, biome
 			mmi.name = "Props_%s" % id
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if pass_[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if biome>=0:
+				mmi.set_meta("locations",list)
+				mmi.visibility_range_end = 35.0 if pass_[1] else 85.0
+				mmi.visibility_range_end_margin = 3.0
 			parent.add_child(mmi)
 	_props.clear()
 	_decor.clear()

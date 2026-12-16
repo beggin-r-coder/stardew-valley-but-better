@@ -29,6 +29,8 @@ static func save(data: Dictionary, slot: String = DEFAULT_SLOT) -> Status:
 	payload["save_version"] = SAVE_VERSION
 	payload["saved_unix"] = int(Time.get_unix_time_from_system())
 	payload["game_version"] = str(ProjectSettings.get_setting("application/config/version", "0"))
+	if payload.has("frontier") and not write_regions(payload.frontier,slot):
+		return Status.WRITE_FAILED
 	var text := JSON.stringify(payload, "\t")
 	var final_path := path_for(slot)
 	var tmp_path := final_path + ".tmp"
@@ -43,14 +45,14 @@ static func save(data: Dictionary, slot: String = DEFAULT_SLOT) -> Status:
 		push_error("SaveService: verification of temp save failed")
 		return Status.WRITE_FAILED
 	var dir := DirAccess.open(SAVE_DIR)
-	if FileAccess.file_exists(final_path):
-		if FileAccess.file_exists(final_path + ".bak"):
-			dir.remove(final_path + ".bak")
-		dir.rename(final_path, final_path + ".bak")
+	if FileAccess.file_exists(final_path) and not _read_and_validate(final_path).is_empty():
+		# Never overwrite a recoverable backup with a damaged primary.
+		if dir.rename(final_path, final_path + ".bak")!=OK: return Status.WRITE_FAILED
 	var err := dir.rename(tmp_path, final_path)
 	if err != OK:
 		push_error("SaveService: rename failed (%s)" % err)
 		return Status.WRITE_FAILED
+	prune_regions(slot)
 	return Status.OK
 
 
@@ -76,6 +78,7 @@ static func delete_save(slot: String = DEFAULT_SLOT) -> void:
 		var p: String = path_for(slot) + suffix
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
+	prune_regions(slot)
 
 
 ## Upgrades older save layouts in-place. Add a branch per version bump.
@@ -211,7 +214,7 @@ static func validate(data: Variant) -> bool:
 		if not d.frontier is Dictionary: return false
 		var f: Dictionary = d.frontier
 		if typeof(f.get("width")) not in [TYPE_FLOAT,TYPE_INT]: return false
-		if f.get("version")!=1 or int(f.width) not in [512,1024,2048]: return false
+		if typeof(f.get("version")) not in [TYPE_FLOAT,TYPE_INT] or int(f.version) not in [1,2] or int(f.width) not in [512,1024,2048]: return false
 		if typeof(f.get("seed")) not in [TYPE_FLOAT,TYPE_INT]: return false
 		for field in ["changes","caves","stops","seen"]:
 			if not f.get(field) is Dictionary: return false
@@ -220,6 +223,12 @@ static func validate(data: Variant) -> bool:
 				if not state is Dictionary: return false
 		for field in ["pin","shaft"]:
 			if not f.get(field) is String: return false
+		if not f.get("uid","") is String or typeof(f.get("created",0)) not in [TYPE_FLOAT,TYPE_INT]: return false
+		if not f.get("name","") is String or not f.get("markets",{}) is Dictionary: return false
+		if typeof(f.get("survival",1)) not in [TYPE_INT,TYPE_FLOAT]: return false
+		if typeof(f.get("level",1)) not in [TYPE_INT,TYPE_FLOAT]: return false
+		for id in f.seen:
+			if "," in id and "_" not in id and (typeof(f.seen[id]) not in [TYPE_FLOAT,TYPE_INT] or int(f.seen[id]) not in range(7)): return false
 		for b in f.stops.values():
 			if typeof(b) not in [TYPE_FLOAT,TYPE_INT] or int(b)<0 or int(b)>6: return false
 	var pos = d["player"].get("position")
@@ -244,4 +253,70 @@ static func _read_and_validate(path: String) -> Dictionary:
 		return {}
 	if not validate(json.data):
 		return {}
+	if json.data.has("frontier"):
+		var manifest: Dictionary = json.data.frontier
+		var base := path.trim_suffix(".tmp").trim_suffix(".bak")+".regions/"
+		var packed := {}
+		if not manifest.get("regions",{}) is Dictionary: return {}
+		for region in manifest.get("regions",{}):
+			var digest: Variant = manifest.regions[region]
+			if not digest is String or digest.length()!=64 or not digest.is_valid_hex_number(): return {}
+			var part := FileAccess.open(base+digest,FileAccess.READ)
+			if not part or part.get_length()>MAX_FILE_BYTES: return {}
+			var raw := part.get_as_text()
+			if raw.sha256_text()!=digest: return {}
+			packed[region] = raw
+		manifest["packed"] = packed
 	return json.data
+
+
+# Immutable region files are committed before the slot manifest. A crash cannot
+# change any bytes referenced by the old primary or its backup.
+static func region_for(id: String) -> String:
+	var parts := id.split(",")
+	if parts.size()!=2: return "legacy"
+	return "%d,%d"%[floori(float(parts[0])/8),floori(float(parts[1])/8)]
+
+static func write_regions(world: Dictionary,slot: String) -> bool:
+	var base := path_for(slot)+".regions/"
+	if DirAccess.make_dir_recursive_absolute(base)!=OK: return false
+	var packed: Dictionary = world.get("packed",{})
+	world.erase("packed")
+	var updates := {}
+	for field in ["changes","caves","markets"]:
+		for id in world.get(field,{}):
+			var cell: String = id if field!="changes" else id.get_slice("_",1)
+			var region := region_for(cell)
+			if not updates.has(region): updates[region] = {"changes":{},"caves":{},"markets":{}}
+			updates[region][field][id] = world[field][id]
+		world[field] = {}
+	for region in updates: packed[region] = JSON.stringify(updates[region])
+	var refs := {}
+	for region in packed:
+		var raw: String = packed[region]
+		var digest := raw.sha256_text()
+		refs[region] = digest
+		var path := base+digest
+		if FileAccess.file_exists(path) and FileAccess.get_sha256(path)==digest: continue
+		var tmp := FileAccess.open(path+".tmp",FileAccess.WRITE)
+		if not tmp: return false
+		tmp.store_string(raw)
+		tmp.close()
+		if FileAccess.get_sha256(path+".tmp")!=digest: return false
+		if DirAccess.rename_absolute(path+".tmp",path)!=OK: return false
+	world["regions"] = refs
+	return true
+
+static func prune_regions(slot: String) -> void:
+	var base := path_for(slot)+".regions/"
+	if not DirAccess.dir_exists_absolute(base): return
+	var keep := {}
+	for suffix in ["",".bak"]:
+		var path: String = path_for(slot)+suffix
+		if not FileAccess.file_exists(path): continue
+		var meta := _read_and_validate(path)
+		if meta.is_empty(): return
+		for digest in meta.get("frontier",{}).get("regions",{}).values(): keep[digest] = true
+	for file in DirAccess.get_files_at(base):
+		if file.length()==64 and file.is_valid_hex_number() and not keep.has(file):
+			DirAccess.remove_absolute(base+file)

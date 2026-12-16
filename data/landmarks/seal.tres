@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "seal"
+label = "Sealed vault"
+hint = "The vault is sealed. No passage lies beyond these stones."
+props = PackedStringArray("boulder_a","ruin_pillar","ruin_pillar")
+loot = "spirit_essence"
+guarded = true
+unique = false
+xp = 58

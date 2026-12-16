@@ -38,4 +38,4 @@ Each entry gives the current state, its limitation, the improvement wanted, and 
 
 ## Southreach
 
-The 64-jump probe measured integrations longer than the soft budget. Profile the collision, MultiMesh and content stages separately on target phones. Split far scenery from near interactions, limit initial warm-up, and add directional prefetch. Diagnose Godot shutdown resource reports with --verbose. Test the web fallback and long sessions on hardware. Extend regional weather to farm hydration. Add independent trader designs, cavern layouts, distinct regional enemies and a wider variety of mountain and desert landmarks. Test atlas legibility at 2048 m and add pinch zoom.
+Profile streaming, shader cost and input latency on Android and Web. Track the longest stage as well as mean cost. Benchmark long-term save growth with thousands of changes. Add distinct animation sets for the regional variants, expand post interiors and add new cave palettes. Verify atlas touch gestures and travel prompts on small screens.

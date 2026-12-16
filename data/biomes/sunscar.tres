@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/biome_definition.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/frontier.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "sunscar"
+display_name = "Sunscar Desert"
+post = "Ember Rest"
+broker = "lyra"
+temperature = Vector2(31,43)
+moisture = Vector2(0,18)
+elevation = Vector2(-1,13)
+ground = Color(0.85882,0.6,0.33725,1)
+material = ExtResource("2")
+canopy = "boulder_b"
+understory = "pebbles"
+density = 6
+harvest = "copper_deposit"
+enemy = "dune_tusk"
+wildlife = Vector2i(2, 2)
+ambience = "campfire"
+forecast = PackedInt32Array(0,0,0,0,0)
+dim = 0
+danger = 1.07
+snow = false

@@ -512,7 +512,8 @@ func test_buffs() -> void:
 	b.tick(nour.duration + 1.0)
 	check(not b.has(&"nourished") and b.active.is_empty(), "buff expires")
 	var b2 := BuffSystem.new()
-	b2.setup(CharacterStats.new())
+	var restored_stats := CharacterStats.new()
+	b2.setup(restored_stats)
 	b2.load_list(JSON.parse_string(JSON.stringify(saved)))
 	check(b2.has(&"nourished"), "buffs restored from save")
 	b2.load_list([{"id": "nope", "left": 5}])
@@ -522,6 +523,8 @@ func test_buffs() -> void:
 	check(b2.active.size() <= BuffSystem.MAX_ACTIVE, "at most %d active" % BuffSystem.MAX_ACTIVE)
 	b.free()
 	b2.free()
+	stats.free()
+	restored_stats.free()
 
 
 func test_survival() -> void:

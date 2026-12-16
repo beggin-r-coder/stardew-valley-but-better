@@ -39,7 +39,8 @@ var _initial_done := false
 
 
 func _ready() -> void:
-	_rng.randomize()
+	if has_meta("population_seed"): _rng.seed = get_meta("population_seed")
+	else: _rng.randomize()
 	add_to_group(&"encounter_zones")
 	_check_t = _rng.randf() * CHECK_INTERVAL
 
@@ -75,6 +76,20 @@ func _physics_process(delta: float) -> void:
 	if _rng.randf() < spawn_chance:
 		spawn_one()
 
+
+func cooldown_state(sim: WorldSimulation) -> Dictionary:
+	var deadlines := []
+	for left in _cooldowns: deadlines.append(sim.now()+left/sim.seconds_per_hour())
+	return {"until":deadlines}
+
+func restore_cooldowns(state: Dictionary,sim: WorldSimulation) -> void:
+	_cooldowns.clear()
+	if not state.get("until") is Array: return
+	for deadline in state.until:
+		if typeof(deadline) not in [TYPE_FLOAT,TYPE_INT]: continue
+		var left := (float(deadline)-sim.now())*sim.seconds_per_hour()
+		if left>0: _cooldowns.append(left)
+		if _cooldowns.size()>=max_alive: break
 
 func _time_ok() -> bool:
 	if time_rule == TimeRule.ANY:

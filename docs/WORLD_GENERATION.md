@@ -1,5 +1,7 @@
-# World generation v1
+# Generator versions and configuration
 
-Choose 512, 1024 or 2048 metres in New Journey. Blank selects a random seed, text is hashed and decimal inputs are read as integers. The Atlas reports the resolved number. The surface covers [144 − width, 144) by [38, 38 + width). The east edge leaves room for existing interior scenes.
+Every new journey records a random world ID, creation timestamp, name, numeric seed, challenge, survival mode, size and generator revision. Seed and configuration determine geography independently of the ID and clock. Blank uses a random number, decimal input is limited to the exact JSON integer range and other text uses Godot's string hash. The Atlas shows the resolved seed.
 
-Geography.generate uses global heights and a fresh RNG seeded by version, world seed and cell. Do not consume its sequence for transient effects. Version changes that move deposits require migration or retention of the old generator. Update menu choices, restore and SaveService together for additional widths. Chunk length is fixed in this version. Changing it requires rebuilding the sampling grid and migrating persistent IDs.
+New saves use version 2. The original version 1 terrain and placement sequence remain available for older saves. A pre-frontier save defaults to seed 1729 and 512 m. The surface extends from 144 − width to 144 on X and 38 to 38 + width on Z. Widths are 512, 1024 and 2048 metres.
+
+Edit data/biomes/southreach.json for the versioned tuning values. Keep the river in its existing strip, roads on the post grid and openings clear. World coordinates, save validation, height grids and the Atlas depend on the 32 m cell size. Change these together for a new size. Freeze each shipped revision and migrate stable IDs before changing parameters. Verify procedural equivalence on each export platform. FastNoiseLite and floating point behavior have only been exercised here on Linux.

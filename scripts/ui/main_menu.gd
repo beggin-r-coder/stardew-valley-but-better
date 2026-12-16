@@ -8,6 +8,9 @@ signal new_game_pressed
 signal settings_pressed
 signal quit_pressed
 
+var world_name := LineEdit.new()
+var hunger := OptionButton.new()
+var difficulty := OptionButton.new()
 var seed_entry := LineEdit.new()
 var extent := OptionButton.new()
 var _continue: Button
@@ -59,8 +62,24 @@ func _ready() -> void:
 	_continue.pressed.connect(func() -> void: continue_pressed.emit())
 	_box.add_child(_continue)
 	var ng := UIKit.button("New Journey", 260)
-	ng.pressed.connect(func() -> void: new_game_pressed.emit())
+	var confirm := ConfirmationDialog.new()
+	confirm.dialog_text = "Replace the current journey? Continue to keep playing your existing save."
+	confirm.ok_button_text = "Replace journey"
+	add_child(confirm)
+	confirm.confirmed.connect(func() -> void: new_game_pressed.emit())
+	ng.pressed.connect(func() -> void:
+		if _continue.visible: confirm.popup_centered()
+		else: new_game_pressed.emit())
 	_box.add_child(ng)
+	var config := HBoxContainer.new()
+	world_name.placeholder_text = "World name"
+	world_name.custom_minimum_size.x = 170
+	world_name.max_length = 28
+	config.add_child(world_name)
+	for level in ["Relaxed","Standard","Veteran"]: difficulty.add_item(level)
+	difficulty.select(1)
+	config.add_child(difficulty)
+	_box.add_child(config)
 	var row := HBoxContainer.new()
 	seed_entry.placeholder_text = "Random seed"
 	seed_entry.max_length = 24
@@ -69,6 +88,8 @@ func _ready() -> void:
 	for size in [512,1024,2048]:
 		extent.add_item("%d m"%size,size)
 	row.add_child(extent)
+	for mode in Survival.MODES: hunger.add_item("Food • "+str(mode.name))
+	row.add_child(hunger)
 	_box.add_child(row)
 	var st := UIKit.button("Settings", 260)
 	st.pressed.connect(func() -> void: settings_pressed.emit())
@@ -96,6 +117,7 @@ func _layout() -> void:
 
 
 func open(has_save: bool) -> void:
+	hunger.select(clampi(Settings.survival_mode,0,3))
 	_continue.visible = has_save
 	_layout()
 	visible = true

@@ -39,6 +39,10 @@ func _physics_process(delta: float) -> void:
 	refresh()
 
 
+func clear_focus() -> void:
+	focus = null
+	focus_changed.emit(null)
+
 func refresh() -> void:
 	var best: Interactable = null
 	var best_score := INF
@@ -54,7 +58,7 @@ func refresh() -> void:
 		if score < best_score:
 			best_score = score
 			best = it
-	if best != focus:
+	if best != focus or (focus!=null and not is_instance_valid(focus)):
 		focus = best
 		focus_changed.emit(focus)
 

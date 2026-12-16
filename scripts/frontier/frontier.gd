@@ -1,19 +1,35 @@
 class_name Frontier
 extends Node3D
 ## Terrain chunks own their ephemeral actors. Only changed nodes survive eviction.
-const NAMES := ["Greenwatch","Honeybell","Rimehold","Ember Rest","Reedhaven","Saltwind","Moonwell"]
-const IDS := ["verdant_pass","golden_meadows","frostpeak","sunscar","mistfen","silvercoast","astral_grove"]
+static var IDS := Geography.BIOMES.map(func(b: Resource) -> String: return b.id)
+static var NAMES := Geography.BIOMES.map(func(b: Resource) -> String: return b.post)
 const NONE := Vector2i(9999,9999)
 const SOUNDS := [
 	preload("res://assets/audio/ambience/campfire_loop.wav"),
 	preload("res://assets/audio/ambience/forest_loop.wav"),
 	preload("res://assets/audio/ambience/river_loop.wav")
 ]
+var world_id := ""
+var created := 0
+var world_name := "Southreach"
+var level := 1
+var markets := {}
+var packed := {}
+var trading_at := ""
+var trading_id: StringName
+var views_dirty := true
+var cover_dirty := true
+var exclusion := {}
+
 var courier: Villager
 var game: Game
 var geo: Geography
 var live := {}
 var jobs := {}
+var pending := {}
+var peak_stage_us := 0
+var stage_count := 0
+var stage_us := 0
 var deltas := {}
 var seen := {}
 var stops := {}
@@ -28,6 +44,8 @@ var border := PackedFloat32Array()
 var peak_us := 0
 var integrations := 0
 var sum_us := 0
+var coarse := Geography.coarse()
+var switching := false
 var radius := 2
 var budget_us := 3500
 
@@ -40,6 +58,10 @@ class Work:
 func setup(owner_game: Game) -> void:
 	game = owner_game
 	Settings.changed.connect(quality)
+	game.shop_panel.closed.connect(close_shop)
+	game.systems.farm.local_rain = rain_at
+	game.systems.farm.plots_changed.connect(invalidate_cover)
+	game.systems.construction.changed.connect(invalidate_cover)
 	quality()
 	game.systems.construction.indoor_check = func(p: Vector3) -> bool:
 		return (cave != null and cave.contains(p)) or game.systems.civ.village.is_interior(p)
@@ -93,16 +115,60 @@ func parse(s: String) -> Vector2i:
 
 func capture(root: Node) -> void:
 	for n in root.get_children():
+		if n is EncounterZone:
+			var id: String = "zone_"+n.zone_id.trim_prefix("wild_")
+			var cooldowns: Dictionary = n.cooldown_state(game.systems.sim)
+			if cooldowns.until.is_empty(): deltas.erase(id)
+			else: deltas[id]=cooldowns
 		if n is ResourceNode or n is RewardCache:
 			if (n is ResourceNode and n.harvests_left < n.data.max_harvests) or (n is RewardCache and n.opened):
 				deltas[n.persistent_id] = n.get_save_state()
 			else:
 				deltas.erase(n.persistent_id)
 
+func invalidate_cover() -> void:
+	cover_dirty = true
+
+func refresh_cover() -> void:
+	cover_dirty = false
+	var next := {}
+	var manager := game.systems.construction
+	for id in manager.records:
+		var rec: Dictionary = manager.records[id]
+		var def := manager.def_of(rec)
+		if not def: continue
+		var box := manager._record_aabb(rec,def).grow(0.35)
+		if box.end.z<Geography.GATE: continue
+		for x in range(floori(box.position.x),ceili(box.end.x)):
+			for z in range(floori(box.position.z),ceili(box.end.z)):
+				next[Vector2i(x,z)] = true
+	for tile in game.systems.farm.plots:
+		if tile.y>=Geography.GATE: next[tile] = true
+	if next==exclusion: return
+	exclusion = next
+	for root in live.values(): mask_cover(root)
+
+func mask_cover(root: Node) -> void:
+	for view in root.get_children():
+		if not view.has_meta("locations"): continue
+		var locations: Array = view.get_meta("locations")
+		for i in locations.size():
+			var point: Vector3 = locations[i][0]
+			var sc := float(locations[i][1])
+			if exclusion.has(FarmManager.cell_of(point)): point.y-=100
+			view.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3(sc,sc,1)),point))
+
+func rain_at(c: Vector2i) -> bool:
+	var weather := game.systems.weather
+	if not geo or c.y<Geography.GATE: return weather.raining_surface()
+	var climate := geo.biome(geo.center(geo.cell(Vector3(c.x,0,c.y))))
+	return Geography.BIOMES[climate].forecast[weather.kind] in [WeatherSystem.Kind.LIGHT_RAIN,WeatherSystem.Kind.HEAVY_RAIN]
+
 func snapshot() -> Dictionary:
+	capture_shop()
 	for root in live.values(): capture(root)
 	if cave: caves[key(shaft)] = cave.collect_state()
-	return {"version":Geography.VERSION,"seed":geo.world_seed,"width":geo.width,"seen":seen.duplicate(),
+	return {"uid":world_id,"created":created,"survival":Settings.survival_mode,"packed":packed.duplicate(),"name":world_name,"level":level,"markets":markets.duplicate(true),"version":geo.version,"seed":geo.world_seed,"width":geo.width,"seen":seen.duplicate(),
 		"stops":stops.duplicate(),"pin":key(pin),"changes":deltas.duplicate(true),"caves":caves.duplicate(true),"shaft":key(shaft)}
 
 func drain() -> void:
@@ -113,19 +179,31 @@ func _exit_tree() -> void:
 	drain()
 
 func restore(d: Dictionary) -> void:
+	close_shop()
+	views_dirty = true
 	drain()
 	if courier:
 		courier.free()
 		courier = null
 	for root in live.values(): root.free()
 	live.clear()
+	pending.clear()
 	if cave:
 		cave.free()
 		cave = null
 	shaft = NONE
 	var width := int(d.get("width",512))
 	if width not in [512,1024,2048]: width = 512
-	geo = Geography.new(int(d.get("seed",1729)),width,border)
+	geo = Geography.new(int(d.get("seed",1729)),width,border,int(d.get("version",1)))
+	world_id = d.get("uid","")
+	if world_id.is_empty(): world_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	created = int(d.get("created",Time.get_unix_time_from_system()))
+	world_name = d.get("name","Southreach")
+	if world_name.is_empty(): world_name = "Southreach"
+	if d.has("survival"): Settings.survival_mode = clampi(int(d.survival),0,3)
+	level = clampi(int(d.get("level",1)),0,2)
+	packed = d.get("packed",{}).duplicate()
+	markets = d.get("markets",{}).duplicate(true)
 	seen = d.get("seen",{}).duplicate()
 	stops = d.get("stops",{}).duplicate()
 	pin = parse(d.get("pin",""))
@@ -148,6 +226,7 @@ func restore(d: Dictionary) -> void:
 		ensure(geo.cell(game.player.position))
 
 func ensure(c: Vector2i) -> void:
+	while pending.has(c): advance_stage(c)
 	if geo.valid(c) and not live.has(c):
 		if jobs.has(c):
 			WorkerThreadPool.wait_for_task_completion(jobs[c].task)
@@ -166,9 +245,9 @@ func _process(delta: float) -> void:
 		if b != current:
 			current = b
 			game.systems.weather.set_climate(b)
-			game.hud._region.text = Geography.BIOMES[b][0] if b>=0 else game.region.display_name
+			game.hud._region.text = Geography.BIOMES[b].display_name if b>=0 else game.region.display_name
 			if b>=0:
-				game.hud.show_title(Geography.BIOMES[b][0],"Southreach • open the Atlas in your journal")
+				game.hud.show_title(Geography.BIOMES[b].display_name,"Southreach • open the Atlas in your journal")
 				GameEvents.entered(IDS[b])
 				if not seen.has(IDS[b]):
 					seen[IDS[b]] = true
@@ -176,37 +255,65 @@ func _process(delta: float) -> void:
 					game.player.progression.add_once_xp(35,IDS[b],"exploration")
 		if geo.valid(c):
 			seen[key(c)] = geo.biome(geo.center(c))
-			if is_stop(c): stops[key(c)] = seen[key(c)]
+			if is_stop(c) and not stops.has(key(c)):
+				stops[key(c)] = seen[key(c)]
+				discover("post",c,NAMES[b]+" • Travel unlocked")
+			if is_shaft(c): discover("shaft",c,NAMES[b]+" Caverns")
+			if geo.basin(c): discover("lake",c,"Mirrorwater Tarn")
 		for old in live.keys():
 			if distance(old,c)>radius:
 				capture(live[old])
 				live[old].queue_free()
 				live.erase(old)
+				pending.erase(old)
+				views_dirty = true
 	ensure(c)
+	if live.has(c) and live[c].has_meta("relic") and not seen.has("relic_"+key(c)):
+		if Vector2(p.x,p.z).distance_to(geo.center(c)+Vector2(5,-3))<6:
+			var entry: Resource = Geography.LANDMARKS[live[c].get_meta("relic")]
+			discover("relic",c,entry.label+" • "+entry.hint)
+	if cover_dirty: refresh_cover()
+	if views_dirty:
+		game.systems.construction.stream_views(geo,live)
+		views_dirty = false
 	var start := Time.get_ticks_usec()
+	for k in pending.keys():
+		advance_stage(k)
+		if Time.get_ticks_usec()-start>=budget_us: break
 	for k in jobs.keys():
+		if Time.get_ticks_usec()-start>=budget_us: break
 		var w: Work = jobs[k]
 		if WorkerThreadPool.is_task_completed(w.task):
 			WorkerThreadPool.wait_for_task_completion(w.task)
 			jobs.erase(k)
-			if distance(k,c)<=radius and not live.has(k): integrate(k,w.result)
+			if distance(k,c)<=radius and not live.has(k): integrate(k,w.result,true)
 			if Time.get_ticks_usec()-start >= budget_us: break
 	for r in radius+1:
-		if jobs.size()>=2: break
+		if jobs.size()>=2 or pending.size()>=3: break
 		for x in range(-r,r+1):
 			for y in range(-r,r+1):
-				if jobs.size()>=2: break
+				if jobs.size()>=2 or pending.size()>=3: break
 				var k := c+Vector2i(x,y)
 				if not geo.valid(k) or live.has(k) or jobs.has(k): continue
 				var w := Work.new()
 				jobs[k] = w
 				if OS.has_feature("web"):
 					w.bake(geo,k)
-					integrate(k,w.result)
+					integrate(k,w.result,true)
 					jobs.erase(k)
 					return
 				w.task = WorkerThreadPool.add_task(w.bake.bind(geo,k))
 	update_caravan(delta)
+	for guide in get_tree().get_nodes_in_group("trail_guides"):
+		var base: Vector2 = guide.get_meta("base")
+		var hour := game.world_time.hour
+		var patrol := hour>=7 and hour<20
+		var t := sin(hour*PI)
+		guide.position = geo.at(base+Vector2(-3,1+2*t) if patrol else base+Vector2(-4,-3))
+		guide.face_now(Vector3.BACK if cos(hour*PI)>0 else Vector3.FORWARD)
+		guide.set_anim(&"walk" if patrol else &"sit",0.5)
+		guide.marker.visible = guide.position.distance_to(p)<10
+		guide.tick_visual(delta)
 	for v in get_tree().get_nodes_in_group("road_traders"):
 		var open := game.world_time.hour>=6 and game.world_time.hour<21
 		v.talk.available = open
@@ -216,27 +323,66 @@ func _process(delta: float) -> void:
 		v.marker.text = v.get_meta("post") if open else "Closed • 06–21"
 		v.tick_visual(delta)
 
+func discover(kind: String,c: Vector2i,text: String) -> void:
+	var id := kind+"_"+key(c)
+	if seen.has(id): return
+	seen[id] = text
+	GameEvents.discovered(id)
+	game.player.progression.add_once_xp(12,id,"exploration")
+	game.hud.notify(text)
+
+func offer_survey(b: int) -> void:
+	var civ := game.systems.civ
+	var guild := civ.guild
+	var target := (b+1)%IDS.size()
+	var tag := "survey_%d"%b
+	if int(seen.get(tag,-1))==guild.board_index: return
+	for contract in guild.contracts:
+		if contract.target==IDS[target]: return
+	for family in CivData.contracts:
+		if family.kind!=&"explore": continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([geo.world_seed,tag,guild.board_index])
+		var spec := {"target":IDS[target],"label":Geography.BIOMES[target].display_name,"gold_each":[38,57],"points":21}
+		guild.contracts.append(guild.make_contract(family,spec,rng,civ.now()))
+		seen[tag] = guild.board_index
+		guild.changed.emit()
+		break
+
 func distance(a: Vector2i,b: Vector2i) -> int:
 	return maxi(absi(a.x-b.x),absi(a.y-b.y))
 
 func is_stop(c: Vector2i) -> bool:
-	return c.x%3==0 and c.y%3==0
+	var step := 3 if geo.version==1 else int(geo.rules.post_stride)
+	return c.x%step==0 and c.y%step==0
 
 func is_shaft(c: Vector2i) -> bool:
 	return c.x%3==0 and c.y%3==1
 
-func integrate(c: Vector2i,d: Dictionary) -> void:
+func hydrate(id: String) -> void:
+	var region := SaveService.region_for(id)
+	if not packed.has(region): return
+	var part: Dictionary = JSON.parse_string(packed[region])
+	packed.erase(region)
+	deltas.merge(part.changes)
+	caves.merge(part.caves)
+	markets.merge(part.markets)
+
+func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 	var start := Time.get_ticks_usec()
+	hydrate(key(c))
 	var root := Node3D.new()
 	add_child(root)
 	live[c] = root
+	views_dirty = true
 	var body := StaticBody3D.new()
 	body.name = "Terrain"
 	root.add_child(body)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,d.mesh)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,d.mesh,[],{0.055:coarse})
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
+	view.lod_bias = 0.6 if radius==1 else 1.4
 	view.material_override = mat
 	body.add_child(view)
 	var collision := CollisionShape3D.new()
@@ -255,51 +401,90 @@ func integrate(c: Vector2i,d: Dictionary) -> void:
 			for side in [-1,1]: wall(body,Vector3(side*12,3,38),Vector3(8,30,1))
 		else:
 			wall(body,Vector3(loc.x,3,loc.y),Vector3(1,30,32) if dir.x else Vector3(32,30,1))
-	if c==Vector2i(1,0): waterfall(root)
-	if c.x==1 or p.x==Geography.EAST-geo.width+16:
-		watercourse(root,p,c.x!=1)
-	populate(root,c,d)
+	pending[c] = {"data":d,"phase":0,"cost":measure_stage(start)}
+	if not staged:
+		while pending.has(c): advance_stage(c)
+
+func measure_stage(start: int) -> int:
 	var elapsed := Time.get_ticks_usec()-start
-	peak_us = maxi(peak_us,elapsed)
-	integrations += 1
-	sum_us += elapsed
+	peak_stage_us = maxi(peak_stage_us,elapsed)
+	stage_count+=1
+	stage_us+=elapsed
+	return elapsed
+
+func advance_stage(c: Vector2i) -> void:
+	var start := Time.get_ticks_usec()
+	var work: Dictionary = pending[c]
+	var root: Node3D = live[c]
+	var p := geo.center(c)
+	match work.phase:
+		0:
+			if c==Vector2i(1,0): waterfall(root)
+			if geo.basin(c): watercourse(root,p,false,true)
+			if c.x==1 or p.x==Geography.EAST-geo.width+16: watercourse(root,p,c.x!=1)
+		1: populate(root,c,work.data)
+		2:
+			PropBatch.commit(root,work.data.trees,work.data.flowers,work.data.biome)
+			if not exclusion.is_empty(): mask_cover(root)
+	work.cost += measure_stage(start)
+	work.phase += 1
+	if work.phase==3:
+		peak_us = maxi(peak_us,work.cost)
+		integrations += 1
+		sum_us += work.cost
+		pending.erase(c)
 
 
 func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 	var p := geo.center(c)
-	var b: Array = Geography.BIOMES[d.biome]
+	var b: Resource = Geography.BIOMES[d.biome]
+	var wildlife := preload("res://scripts/frontier/fauna.gd").new()
+	wildlife.geo = geo
+	wildlife.eye = game.player
+	root.add_child(wildlife)
+	if geo.basin(c):
+		wildlife.spawn(5,p)
+		wildlife.spawn(5,p+Vector2(2,1))
+	elif c.x==1:
+		wildlife.spawn(5,Vector2(geo.river(p.y+10),p.y+10))
+	elif d.points.size()>=2:
+		wildlife.spawn(b.wildlife.x,d.points[-1])
+		wildlife.spawn(b.wildlife.y,d.points[-2])
 	var trees := {}
 	var flowers := {}
 	var nodes: Array[Vector2] = []
+	var total := 4 if geo.version==1 else int(geo.rules.resource_sites)
 	for i in d.points.size():
 		var pt: Vector2 = d.points[i]
-		if nodes.size()<4:
+		if nodes.size()<total:
+			if geo.version>=2 and d.ground[i].y<0: continue
 			var close := false
 			for other in nodes:
 				if other.distance_to(pt)<3: close = true
 			if close: continue
 			nodes.append(pt)
 			var res := ResourceNode.new()
-			var id: String = b[4] if nodes.size()<3 else ["branch_pile","fiber_grass","stone_node","herb_plant"][(i+d.roll)%4]
+			var id: String = b.harvest if nodes.size()<3 else ["branch_pile","fiber_grass","stone_node","herb_plant"][(i+d.roll)%4]
 			res.data = load("res://data/world/resource_nodes/%s.tres"%id)
 			res.persistent_id = "wild_%s_%d"%[key(c),nodes.size()]
-			res.position = geo.at(pt)
+			res.position = d.ground[i]
 			root.add_child(res)
 			if deltas.has(res.persistent_id): res.apply_save_state(deltas[res.persistent_id])
 			continue
-		var canopy: bool = i < b[7]+4
+		var canopy: bool = i < b.density+4
 		var dict := trees if canopy else flowers
-		var id: String = b[2] if canopy else (b[3] if i%4==0 or d.biome==3 else "grass_lush")
+		var id: String = b.canopy if canopy else (b.understory if i%4==0 or d.biome==3 else "grass_lush")
 		if not dict.has(id): dict[id] = []
-		dict[id].append([geo.at(pt),0.72+0.12*(i%5)])
-	PropBatch.commit(root,trees,flowers,d.biome)
+		dict[id].append([d.ground[i],0.72+0.12*(i%5)])
+	d.trees = trees
+	d.flowers = flowers
 	if is_stop(c):
 		preload("res://scripts/frontier/wayhouse.gd").new().build(root,geo.at(p+Vector2(4.6,-4)),d.biome)
 		ambience(root,"campfire",geo.at(p+Vector2(-3,2)))
 		for prop in [["tent",-5,-4],["crate",6,-2],["barrel",-4,-2],["lantern_post",2,2],["campfire",-3,2],["signpost",-2,0]]:
 			place(root,prop[0],p+Vector2(prop[1],prop[2]))
 		var trader := Villager.new()
-		trader.setup(CivData.npcs[b[6]])
+		trader.setup(CivData.npcs[b.broker])
 		trader.position = geo.at(p+Vector2(3,-1))
 		root.add_child(trader)
 		trader.add_to_group("road_traders")
@@ -308,12 +493,26 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		trader.marker.font_size = 19
 		trader.set_meta("post",NAMES[d.biome]+" • Trade")
 		trader.set_marker(trader.get_meta("post"))
+		var steward := Villager.new()
+		steward.setup(CivData.npcs[&"rook" if d.biome in [2,3,6] else &"sera"])
+		root.add_child(steward)
+		steward.position = geo.at(p+Vector2(-3,1))
+		steward.set_shown(true)
+		steward.set_solid(false)
+		steward.set_marker("Guild")
+		steward.marker.font_size = 16
+		steward.talk.display_name = "Guild • Regional contracts"
+		steward.add_to_group("trail_guides")
+		steward.set_meta("base",p)
+		steward.talk.talk_requested.connect(func(_v: Villager) -> void:
+			offer_survey(d.biome)
+			game._open_civ_panel(game.board_panel,"contracts"))
 		trader.talk.display_name = NAMES[d.biome]+" broker"
 		trader.talk.talk_requested.connect(func(v: Villager) -> void:
 			open_shop(v,NAMES[d.biome]+" Trading Post"))
 		return
-	if d.biome in [0,4,6] and c.x%2==0 and c.y%2==0:
-		ambience(root,"forest",geo.at(p))
+	if c.x%2==0 and c.y%2==0 and b.ambience!="campfire":
+		ambience(root,b.ambience,geo.at(p))
 	if is_shaft(c):
 		var door := MineExit.new()
 		door.surface = true
@@ -323,28 +522,37 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		door.used.connect(func(_ex: MineExit) -> void: enter.call_deferred(c))
 		for offset in [-5,-3]: place(root,"ruin_pillar",p+Vector2(offset,-1))
 		place(root,"crystal_deposit",p+Vector2(-4,-1))
-	if d.roll<3 or c==Vector2i(-1,1):
-		place(root,["forest_shrine","tent","ruin_pillar_broken"][d.roll%3],p+Vector2(5,-5))
+	var guarded := false
+	if d.poi>=0:
+		var entry: Resource = Geography.LANDMARKS[d.poi]
+		var anchor := p+Vector2(5,-5)
+		guarded = entry.guarded
+		for i in entry.props.size():
+			place(root,entry.props[i],anchor+[Vector2.ZERO,Vector2(-1.3,-0.4),Vector2(1.3,-0.4)][i])
+		root.set_meta("relic",d.poi)
 		var cache := RewardCache.new()
 		cache.persistent_id = "relic_"+key(c)
-		cache.title = NAMES[d.biome]+" Reliquary"
+		cache.title = entry.label
+		cache.xp = entry.xp
 		cache.position = geo.at(p+Vector2(5,-3))
 		cache.loot = LootTable.new()
 		var e := LootEntry.new()
-		e.item = Registry.get_item(&"healing_potion" if d.roll%2 else &"iron_ore")
-		e.min_quantity = 2
-		e.max_quantity = 4
+		e.item = Registry.get_item(StringName(entry.loot))
+		e.min_quantity = 1
+		e.max_quantity = 1 if entry.unique else 3
 		e.guaranteed = true
 		cache.loot.entries.append(e)
 		root.add_child(cache)
 		if deltas.has(cache.persistent_id): cache.apply_save_state(deltas[cache.persistent_id])
-	if d.roll%2==0 or is_shaft(c):
+	if not geo.basin(c) and (d.hostile or guarded or is_shaft(c)):
 		var zone := EncounterZone.new()
 		zone.set_meta("frontier",true)
-		zone.enemy = load("res://data/enemies/%s.tres"%b[5])
+		zone.set_meta("population_seed",hash([geo.world_seed,c,"population"]))
+		zone.restore_cooldowns(deltas.get("zone_"+key(c),{}),game.systems.sim)
+		zone.enemy = load("res://data/enemies/%s.tres"%b.enemy)
 		zone.zone_id = "wild_"+key(c)
 		zone.position = geo.at(p+Vector2(7,6))
-		zone.difficulty = 1+minf(1.5,p.length()/340)
+		zone.difficulty = b.danger*(1+minf(1.5,p.length()/340))*[0.65,1.0,1.35][level]
 		root.add_child(zone)
 
 func place(root: Node,id: String,p: Vector2) -> void:
@@ -357,11 +565,13 @@ func place(root: Node,id: String,p: Vector2) -> void:
 func enter(c: Vector2i,loading := false) -> void:
 	if cave: return
 	shaft = c
+	hydrate(key(c))
 	var b := geo.biome(geo.center(c))
 	cave = MineArea.new()
 	cave.origin = Vector3(-180,-30,-180)
 	cave.prefix = "cavern_"+key(c)
-	cave.foe = Geography.BIOMES[b][5]
+	cave.challenge = [0.7,1.1,1.45][level]
+	cave.foe = Geography.BIOMES[b].enemy
 	# Carve extra passages, never close a required route.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([geo.world_seed,c])
@@ -370,6 +580,9 @@ func enter(c: Vector2i,loading := false) -> void:
 		for x in range(1,row.length()-1):
 			if row[x]=="#" and rng.randf()<0.32: row[x]="."
 		cave.layout[z] = row.replace("c","I" if b==2 else "C")
+	if geo.version>=2:
+		var rooms := geo.cavern(c)
+		if Geography.connected(rooms): cave.layout = rooms
 	add_child(cave)
 	cave.apply_state(caves.get(key(c),{}))
 	cave.exit_interact.used.connect(func(_ex: MineExit) -> void: leave.call_deferred())
@@ -394,40 +607,46 @@ func leave() -> void:
 	last = NONE
 
 func travel(c: Vector2i) -> bool:
-	if game.player.threat_nearby(9.0) or game.systems.underground or game.systems.civ.area!="" or game.player.is_busy() or game.player.is_dead(): return false
+	if switching or game.player.is_in_combat_action() or game.player.threat_nearby(9.0) or game.systems.underground or game.systems.civ.area!="" or game.player.is_busy() or game.player.is_dead(): return false
 	var dest := game.region.get_spawn_transform().origin
 	if c!=NONE:
-		if not stops.has(key(c)) or not geo.valid(c): return false
+		if not stops.has(key(c)) or not is_stop(c) or not geo.valid(c): return false
 		ensure(c)
 		dest = geo.at(geo.center(c))+Vector3.UP*0.3
+	switching = true
+	get_tree().physics_frame.connect(func() -> void: switching = false,CONNECT_ONE_SHOT)
 	game.systems._teleport(dest)
 	last = NONE
 	return true
 
 
-func watercourse(root: Node,p: Vector2,coast: bool) -> void:
-	ambience(root,"river",Vector3(p.x-10 if coast else geo.river(p.y),0,p.y))
+func watercourse(root: Node,p: Vector2,coast: bool,pond := false) -> void:
+	ambience(root,"river",Vector3(p.x if pond else (p.x-10 if coast else geo.river(p.y)),0,p.y))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var zone := FishingZone.new()
-	zone.def = preload("res://data/fishing_zones/river.tres")
-	zone.surface_y = -0.22
+	zone.def = preload("res://data/fishing_zones/pond.tres") if pond else preload("res://data/fishing_zones/river.tres")
+	zone.surface_y = float(geo.rules.sea_level)
 	root.add_child(zone)
-	var span := 16 if coast else 10
+	var span := 26 if pond else 16
 	for j in 33:
 		var z := p.y-16+j
-		var x := p.x-16 if coast else geo.river(z)-5
+		var x := p.x-13 if pond else (p.x-16 if coast else geo.river(z)-8)
 		for i in span+1:
-			var depth := clampf((-0.22-geo.height(x+i,z))*1.9,0,1)
+			var depth := clampf((zone.surface_y-geo.height(x+i,z))*1.9,0,1)
 			st.set_color(Color(0,depth,0))
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(z,i))
-			st.add_vertex(Vector3(x+i,-0.22,z))
+			st.add_vertex(Vector3(x+i,zone.surface_y,z))
 			if i<span and j<32:
 				var k: int = j*(span+1)+i
 				for offset in [0,1,span+1,1,span+2,span+1]: st.add_index(k+offset)
-		if j%2==1 and geo.height(x+span*0.5,z)<-0.22:
-			zone.add_box(Vector3(x+span*0.5,-0.68,z),Vector3(span-1,1.1,2.1))
+		if j%2==1 and (coast or geo.height(x+span*0.5,z)<zone.surface_y):
+			var first := 0
+			var end := span
+			while first<span and geo.height(x+first,z)>=zone.surface_y: first+=1
+			while end>first and geo.height(x+end,z)>=zone.surface_y: end-=1
+			if end>first: zone.add_box(Vector3(x+(first+end)*0.5,-0.68,z),Vector3(end-first+1,1.1,2.1))
 	var water := MeshInstance3D.new()
 	water.mesh = st.commit()
 	var shader := ShaderMaterial.new()
@@ -441,6 +660,11 @@ func reserved(p: Vector3) -> bool:
 	if p.z<Geography.GATE: return p.z>33 and absf(p.x)<8
 	var c := geo.cell(p)
 	var pt := Vector2(p.x,p.z)
+	if live.has(c) and live[c].has_meta("relic"):
+		var landmark: Resource = Geography.LANDMARKS[live[c].get_meta("relic")]
+		if pt.distance_to(geo.center(c)+Vector2(5,-5))<landmark.radius: return true
+	if geo.basin(c) and geo.lake_distance(pt,c)<9: return true
+	if not geo.valid(c) or geo.height(p.x,p.z)<0: return true
 	if geo.lane(p.x)<2 or geo.lane(p.z-54)<2 or absf(p.x-geo.river(p.z))<5: return true
 	return pt.distance_to(geo.center(c))<8 and (is_stop(c) or is_shaft(c))
 
@@ -493,7 +717,28 @@ func update_caravan(delta: float) -> void:
 	courier.set_anim(&"walk" if trip.moving else &"idle",0.6)
 	courier.tick_visual(delta)
 
+func capture_shop() -> void:
+	var market := game.systems.civ.local_market
+	if market and trading_at!="":
+		markets[trading_at] = market.to_dict()
+
+func close_shop() -> void:
+	capture_shop()
+	game.systems.civ.local_market = null
+	trading_at = ""
+
 func open_shop(v: Villager,title: String) -> void:
+	var civ := game.systems.civ
+	trading_at = "caravan" if v==courier else key(geo.cell(v.global_position))
+	hydrate(trading_at)
+	trading_id = v.def.merchant_id
+	var service := MerchantService.new()
+	service.cfg = CivData.economy
+	service.load_dict(markets.get(trading_at,{}),civ.now())
+	for id in service.state.keys():
+		if id!=trading_id: service.state.erase(id)
+	service.simulate(0,civ.now())
+	civ.local_market = service
 	game._open_civ_panel(game.shop_panel,[v.def.id,"buy"])
 	game.shop_panel._title.text = title
 

@@ -38,6 +38,7 @@ var depth_of_field: bool = true      # HD-2D tilt-shift blur
 var dof_strength: float = 1.0        # 0..1.5
 var volumes := {"Master": 0.9, "Music": 0.55, "Ambience": 0.8, "SFX": 0.9, "UI": 0.8}
 var force_touch_controls: bool = false
+var show_minimap := true
 var show_perf_overlay: bool = false
 var camera_zoom: float = 1.0
 var joystick_deadzone: float = 0.18
@@ -162,6 +163,6 @@ func to_dict() -> Dictionary:
 
 func _keys() -> PackedStringArray:
 	return PackedStringArray(["quality", "render_scale", "shadow_quality", "vegetation_density", "particle_quality",
-		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_perf_overlay",
+		"lighting_effects", "dynamic_lighting", "fps_limit", "volumes", "force_touch_controls", "show_minimap", "show_perf_overlay",
 		"camera_zoom", "joystick_deadzone", "depth_of_field", "dof_strength", "camera_shake", "damage_numbers",
 		"ambient_life", "death_penalty", "survival_mode", "tool_durability"])

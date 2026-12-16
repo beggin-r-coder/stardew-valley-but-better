@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "grove"
+label = "Moon orchard"
+hint = "Purple blooms mark an old vein of starstone."
+props = PackedStringArray("corrupted_tree","flowers_purple","crystal_deposit")
+loot = "crystal"
+guarded = true
+unique = false
+xp = 54

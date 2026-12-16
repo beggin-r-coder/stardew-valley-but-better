@@ -1,5 +1,7 @@
-# Landmarks
+# Discoveries and encounters
 
-Each non-post cell can draw a shrine, camp or broken column and a reliquary. The first western detour at cell (-1,1) guarantees one. RewardCache grants one-time experience and drops loot. Keep the relic key stable. Extend populate with a new deterministic roll and a distinct ID for each additional reward.
+The eleven landmark resources in data/landmarks use PointOfInterestDefinition. They draw on shared PixelProps and RewardCache. The courier satchel has a fixed location in cell (-1,1) and grants a spirit charm. All other sites use seeded weights, slope checks and biome filters. The vault is sealed scenery. Discovery and claiming are separate events.
 
-Regional encounters reference data/enemies by filename. Add a definition and choose its archetype in the biome table. Frontier zones use direct steering and are freed with their enemies. Difficulty increases with distance. Persistent enemy populations and cross-chunk paths are not modeled.
+Add a resource to Geography.LANDMARKS before the unique courier. Specify up to three valid prop IDs, a loot item, discovery text, radius and guard rule. Keep the same cell key for a one-time reward. Caves, posts and fishing lakes have separate placement logic.
+
+Regional enemies use data/enemies resources with per-species names, stats and coat colors. Add a definition and select it from the biome resource. The five new variants share the existing slime, boar and spirit animations. Spawn rolls have their own seed. Zone cooldowns persist as game-hour deadlines. Direct steering probes nearby geometry for walls and new buildings. Distant encounters do not retain individual paths or live actors.

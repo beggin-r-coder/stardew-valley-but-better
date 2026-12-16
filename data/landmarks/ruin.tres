@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ruin"
+label = "Fallen road"
+hint = "Carved milestones point toward a forgotten bridge."
+props = PackedStringArray("ruin_pillar_broken","ruin_pillar","pebbles")
+loot = "iron_ore"
+guarded = true
+unique = false
+xp = 44

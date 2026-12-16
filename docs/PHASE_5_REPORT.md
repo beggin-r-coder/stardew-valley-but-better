@@ -1,45 +1,62 @@
 # Phase 5 • Southreach field report
 
-The [starting branch](PHASE_5_AUDIT.md) contained Phase 4. This pass adds a playable expedition from the home clearing to a generated southern frontier. It covers the core exploration loop. The larger simulation, content and device targets in the brief remain partially implemented.
+The [starting branch](PHASE_5_AUDIT.md) contained Phase 4. This pass adds a playable expedition from the home clearing to a generated southern frontier. It covers the core exploration loop. The checks below cover the connected journey and selected stress conditions. Device performance remains unverified.
 
 ## Play
 
 Choose New Journey, enter a seed and select a width. Walk south past the lantern near x=0. Follow the road from Greenwatch to Rimehold, trade during daylight, fish at the river or take a side road to look for caches. Paired pillars mark cavern entrances. Use the ladder to return. Open the journal with L and select Atlas to pin a destination or travel back to the clearing when safe.
 
-[Home](screenshots/phase5/home.png) · [Rimehold](screenshots/phase5/post.png) · [Cavern](screenshots/phase5/cavern.png) · [Atlas](screenshots/phase5/atlas.png)
+[Mirrorwater Tarn](screenshots/phase5/lake.png) · [Home](screenshots/phase5/home.png) · [Rimehold](screenshots/phase5/post.png) · [Cavern](screenshots/phase5/cavern.png) · [Atlas](screenshots/phase5/atlas.png)
 
 ![Wayfarer directional sprite preview](screenshots/phase5/wayfarer.png)
 
 ## Implementation and extension guide
 
 - [Architecture](OPEN_WORLD_ARCHITECTURE.md) and [generation](WORLD_GENERATION.md). Game keeps the authored hub and adds a continuous surface south of z=38. In scripts/frontier/geography.gd the seed and global coordinates determine the terrain. The square is 512, 1024 or 2048 metres wide. Old saves without frontier data start at 512 with seed 1729.
-- [Streaming](CHUNK_STREAMING.md) and [simulation](REGION_SIMULATION.md). scripts/frontier/frontier.gd schedules 32 m cells, with up to two generation jobs and a target of nine cells on Low or 25 otherwise. Workers return data. Scene and physics integration run on the main thread. Web uses synchronous prefetch. Farms, storage, buildings and production stay resident and share the original clock.
+- [Streaming](CHUNK_STREAMING.md) and [simulation](REGION_SIMULATION.md). scripts/frontier/frontier.gd schedules 32 m cells, with up to two generation jobs and a target of nine cells on Low or 25 otherwise. Workers return data. Scene and physics integration run on the main thread. Web uses synchronous prefetch. Physical buildings now stream by anchor cell. Their records, farm data, storage and production share the original clock.
 - [Terrain](TERRAIN_GENERATION.md), [water](WATER_AND_HYDROLOGY.md), [roads](ROAD_GENERATION.md), [vegetation](VEGETATION_GENERATION.md) and [seven biomes](BIOME_SYSTEM.md). See the frontier and cascade shaders, PropBatch and WeatherSystem for materials, instancing and regional conditions.
-- [Posts](SETTLEMENT_GENERATION.md), [trade and contracts](REGIONAL_ECONOMY.md), [encounters and loot](POINTS_OF_INTEREST.md), [caves](UNDERGROUND_REGIONS.md) and [travel](WORLD_MAP.md). Wayhouse draws stalls. TrailMap shows discovered cells. MineArea builds seeded passages. Civilization and the guild contract pool connect regional visits to the hub.
-- [Persistence](WORLD_PERSISTENCE.md) and [save format](SAVE_FORMAT.md). SaveService validates an optional frontier block with discoveries, travel, depleted deposits and other changes. Keep existing IDs stable when adding content.
+- [Posts](SETTLEMENT_GENERATION.md), [trade and contracts](REGIONAL_ECONOMY.md), [encounters and loot](POINTS_OF_INTEREST.md), [caves](UNDERGROUND_REGIONS.md) and [travel](WORLD_MAP.md). Wayhouse draws stalls. TrailMap shows discovered cells. MineArea builds six-room caverns from seeded passages. Civilization and the guild contract pool connect regional visits to the hub.
+- [Persistence](WORLD_PERSISTENCE.md) and [save format](SAVE_FORMAT.md). SaveService validates the frontier block and region manifest. Discovery and travel stay in the slot. Depleted deposits, claims, encounter cooldowns and merchant changes live in hashed region files. Keep existing IDs stable when adding content.
 - [Art](ASSET_MANIFEST.md). The player and NPC generators in tools/art and five character atlases changed together. The reference guided the Wayfarer's hair silhouette, eyes, red scarf, travel pack and lantern. The rig preserves directional animation. Villager roles have distinct palettes and headgear.
+
+## Generator 2 changes
+
+- New journeys have an ID, name, timestamp, challenge, survival setting and seed. Existing worlds keep their original generator. The shore, river, lakes, ridge and roads share a world coordinate system. Each climate gets a trading post.
+- Seven BiomeDefinition resources supply regional content. Eleven landmark templates include a one-time courier cache. Five new enemy variants use the existing animated rigs. Six ambient wildlife species have small pixel sprites and local movement.
+- The guild guide and broker follow separate schedules. Stock and demand persist per post and for the provisioner. Rain reaches a distant farm according to its local climate. New regional surveys use the original guild service.
+- The Atlas supports zoom, panning, centering, pins, landmark details and regional survey markers. The minimap can be hidden. The F3 inspector adds cell reloads, biome searches, stress travel, state counters and PNG export in debug builds.
+- The streamer stages terrain, water, population and decoration. Coarse terrain preserves border vertices. Building views stream separately from their contents, and constructed footprints mask generated foliage.
+- Changes span scripts/frontier, core, civilization, construction, farming, enemies, survival, interaction, saving, UI and world scripts, data/biomes, data/landmarks, data/enemies, test fixtures, the frontier probe and these guides.
 
 ## Verification
 
-Use disposable data directories. The probe starts a new game and writes saves. Run from an imported checkout with Godot 4.7.2 on Linux.
+Use disposable data directories. The probe starts a new game, replaces saves, changes settings and deliberately corrupts a test region file to exercise backup recovery. Run from an imported checkout with Godot 4.7.2 on Linux.
 
 ```sh
 XDG_DATA_HOME="$(mktemp -d)" godot --headless res://tests/run_tests.tscn
-XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/frontier_probe.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/frontier_probe.tscn -- --stress
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/frontier_probe.tscn -- --walk
+XDG_DATA_HOME="$(mktemp -d)" godot --fixed-fps 30 res://tests/smoke/frontier_probe.tscn -- --shots
 ```
 
-The suite reported 1,066 passed and zero failed. At shutdown the unit harness reported 19 leaked ObjectDB instances and three resources in use. The final frontier probe reported zero errors and exited cleanly. Coverage included seed repeatability, cell borders, walking across the pass, post trading, cave save and return, offscreen crops and production, storage, cache and waypoint persistence, travel and repeated jumps. The screenshots came from a separate Linux software-rendered run with the probe's `-- --shots` option.
+The unit suite reported 1,066 passed and zero failed. Earlier shutdown warnings led to cleanup of orphaned CharacterStats fixtures and audio playback. The final run exited cleanly. Corruption tests intentionally trigger backup warnings.
 
-| Headless stress run | Forced jumps | Integrations | Mean | Peak | Godot static memory at sample |
-| --- | --- | --- | --- | --- | --- |
-| Earlier | 64 in 2.87 s | 208 | 4.68 ms | 16.87 ms | 204.7 MiB |
-| Final | 64 in 2.41 s | 204 | 3.70 ms | 9.15 ms | 204.5 MiB |
+The frontier probe reported zero errors. It exercised seeds 47, 1 and 9281 at widths 512, 1024 and 2048 for settlement distribution and selected cave and crossing checks. It compared generated cells in different orders and verified shared vertices. The seed 47 playthrough used Willowbrook registration, a regional contract, the south pass, planting, construction, trade, an offscreen production queue, a crystal deposit, underground reload, repeated cave exits, a cache claim, Atlas centering, restored pins, fast travel, physical chest reactivation, merchant stock and backup recovery. The test uses game services, scripted movement, teleports and supplied materials. It does not reproduce every manual interaction in the 37-step brief.
 
-Integration can exceed the soft budget. The runs have different job counts and do not establish a performance improvement. Static allocation excludes parts of process and graphics memory. No mobile, Web, GPU frame-rate or full manual acceptance run was performed.
+| Linux headless measurement | Result |
+| --- | --- |
+| Continuous movement with input and physics on Low | 200 cell crossings, 0 errors, 115.54 s elapsed |
+| Forced travel with quality changes | 256 jumps in 9.67 s, 0 errors |
+| Forced jump including two process frames | 32.25 ms median, 72.83 ms p95, 119.89 ms maximum |
+| 383 completed cell integrations | 5.70 ms mean, 41.55 ms maximum summed work per cell |
+| Individual integration stages | 1.19 ms mean, 32.08 ms maximum |
+| Godot static allocation sampled every 32 jumps | 209.9 to 212.2 MiB, 209.3 MiB at completion |
 
-## Remaining work and Phase 6
+The movement run used accelerated walking at 18 m/s and repeated reversals on the main road. It preceded the last change to rare biome placement and encounter timers. Jump times include cold generation and scheduling. These figures are not displayed frame times. Static allocation is neither process RSS nor GPU memory. Linux Mesa llvmpipe rendered the screenshots in a separate passing run.
 
-1. Profile real Android devices and large farms. Split expensive integrations across frames, measure peak resident memory and add distant terrain detail levels. See [mobile notes](MOBILE_OPTIMIZATION.md).
-2. Stress long-lived worlds against the 4 MiB JSON limit. Add versioned cell storage, construction eviction and recovery tests before expanding the map. Farm watering still follows the shared forecast.
-3. Add settlement interiors, independent economies and persistent regional populations. Existing posts share merchant stock, the caravan follows a timetable and enemies steer locally. Cross-region navigation remains open.
-4. Commission distinct cave tiles, creature sets and settlement variants. Caverns still share the Old Mine base layout and regional encounters reuse enemy assets. Add Atlas zoom and complete the manual journey on touch controls. See [backlog](REFINEMENT_BACKLOG.md).
+## Limits and Phase 6 recommendations
+
+1. Individual stages still exceed the soft integration target. Profile Android hardware and Web with production exports, monitor GPU time and test long sessions. Phone touch, suspension, browser fallback and 30/60 FPS goals remain unverified.
+2. Regional variants share combat archetypes, settlement art and cave kits. The posts are smaller than Willowbrook. Expand occupations, animation sets and underground tiles before adding boss encounters. The sealed vault is scenery.
+3. Local collision steering and logical trade routes do not provide general long-distance NPC pathfinding. Hydrology uses carved channels and lake basins. Cross-platform determinism and extreme farm sizes need further testing.
+4. Save loading verifies every referenced file and defers decoding until a region is needed. Profile this cost on slow storage. Preserve the .json.regions directory alongside the slot and backup. See the [refinement backlog](REFINEMENT_BACKLOG.md).

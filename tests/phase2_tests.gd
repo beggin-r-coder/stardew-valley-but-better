@@ -29,6 +29,7 @@ func tests() -> Array:
 
 func _stats() -> CharacterStats:
 	var s := CharacterStats.new()
+	runner.add_child(s)
 	s.recompute()
 	s.health = s.max_health
 	s.stamina = s.max_stamina

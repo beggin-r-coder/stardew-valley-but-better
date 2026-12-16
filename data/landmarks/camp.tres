@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "camp"
+label = "Lost survey camp"
+hint = "A torn canvas bears the old guild crest."
+props = PackedStringArray("tent","crate","barrel")
+loot = "bread"
+guarded = false
+unique = false
+xp = 42

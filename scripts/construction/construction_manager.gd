@@ -635,6 +635,18 @@ func _add_record(rec: Dictionary) -> void:
 	changed.emit()
 
 
+# Inventories and production belong to records, only the physical view is streamed.
+func stream_views(geo: Geography, cells: Dictionary) -> void:
+	for id in records:
+		var rec: Dictionary = records[id]
+		var pos := BuildMaterials.v3(rec.pos)
+		if pos.z<Geography.GATE: continue
+		if cells.has(geo.cell(pos)):
+			if not nodes.has(id): _instantiate(rec)
+		elif nodes.has(id):
+			nodes[id].queue_free()
+			nodes.erase(id)
+
 func _instantiate(rec: Dictionary) -> void:
 	var def := def_of(rec)
 	if def == null:

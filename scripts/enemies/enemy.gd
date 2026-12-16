@@ -105,6 +105,7 @@ func _ready() -> void:
 	sprite = Sprite3D.new()
 	_mat = ShaderMaterial.new()
 	_mat.shader = SPRITE_SHADER
+	_mat.set_shader_parameter(&"tint",def.coat)
 	_mat.set_shader_parameter(&"alpha_cut", 0.5)
 	_mat.set_shader_parameter(&"light_wrap", 0.65)
 	_mat.set_shader_parameter(&"ambient_boost", 0.25)
@@ -360,6 +361,18 @@ func _steer(point: Vector3, speed: float) -> void:
 		var d := _flat(nxt - global_position)
 		if d.length() > 0.05:
 			dir = d.normalized()
+	if force_direct and dir.length_squared()>0.01:
+		# Short collision probes include live construction and cave walls.
+		var start := global_position+Vector3.UP*0.55
+		var query := PhysicsRayQueryParameters3D.create(start,start+dir*1.35,1,[get_rid()])
+		var space := get_world_3d().direct_space_state
+		if not space.intersect_ray(query).is_empty():
+			for angle in [0.79,-0.79,1.45,-1.45]:
+				var side := dir.rotated(Vector3.UP,angle)
+				query.to = start+side*1.35
+				if space.intersect_ray(query).is_empty():
+					dir = side
+					break
 	dir += _separation()
 	_desired = dir.normalized() * speed * stats.speed if dir.length() > 0.01 else Vector3.ZERO
 	if _desired.length() > 0.2:

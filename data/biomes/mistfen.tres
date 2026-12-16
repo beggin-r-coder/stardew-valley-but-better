@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/biome_definition.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/frontier.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "mistfen"
+display_name = "Mistfen Swamp"
+post = "Reedhaven"
+broker = "elara"
+temperature = Vector2(13,25)
+moisture = Vector2(86,100)
+elevation = Vector2(-1,13)
+ground = Color(0.28627,0.47059,0.40392,1)
+material = ExtResource("2")
+canopy = "tree_willow"
+understory = "reeds"
+density = 17
+harvest = "berry_bush"
+enemy = "bog_lantern"
+wildlife = Vector2i(4, 4)
+ambience = "forest"
+forecast = PackedInt32Array(4,4,2,3,4)
+dim = 0.12
+danger = 1.12
+snow = false

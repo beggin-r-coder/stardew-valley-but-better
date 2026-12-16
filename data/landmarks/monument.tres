@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "monument"
+label = "Twin stones"
+hint = "Two wardens stood here before the frost."
+props = PackedStringArray("crystal_deposit","ruin_pillar","ruin_pillar")
+loot = "crystal"
+guarded = false
+unique = false
+xp = 50

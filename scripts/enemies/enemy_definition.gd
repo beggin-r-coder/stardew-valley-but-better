@@ -6,6 +6,7 @@ extends Resource
 
 enum Archetype { SLIME, BOAR, SPIRIT }
 
+@export var coat := Color.WHITE
 @export var id: StringName = &""
 @export var display_name := ""
 @export var archetype: Archetype = Archetype.SLIME

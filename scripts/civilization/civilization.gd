@@ -28,6 +28,7 @@ var player: Player
 var wallet := Wallet.new()
 var relationships := Relationships.new()
 var reputation := Reputation.new()
+var local_market: MerchantService
 var merchants := MerchantService.new()
 var quests := QuestService.new()
 var guild := GuildService.new()
@@ -330,14 +331,21 @@ func merchant_open(mid: StringName) -> bool:
 	return true
 
 
+func market() -> MerchantService:
+	return local_market if local_market else merchants
+
 func shop_ctx(npc: StringName) -> Dictionary:
 	var mods := events.price_mods().duplicate(true)
 	if systems and systems.game is Game and systems.game.frontier:
 		var f: Frontier = systems.game.frontier
 		if f.current>=0 and area=="" and not systems.underground:
-			var local: String = Geography.BIOMES[f.current][6]
+			var local: String = Geography.BIOMES[f.current].broker
 			var factor := 0.88 if local==String(npc) else 1.08
 			if f.current==2 and Frontier.route(hour()).arrived and hour()<15: factor *= 0.95
+			var wanted := ["iron_ore","herb","wood","trout","bread","planks","crystal"][f.current] as String
+			var prices: Dictionary = mods.get("sell_mult_items",{})
+			prices[wanted] = float(prices.get(wanted,1.0))*1.22
+			mods["sell_mult_items"] = prices
 			mods["buy_mult"] = float(mods.get("buy_mult",1.0))*factor
 	return {"rep_tier": reputation.tier(SETTLEMENT), "rel_tier": relationships.tier(npc), "mods": mods}
 
@@ -345,7 +353,7 @@ func shop_ctx(npc: StringName) -> Dictionary:
 func buy(npc: StringName, mid: StringName, item_id: StringName, qty: int) -> Dictionary:
 	if not merchant_open(mid):
 		return {"ok": false, "reason": "Shop closed", "gold": 0}
-	var r := merchants.buy(mid, item_id, qty, shop_ctx(npc), player.inventory, wallet)
+	var r := market().buy(mid, item_id, qty, shop_ctx(npc), player.inventory, wallet)
 	if r.ok:
 		_maybe_join_market()
 		changed.emit()
@@ -355,7 +363,7 @@ func buy(npc: StringName, mid: StringName, item_id: StringName, qty: int) -> Dic
 func sell(npc: StringName, mid: StringName, slot: int, qty: int) -> Dictionary:
 	if not merchant_open(mid):
 		return {"ok": false, "reason": "Shop closed", "gold": 0}
-	var r := merchants.sell(mid, player.inventory, slot, qty, shop_ctx(npc), wallet)
+	var r := market().sell(mid, player.inventory, slot, qty, shop_ctx(npc), wallet)
 	if r.ok:
 		_maybe_join_market()
 		changed.emit()

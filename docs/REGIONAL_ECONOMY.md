@@ -1,5 +1,7 @@
 # Trade and contracts
 
-Post brokers use Willowbrook merchant stock and inventory rules. Regional supply modifies buy prices inside the existing price clamps. The provisioner follows the road from Greenwatch at 07:00 to Rimehold at 11:00, returning from 15:00 to 19:00. Frontier.route reconstructs progress from the saved hour. The actor exists only near the player. Rimehold receives a midday discount.
+Each trading post and the provisioner maintain independent stock, demand, saturation and restock times. MerchantService rebuilds the local account when the shop opens, catches up elapsed hours and saves trades when the panel closes or the game saves. The original Willowbrook account remains separate. Post brokers reuse the profession catalog, reputation checks, transaction rules and price caps.
 
-To add a regional survey, add a reach objective to the exploration pool in data/phase4/contracts.json. Match its target to a Frontier.IDS key and test first discovery and return visits. Contracts are drawn by the existing guild rotation.
+The provisioner travels from Greenwatch at 07 to Rimehold at 11, then back from 15 to 19. Frontier.route reconstructs the trip from world time. Only the nearby actor is instantiated. Rimehold gets a midday discount.
+
+Register with Kael in Willowbrook. At a post, speak with the guild guide for a regional survey. Each biome can add one offer per board rotation. Frontier.offer_survey uses the guild's existing exploration family. Use stable biome IDs in data/phase4/contracts.json for additional rotating surveys. Test acceptance, reaching the target and claiming once.

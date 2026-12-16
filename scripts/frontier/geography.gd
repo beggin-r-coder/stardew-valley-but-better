@@ -4,27 +4,77 @@ extends RefCounted
 const SIZE := 32
 const GATE := 38
 const EAST := 144
-const VERSION := 1
-# Name, ground, canopy, understory, harvest, encounter, merchant, density.
+const VERSION := 2
+const CONFIG := preload("res://data/biomes/southreach.json")
+var rules: Dictionary
+var version := VERSION
 const BIOMES := [
-	["Verdant Wilds","699647","tree_oak_round","fern","young_tree","forest_slime","tobias",23],
-	["Golden Meadows","c0a749","tree_autumn","flowers_yellow","herb_plant","wild_boar","mira",8],
-	["Frostpeak Highlands","9abaca","tree_pine_tall","grass_stones","iron_deposit","corrupted_spirit","garrick",12],
-	["Sunscar Desert","db9956","boulder_b","pebbles","copper_deposit","wild_boar","lyra",6],
-	["Mistfen Swamp","497867","tree_willow","reeds","berry_bush","forest_slime","elara",17],
-	["Silvercoast","b9bf94","tree_cypress","flower_white","stone_node","wild_boar","finn",5],
-	["Astral Grove","735b95","corrupted_tree","flowers_purple","crystal_deposit","corrupted_spirit","elara",16]
+	preload("res://data/biomes/verdant_pass.tres"),
+	preload("res://data/biomes/golden_meadows.tres"),
+	preload("res://data/biomes/frostpeak.tres"),
+	preload("res://data/biomes/sunscar.tres"),
+	preload("res://data/biomes/mistfen.tres"),
+	preload("res://data/biomes/silvercoast.tres"),
+	preload("res://data/biomes/astral_grove.tres")
+]
+const LANDMARKS := [
+	preload("res://data/landmarks/shrine.tres"),
+	preload("res://data/landmarks/camp.tres"),
+	preload("res://data/landmarks/ruin.tres"),
+	preload("res://data/landmarks/watch.tres"),
+	preload("res://data/landmarks/hoard.tres"),
+	preload("res://data/landmarks/monument.tres"),
+	preload("res://data/landmarks/vista.tres"),
+	preload("res://data/landmarks/grove.tres"),
+	preload("res://data/landmarks/pilgrim.tres"),
+	preload("res://data/landmarks/seal.tres"),
+	preload("res://data/landmarks/courier.tres")
 ]
 var world_seed: int
 var width: int
 var edge: PackedFloat32Array
 var phase: float
+var relief := FastNoiseLite.new()
+var wetness := FastNoiseLite.new()
+var warmth := FastNoiseLite.new()
+var magic := FastNoiseLite.new()
+var refuges := {}
+var palette := PackedColorArray()
 
-func _init(value: int, extent: int, border := PackedFloat32Array()) -> void:
+func _init(value: int, extent: int, border := PackedFloat32Array(), revision := VERSION) -> void:
+	version = revision
+	rules = CONFIG.data.duplicate()
+	assert(int(rules.version)==VERSION and int(rules.chunk_size)==SIZE)
+	rules.make_read_only()
 	world_seed = value
+	for entry in BIOMES: palette.append(entry.ground)
+	var layers := [relief,wetness,warmth,magic]
+	for i in layers.size():
+		var layer: FastNoiseLite = layers[i]
+		layer.seed = hash([value,i])
+		layer.frequency = [rules.relief_frequency,rules.wet_frequency,rules.heat_frequency,rules.magic_frequency][i]
+		layer.fractal_octaves = 3
 	width = extent
 	edge = border
 	phase = (value % 10007) * 0.0123
+	if version>=2: guarantee_regions()
+
+# If noise omits a rare climate, give it a pocket centred on a western
+# crossroads. The first two rows and the southern story road never move.
+func guarantee_regions() -> void:
+	var found := {}
+	var candidates := []
+	for y in range(0,width/SIZE,3):
+		for x in range(0,5-width/SIZE-1,-3):
+			var c := Vector2i(x,y)
+			var point := center(c)
+			var b := biome(point)
+			if found.has(b) and x<0 and y>0 and point.x>EAST-width+56: candidates.append(c)
+			found[b] = true
+	for i in BIOMES.size():
+		if found.has(i) or candidates.is_empty(): continue
+		var fallback: Vector2i = candidates.pop_back()
+		refuges[fallback] = i
 
 func cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori((p.x+16)/SIZE), floori((p.z-GATE)/SIZE))
@@ -40,24 +90,68 @@ func biome(p: Vector2) -> int:
 	var z := p.y-GATE
 	if z < 27: return 0
 	if p.x < EAST-width+56: return 5
+	if version>=2:
+		# The central trade trail guarantees the story's meadow and mountain.
+		var h := relief.get_noise_2d(p.x,z)
+		if not refuges.is_empty():
+			var nearest := Vector2i(roundi(p.x/96),roundi((z-16)/96))*3
+			if refuges.has(nearest) and p.distance_to(center(nearest))<39+h*10: return refuges[nearest]
+		var corridor := absf(p.x)<38+h*20
+		if corridor and z<182: return 1 if z<86+h*12 else 2
+		var wet := wetness.get_noise_2d(p.x,z)
+		var heat := warmth.get_noise_2d(p.x,z)-0.38*h
+		if h>0.35 or heat< -0.43: return 2
+		if magic.get_noise_2d(p.x,z)>0.43: return 6
+		if heat>0.16 and wet<0.04: return 3
+		if wet>0.25 and h<0.15: return 4
+		if wet< -0.09: return 1
+		return 0
 	var band := floori((z + 9*sin(p.x*0.055+phase))/88)
 	var sector := floori((p.x+48+11*cos(z*0.04+phase))/96)
-	return posmod(band + sector*2 + 1, 7)
+	return posmod(band + sector*2 + 1, BIOMES.size())
 
 func river(z: float) -> float:
-	return 48 + 8*sin(z*0.043+phase) + 3*cos(z*0.091)
+	if version==1: return 48 + 8*sin(z*0.043+phase) + 3*cos(z*0.091)
+	return 48 + rules.river_amplitude*sin(z*rules.river_frequency+phase)+3*cos(z*0.091)
 
 func lane(x: float) -> float:
 	return absf(fposmod(x+48,96)-48)
+
+# Seeded lake basins fit wholly inside open cells between the trade roads.
+func basin(c: Vector2i) -> bool:
+	return version>=2 and c.x < -1 and c.y>0 and c.x%3!=0 and c.y%3!=0 and center(c).x>EAST-width+40 and (c==Vector2i(-2,2) or posmod(hash([world_seed,c,81]),int(rules.lake_interval))==0)
+
+func lake_distance(p: Vector2,c: Vector2i) -> float:
+	var q := p-center(c)
+	return Vector2(q.x*0.86,q.y*1.12).length()+0.6*sin(q.x*0.61+phase)*sin(q.y*0.52)
 
 func height(x: float,z: float) -> float:
 	var t := z-GATE
 	var h := 2.0 + 1.6*sin(x*0.046+phase)*cos(z*0.052)+0.55*sin(z*0.12+phase)
 	h += 8.0*smoothstep(66,124,t)*(1-smoothstep(145,199,t))
+	if version>=2:
+		var c := cell(Vector3(x,0,z))
+		var ridge := relief.get_noise_2d(x,t)
+		h += smoothstep(0,40,t)*(1.2*ridge+float(rules.ridge_height)*smoothstep(0.21,0.7,ridge))
+		h = maxf(0.27,h)
+		if basin(c):
+			h = lerpf(-0.9,h,smoothstep(6,12,lake_distance(Vector2(x,z),c)))
+		elif c.x%3==0 and c.y%3==0:
+			var m := center(c)
+			var level := 2.0+1.6*sin(m.x*0.046+phase)*cos(m.y*0.052)+0.55*sin(m.y*0.12+phase)
+			var noise := relief.get_noise_2d(m.x,m.y-GATE)
+			level+=smoothstep(0,40,m.y-GATE)*(1.2*noise+float(rules.ridge_height)*smoothstep(0.21,0.7,noise))
+			level += 8.0*smoothstep(66,124,m.y-GATE)*(1-smoothstep(145,199,m.y-GATE))
+			h = lerpf(maxf(0.45,level),h,smoothstep(8,15,Vector2(x,z).distance_to(m)))
 	var bank := absf(x-river(z))
 	h = lerpf(-0.72, h, smoothstep(1,22,bank))
 	h = lerpf(h,0.06,(1-smoothstep(4,10,bank))*(1-smoothstep(1,4,lane(t-16))))
-	h = lerpf(-0.8,h,smoothstep(8,26,x-EAST+width))
+	var shore := x-EAST+width
+	if version>=2 and width==1024:
+		# A road and mine entrances line the westernmost cell of this preset.
+		# Keep a dry shelf around the trading row and the cave ladders.
+		shore *= 3.0
+	h = lerpf(-0.8,h,smoothstep(8,26,shore))
 	if t < 12:
 		var start := 0.6
 		if not edge.is_empty() and x >= -40 and x <= 44:
@@ -71,9 +165,27 @@ func at(p: Vector2) -> Vector3:
 func sample_color(p: Vector2) -> Color:
 	var tint := Color.BLACK
 	for o in [Vector2(-4,-4),Vector2(4,-4),Vector2(-4,4),Vector2(4,4)]:
-		tint += Color(BIOMES[biome(p+o)][1])*0.25
+		tint += palette[biome(p+o)]*0.25
 	tint.a = 1.0
 	return tint
+
+func landmark(c: Vector2i) -> int:
+	if c==Vector2i(-1,1): return LANDMARKS.size()-1
+	if c.x%3==0 and c.y%3==0 or basin(c): return -1
+	var b := biome(center(c))
+	var roll := posmod(hash([world_seed,version,c,"relic"]),12)
+	if roll>=BIOMES[b].relic_rolls: return -1
+	var pos := center(c)+Vector2(5,-5)
+	var h := height(pos.x,pos.y)
+	if h<0 or absf(pos.x-river(pos.y))<6: return -1
+	var choices := []
+	for i in LANDMARKS.size():
+		var entry: Resource = LANDMARKS[i]
+		if entry.unique or not entry.allowed.is_empty() and b not in entry.allowed: continue
+		if absf(height(pos.x,pos.y+2)-h)>entry.max_slope*2: continue
+		for j in entry.weight: choices.append(i)
+	if choices.is_empty(): return -1
+	return choices[posmod(hash([world_seed,c,"template"]),choices.size())]
 
 func generate(c: Vector2i) -> Dictionary:
 	var verts := PackedVector3Array()
@@ -83,15 +195,28 @@ func generate(c: Vector2i) -> Dictionary:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var base := center(c)-Vector2(16,16)
+	# One extra sample around the cell supplies identical border normals.
+	var swatches := PackedColorArray()
+	for y in 9:
+		for x in 9: swatches.append(sample_color(base+Vector2(x*4,y*4)))
+	var grid := PackedFloat32Array()
+	for z in range(-1,34):
+		for x in range(-1,34): grid.append(height(base.x+x,base.y+z))
 	for j in 33:
 		for i in 33:
 			var p := base+Vector2(i,j)
-			verts.append(at(p))
+			var ix := (j+1)*35+i+1
+			verts.append(Vector3(p.x,grid[ix],p.y))
 			heights.append(verts[-1].y)
 			var dist := minf(lane(p.x),lane(p.y-GATE-16))
 			weights.append(Vector2(1-smoothstep(0.5,2.45,dist),absf(p.x-river(p.y))))
-			normals.append(Vector3(height(p.x-1,p.y)-height(p.x+1,p.y),2,height(p.x,p.y-1)-height(p.x,p.y+1)).normalized())
-			colors.append(sample_color(p))
+			normals.append(Vector3(grid[ix-1]-grid[ix+1],2,grid[ix-35]-grid[ix+35]).normalized())
+			var col := mini(i/4,7)
+			var row := mini(j/4,7)
+			var a := row*9+col
+			var u := (i-col*4)*0.25
+			var v := (j-row*4)*0.25
+			colors.append(swatches[a].lerp(swatches[a+1],u).lerp(swatches[a+9].lerp(swatches[a+10],u),v))
 			if i<32 and j<32:
 				var k := j*33+i
 				indices.append_array(PackedInt32Array([k,k+1,k+33,k+1,k+34,k+33]))
@@ -103,12 +228,108 @@ func generate(c: Vector2i) -> Dictionary:
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([world_seed,c.x,c.y,VERSION])
+	rng.seed = hash([world_seed,c.x,c.y,version])
 	var points: Array[Vector2] = []
 	var b := biome(center(c))
-	for i in 580:
+	var pond := basin(c)
+	var plants := RandomNumberGenerator.new()
+	plants.seed = hash([world_seed,c,version,"cover"])
+	var count := 580 if version==1 else int(rules.vegetation_candidates)+64
+	for i in count:
+		if version>=2 and i==64: rng = plants
 		var p := base+Vector2(rng.randf_range(1,31),rng.randf_range(1,31))
 		if lane(p.x)<2.6 or lane(p.y-GATE-16)<2.6 or absf(p.x-river(p.y))<4: continue
 		if p.x<EAST-width+17 or p.distance_to(center(c))<8 and points.size()<28: continue
+		if pond and lake_distance(p,c)<10: continue
+		if version>=2 and (p.distance_to(center(c))<8 and (c.x%3==0 or p.distance_to(center(c)+Vector2(5,-5))<3.5)): continue
 		points.append(p)
-	return {"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":rng.randi()%12}
+	var ground := PackedVector3Array()
+	for pt in points:
+		# Interpolate on the exact triangle used by the height mesh.
+		var local := pt-base
+		var index := floori(local.y)*33+floori(local.x)
+		var u := local.x-floorf(local.x)
+		var v := local.y-floorf(local.y)
+		var h := heights[index]*(1-u-v)+heights[index+1]*u+heights[index+33]*v
+		if u+v>1: h = heights[index+34]*(u+v-1)+heights[index+1]*(1-v)+heights[index+33]*(1-u)
+		ground.append(Vector3(pt.x,h,pt.y))
+	var roll := rng.randi()%12 if version==1 else posmod(hash([world_seed,c,"resources"]),12)
+	var poi := landmark(c) if version>=2 else (int(roll%3) if roll<3 or c==Vector2i(-1,1) else -1)
+	var hostile: bool = roll%2==0 if version==1 else posmod(hash([world_seed,c,"encounter"]),100)<rules.encounter_percent
+	return {"poi":poi,"hostile":hostile,"ground":ground,"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":roll}
+
+# Every second vertex in the interior. Split the outer triangles at the
+# original edge samples, so a coarse cell always meets a fine neighbour.
+static func coarse() -> PackedInt32Array:
+	var result := PackedInt32Array()
+	for z in range(0,32,2):
+		for x in range(0,32,2):
+			var k := z*33+x
+			if x>0 and z>0 and x<30 and z<30:
+				result.append_array(PackedInt32Array([k,k+2,k+66,k+2,k+68,k+66]))
+				continue
+			var ring := [k]
+			if z==0: ring.append(k+1)
+			ring.append(k+2)
+			if x==30: ring.append(k+35)
+			ring.append(k+68)
+			if z==30: ring.append(k+67)
+			ring.append(k+66)
+			if x==0: ring.append(k+33)
+			for i in ring.size():
+				result.append_array(PackedInt32Array([k+34,ring[i-1],ring[i]]))
+	return result
+
+# Six rooms with a guaranteed connected spine and seeded side branches.
+func cavern(c: Vector2i) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed,c,version,923])
+	var rows := []
+	for y in 17: rows.append("#".repeat(27))
+	var ore: String = ["C","c","I","C","c","s","K"][biome(center(c))]
+	for j in 2:
+		for i in 3:
+			var x := 4+i*9
+			var z := 4+j*8
+			var radius := rng.randi_range(2,3)
+			for y in range(z-radius,z+radius+1):
+				for a in range(x-3,x+4): rows[y][a]="."
+			if i<2:
+				var lane_z := z+rng.randi_range(-1,1)
+				for a in range(x,x+10):
+					rows[lane_z][a]="."
+					rows[lane_z+1][a]="."
+			rows[z-2][x-2]="T"
+			rows[z-2][x+2]=ore if i!=2 else "I"
+			if i+j>0: rows[z][x]="e"
+	var connection := rng.randi_range(0,2)
+	for i in 3:
+		if i!=connection and rng.randf()<0.6: continue
+		for y in range(4,13):
+			rows[y][4+9*i]="."
+			rows[y][5+9*i]="."
+	rows[4][4]="S"
+	rows[13][24]="K"
+	rows[13][11]="w"
+	rows[13][12]="w"
+	return rows
+
+static func connected(rows: Array) -> bool:
+	var visited := {}
+	var todo := []
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x]=="S": todo.append(Vector2i(x,y))
+	if todo.size()!=1: return false
+	while not todo.is_empty():
+		var at: Vector2i = todo.pop_back()
+		if visited.has(at): continue
+		visited[at]=true
+		for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+			var p: Vector2i = at+dir
+			if p.y<0 or p.x<0 or p.y>=rows.size() or p.x>=rows[p.y].length(): return false
+			if rows[p.y][p.x] not in ["#","w","R"]: todo.append(p)
+	for y in rows.size():
+		for x in rows[y].length():
+			if rows[y][x] not in ["#","w","R"] and not visited.has(Vector2i(x,y)): return false
+	return true

@@ -110,11 +110,24 @@ func _refresh() -> void:
 		"Atlas":
 			var chart := TrailMap.new()
 			chart.frontier = frontier
+			chart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			chart.custom_minimum_size = Vector2(430,430)
 			_body.add_child(chart)
 			var list := _column(375)
-			_para(list,"Southreach • %d m • Seed %d"%[frontier.geo.width,frontier.geo.world_seed],16,UIKit.GOLD,350)
-			_para(list,"Take the south pass at x 0. Tap the chart to mark a trail. Gold diamonds mark trading posts. Travel from the surface.",14,UIKit.TEXT,345)
+			_para(list,"%s • %d m • Seed %d"%[frontier.world_name,frontier.geo.width,frontier.geo.world_seed],16,UIKit.GOLD,350)
+			var tools := HBoxContainer.new()
+			list.add_child(tools)
+			for label in ["−","+","Center","Clear pin"]:
+				var btn := UIKit.button(label,85 if label.length()>1 else 54)
+				tools.add_child(btn)
+				btn.pressed.connect(func() -> void:
+					if label=="−": chart.magnify(0.5)
+					elif label=="+": chart.magnify(2)
+					elif label=="Center": chart.center_player()
+					else:
+						frontier.pin = Frontier.NONE
+						chart.queue_redraw())
+			chart.info = _para(list,"Drag to pan. Tap to pin. Gold marks posts, pink marks relics, ! marks surveys.",14,UIKit.TEXT,345)
 			var trip := Frontier.route(frontier.game.world_time.hour)
 			_para(list,"Caravan • Greenwatch 07–11 → Rimehold 15–19 → Greenwatch",13,UIKit.GOLD,345)
 			_para(list,"Now at z %d • Black dots mark cavern ladders."%trip.z,13,UIKit.TEXT,345)

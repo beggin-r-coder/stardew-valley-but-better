@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "courier"
+label = "Last Courier’s Satchel"
+hint = "A broken wheel and a letter addressed to Rimehold."
+props = PackedStringArray("tent","crate","signpost")
+loot = "spirit_charm"
+guarded = false
+unique = true
+xp = 85

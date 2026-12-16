@@ -79,11 +79,7 @@ func raining_surface() -> bool:
 var climate := -1
 
 func local_kind() -> int:
-	if climate == 3: return Kind.CLEAR
-	if climate == 4 and kind <= Kind.CLOUDY: return Kind.FOG
-	if climate == 2 and kind == Kind.CLEAR: return Kind.CLOUDY
-	if climate == 5 and kind == Kind.CLOUDY: return Kind.LIGHT_RAIN
-	return kind
+	return Geography.BIOMES[climate].forecast[kind] if climate>=0 else kind
 
 func set_climate(b: int) -> void:
 	if climate != b:
@@ -149,7 +145,7 @@ func set_underground(on: bool) -> void:
 func _apply() -> void:
 	if not is_inside_tree():
 		return
-	var snow := climate==2
+	var snow: bool = climate>=0 and Geography.BIOMES[climate].snow
 	(_rain.mesh as QuadMesh).size = Vector2(0.075,0.075) if snow else Vector2(0.025,0.55)
 	_rain.initial_velocity_min = 2.0 if snow else 15.0
 	_rain.initial_velocity_max = 3.0 if snow else 18.0
@@ -164,6 +160,7 @@ func _apply() -> void:
 	if day_night:
 		day_night.weather_dim = {Kind.CLEAR: 0.0, Kind.CLOUDY: 0.45, Kind.LIGHT_RAIN: 0.6, Kind.HEAVY_RAIN: 0.85,
 			Kind.FOG: 0.35}[local_kind()] if not underground else 0.0
+		if climate>=0 and not underground: day_night.weather_dim = minf(1,day_night.weather_dim+Geography.BIOMES[climate].dim)
 		day_night.weather_fog = (1.0 if local_kind() == Kind.FOG else (0.4 if heavy else 0.0)) if not underground else 0.0
 		day_night.refresh()
 

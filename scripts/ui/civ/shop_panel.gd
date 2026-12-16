@@ -180,7 +180,7 @@ func _set_qty(q: int) -> void:
 
 func _max_qty() -> int:
 	if tab == "buy" and _sel_id != &"":
-		return maxi(mini(civ.merchants.stock_of(merchant, _sel_id), 99), 1)
+		return maxi(mini(civ.market().stock_of(merchant, _sel_id), 99), 1)
 	if tab == "sell" and _sel_slot >= 0:
 		var st := player.inventory.get_slot(_sel_slot)
 		return st.quantity if st else 1
@@ -265,7 +265,7 @@ func _fill_buy() -> void:
 		var item := Registry.get_item(id)
 		if item == null:
 			continue
-		var stock := civ.merchants.stock_of(merchant, id)
+		var stock := civ.market().stock_of(merchant, id)
 		var locked := int(ctx.rep_tier) < int(e.get("min_rep", 0))
 		var sub := "Stock %d  ·  %s" % [stock, item.description.get_slice("\n", 0)]
 		if locked:
@@ -273,7 +273,7 @@ func _fill_buy() -> void:
 		if _sel_id == &"" and stock > 0 and not locked:
 			_sel_id = id
 		var sel := _sel_id == id
-		_row(item.icon, item.display_name, sub, CivUI.gold_text(civ.merchants.buy_price(merchant, item, ctx)),
+		_row(item.icon, item.display_name, sub, CivUI.gold_text(civ.market().buy_price(merchant, item, ctx)),
 			sel, stock <= 0 or locked, func() -> void:
 				_sel_id = id
 				_qty = 1
@@ -293,7 +293,7 @@ func _fill_sell() -> void:
 		if _sel_slot < 0:
 			_sel_slot = i
 		var frac := st.durability_fraction() if st.item.has_durability() else 1.0
-		var unit := civ.merchants.sell_price(merchant, st.item, ctx, frac)
+		var unit := civ.market().sell_price(merchant, st.item, ctx, frac)
 		var slot := i
 		var sub := "You have %d" % st.quantity + ("  ·  %d%% condition" % int(frac * 100.0) if st.item.has_durability() else "")
 		_row(st.item.icon, st.item.display_name, sub, CivUI.gold_text(unit), _sel_slot == i, unit <= 0, func() -> void:
@@ -342,8 +342,8 @@ func _refresh_detail() -> void:
 			else:
 				_detail_name.text = item.display_name
 				_detail_desc.text = item.description
-				why = civ.merchants.buy_block_reason(merchant, _sel_id, _qty, ctx, player.inventory, civ.wallet)
-				_total.text = "Total: %s" % CivUI.gold_text(civ.merchants.total_buy(merchant, item, _qty, ctx))
+				why = civ.market().buy_block_reason(merchant, _sel_id, _qty, ctx, player.inventory, civ.wallet)
+				_total.text = "Total: %s" % CivUI.gold_text(civ.market().total_buy(merchant, item, _qty, ctx))
 		"sell":
 			_confirm.text = "Sell"
 			var st := player.inventory.get_slot(_sel_slot) if _sel_slot >= 0 else null
@@ -352,9 +352,9 @@ func _refresh_detail() -> void:
 			else:
 				_detail_name.text = st.item.display_name
 				_detail_desc.text = st.item.description
-				why = civ.merchants.sell_block_reason(merchant, player.inventory, _sel_slot, _qty, civ.wallet)
+				why = civ.market().sell_block_reason(merchant, player.inventory, _sel_slot, _qty, civ.wallet)
 				var frac := st.durability_fraction() if st.item.has_durability() else 1.0
-				_total.text = "You get: %s" % CivUI.gold_text(civ.merchants.total_sell(merchant, st.item, _qty, ctx, frac))
+				_total.text = "You get: %s" % CivUI.gold_text(civ.market().total_sell(merchant, st.item, _qty, ctx, frac))
 		"repair":
 			_confirm.text = "Repair"
 			var rs := player.inventory.get_slot(_sel_slot) if _sel_slot >= 0 else null

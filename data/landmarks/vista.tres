@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "vista"
+label = "Sky lantern"
+hint = "A beacon for travellers lost in the fog."
+props = PackedStringArray("lantern_post","flowers_yellow","signpost")
+loot = "bread"
+guarded = false
+unique = false
+xp = 52

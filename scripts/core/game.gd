@@ -417,14 +417,23 @@ func _on_new_game() -> void:
 	systems.sim.resync()
 	var value := main_menu.seed_entry.text.strip_edges()
 	var number := randi() if value.is_empty() else (value.to_int() if value.is_valid_int() else value.hash())
-	frontier.restore({"seed":number,"width":main_menu.extent.get_selected_id()})
+	Settings.survival_mode = main_menu.hunger.selected
+	frontier.restore({"seed":clampi(number,-9007199254740991,9007199254740991),"width":main_menu.extent.get_selected_id(),
+		"version":Geography.VERSION,"name":main_menu.world_name.text.strip_edges(),"level":main_menu.difficulty.selected})
 	_begin_play()
-	hud.notify("Follow the woods south to Southreach. Open the Atlas with L.")
-	save_game()
+	var result := save_game()
+	hud.notify("Follow the woods south to Southreach. Open the Atlas with L." if result=="Game saved" else result)
 
 
 func _on_continue() -> void:
 	var msg := load_game()
+	if msg not in ["Welcome back","Recovered from backup save"]:
+		var warning := AcceptDialog.new()
+		warning.dialog_text = msg
+		warning.confirmed.connect(warning.queue_free)
+		main_menu.add_child(warning)
+		warning.popup_centered()
+		return
 	_begin_play()
 	hud.notify(msg)
 
@@ -614,8 +623,8 @@ func _process(delta: float) -> void:
 				and not systems.build_mode.is_active() \
 				and not player.is_dead() and not player.is_in_combat_action():
 			_autosave_t = 0.0
-			save_game()
-			hud.notify("Autosaved")
+			var result := save_game()
+			hud.notify("Autosaved" if result=="Game saved" else result)
 
 
 func _menu_camera(delta: float) -> void:
@@ -690,6 +699,7 @@ func _find_placement(at: Vector3) -> Vector3:
 
 # ================================================================== save / load
 func build_save_data() -> Dictionary:
+	systems.sim.flush()
 	return {
 		"frontier": frontier.snapshot(),
 		"region_id": String(region.region_id),
@@ -725,6 +735,7 @@ func load_game() -> String:
 
 
 func apply_save_data(data: Dictionary) -> void:
+	player.detector.clear_focus()
 	for c in _placed_root.get_children():
 		c.free()
 	var regions: Dictionary = data.get("regions", {})

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "watch"
+label = "Broken watch"
+hint = "One lantern still burns above the ruined watch."
+props = PackedStringArray("ruin_pillar","lantern_post","ruin_pillar_broken")
+loot = "copper_ingot"
+guarded = false
+unique = false
+xp = 46

@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "chunk_size": 32,
+  "sea_level": -0.22,
+  "relief_frequency": 0.009,
+  "wet_frequency": 0.008,
+  "heat_frequency": 0.006,
+  "magic_frequency": 0.01,
+  "ridge_height": 5.0,
+  "river_amplitude": 8.0,
+  "river_frequency": 0.043,
+  "vegetation_candidates": 460,
+  "resource_sites": 4,
+  "encounter_percent": 50,
+  "post_stride": 3,
+  "lake_interval": 13
+}

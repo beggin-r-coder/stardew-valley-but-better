@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/biome_definition.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/frontier.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "verdant_pass"
+display_name = "Verdant Wilds"
+post = "Greenwatch"
+broker = "tobias"
+temperature = Vector2(10,22)
+moisture = Vector2(58,78)
+elevation = Vector2(-1,13)
+ground = Color(0.41176,0.58824,0.27843,1)
+material = ExtResource("2")
+canopy = "tree_oak_round"
+understory = "fern"
+density = 23
+harvest = "young_tree"
+enemy = "forest_slime"
+wildlife = Vector2i(1, 3)
+ambience = "forest"
+forecast = PackedInt32Array(0,1,2,3,4)
+dim = 0
+danger = 1
+snow = false

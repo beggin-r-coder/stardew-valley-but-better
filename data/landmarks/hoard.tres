@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PointOfInterestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/frontier/point_of_interest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hoard"
+label = "Smuggler cache"
+hint = "A false trail ends behind a wall of brambles."
+props = PackedStringArray("bush_a","bush_b","log_large")
+loot = "silverfin"
+guarded = true
+unique = false
+xp = 48

@@ -76,7 +76,7 @@ func apply_time(h: float) -> void:
 		s[2] = (s[2] as Color).lerp(grey * 0.9, weather_dim * 0.5)
 		s[4] = (s[4] as Color).lerp(Color(0.5, 0.55, 0.6) * (1.0 - float(s[5]) * 0.8), weather_dim * 0.7)
 	if underground:
-		s = [Color(0.4, 0.45, 0.6), 0.0, Color(0.2, 0.22, 0.32), 0.55, Color(0.02, 0.02, 0.04), 1.0]
+		s = [Color(0.4, 0.45, 0.6), 0.0, Color(0.38, 0.44, 0.62), 0.86, Color(0.055, 0.06, 0.11), 1.0]
 	night_factor = s[5]
 	if sun:
 		sun.light_color = s[0]
