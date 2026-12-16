@@ -2,7 +2,9 @@
 
 ## Southreach • Phase 5
 
-![The Wayfarer arriving at Rimehold](docs/screenshots/phase5/post.png)
+![Willowbrook shops in daylight](docs/screenshots/phase5/house_store.png)
+
+[Thatched cottages](docs/screenshots/phase5/house_cottage.png) · [Nightfall](docs/screenshots/phase5/house_night.png) · [Greenwatch trading post](docs/screenshots/phase5/house_stall.png) · [Player-built house](docs/screenshots/phase5/house_home.png)
 
 Name the world and choose a seed, size, difficulty and food mode below **New Journey** or continue an existing save. Walk south through the Whispering Woods near x=0. The lantern marks the pass. Follow the road through Greenwatch to Rimehold. Look for paired pillars with crystals beside the road to enter the caverns.
 

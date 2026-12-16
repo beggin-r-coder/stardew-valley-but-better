@@ -335,8 +335,6 @@ func _build_building(b: Dictionary) -> void:
 	var o := origin
 	var walls := _m(str(b.get("walls", "plaster")))
 	var trim := _m(str(b.get("trim", "timber_beam")))
-	var rt: Array = b.get("roof_tint", [1, 1, 1])
-	var roof := _m(str(b.get("roof", "roof_shingles")), Color(float(rt[0]), float(rt[1]), float(rt[2])))
 	var stone := _m("stone_bricks")
 	var cx := x0 + w * 0.5
 	var fz := z0 + d   # front (south) face
@@ -365,35 +363,12 @@ func _build_building(b: Dictionary) -> void:
 		for pz in [z0 + 0.12, fz - 0.12]:
 			_batch.box(trim, o + Vector3(px, h * 0.5, pz), Vector3(0.36, h, 0.36))
 	_batch.box(trim, o + Vector3(cx, h - 0.1, fz + 0.03), Vector3(w + 0.1, 0.22, 0.12))
-	if str(b.get("walls")) == "plaster":
-		_batch.box(trim, o + Vector3(cx, h * 0.48, fz + 0.03), Vector3(w, 0.14, 0.1))
-		for i in int(w / 2.6):
-			var bx := x0 + 1.3 + i * 2.6
-			if absf(bx - dx) > 1.4:
-				_batch.box(trim, o + Vector3(bx, h * 0.5, fz + 0.03), Vector3(0.14, h, 0.1))
-	# windows either side of the door
-	var glass := _m("iron_plate", Color(0.22, 0.27, 0.36))
-	for wx in [x0 + lw * 0.5, x0 + w - rw * 0.5]:
-		if (wx - x0 > 1.2 and x0 + w - wx > 1.2) and absf(wx - dx) > 1.8:
-			_batch.box(glass, o + Vector3(wx, h * 0.55, fz + 0.01), Vector3(1.1, 0.9, 0.06))
-			_batch.box(trim, o + Vector3(wx, h * 0.55 - 0.5, fz + 0.06), Vector3(1.4, 0.12, 0.2))
-			_batch.box(trim, o + Vector3(wx, h * 0.55 + 0.5, fz + 0.04), Vector3(1.3, 0.1, 0.12))
-			_batch.box(trim, o + Vector3(wx, h * 0.55, fz + 0.04), Vector3(0.08, 0.9, 0.1))
-			_prop(FLOWER_IDS[int(wx) % FLOWER_IDS.size()], o + Vector3(wx, 0.0, fz + 0.45), 0.8, true)
-	# gable roof (ridge east-west) with gable ends and overhang
-	var rise := d * 0.42 + 0.4
-	var half := d * 0.5 + 0.5
-	var ang := atan2(rise, d * 0.5)
-	var slab_len := half / cos(ang)
-	for side in [-1.0, 1.0]:
-		var basis := Basis(Vector3.RIGHT, side * ang)
-		var c := o + Vector3(cx, h + rise * 0.5 + 0.05, z0 + d * 0.5 + side * half * 0.5)
-		_batch.box(roof, c, Vector3(w + 0.8, 0.18, slab_len), basis)
-	_batch.box(trim, o + Vector3(cx, h + rise + 0.08, z0 + d * 0.5), Vector3(w + 0.9, 0.2, 0.24))
-	for gx in [x0 + 0.02, x0 + w - 0.02]:
-		_batch.tri(walls, o + Vector3(gx, h, z0), o + Vector3(gx, h, fz), o + Vector3(gx, h + rise, z0 + d * 0.5))
-	if bool(b.get("chimney", false)):
-		_batch.box(stone, o + Vector3(x0 + w * 0.78, h + rise * 0.9, z0 + d * 0.35), Vector3(0.8, rise * 1.2, 0.8))
+	# Palette and detailing share one mesh per building. The existing physics
+	# and door anchors still define the entire walkable street.
+	var art := preload("res://scripts/construction/house_art.gd").new()
+	art.village(w,d,h,dx-cx,Color(b.get("roof_color","ad513c")),b.get("roof","roof_shingles")=="thatch",
+		bool(b.get("chimney",false)) or str(b.id).ends_with("_house"),b.has("sign"))
+	art.mount(self,o+Vector3(cx,0,fz))
 	# awning over the front
 	var aw := str(b.get("awning", ""))
 	if aw != "":
@@ -408,20 +383,21 @@ func _build_building(b: Dictionary) -> void:
 	# hanging sign
 	var sign := str(b.get("sign", ""))
 	if sign != "":
-		var sx := dx + DOOR_W * 0.5 + 0.9
-		_batch.box(trim, o + Vector3(sx, DOOR_H + 0.35, fz + 0.45), Vector3(0.08, 0.08, 0.9))
-		_batch.box(_m("planks", Color(0.85, 0.7, 0.55)), o + Vector3(sx, DOOR_H - 0.05, fz + 0.75), Vector3(1.5, 0.55, 0.07))
+		var plaque := o + Vector3(dx, DOOR_H + 0.02, fz + (1.33 if aw != "" else 0.29))
+		for side in [-1, 1]:
+			_batch.box(trim, plaque + Vector3(side * 0.82, 0.25, 0), Vector3(0.065, 0.3, 0.065))
+		_batch.box(trim, plaque, Vector3(2.33, 0.48, 0.1))
 		var lbl := Label3D.new()
 		lbl.text = sign
 		lbl.font_size = 40
-		lbl.pixel_size = 0.0068
+		lbl.pixel_size = 0.0055
 		lbl.outline_size = 10
 		lbl.modulate = Color(0.98, 0.92, 0.78)
 		lbl.outline_modulate = Color(0.22, 0.12, 0.06)
-		lbl.width = 210
+		lbl.width = 408
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		lbl.position = o + Vector3(sx, DOOR_H - 0.05, fz + 0.8)
+		lbl.position = plaque + Vector3.BACK * 0.065
 		lbl.shaded = false
 		add_child(lbl)
 	var body := _body("B_%s" % b.id)

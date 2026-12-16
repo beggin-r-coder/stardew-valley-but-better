@@ -24,7 +24,7 @@ func item(id: String) -> ItemDefinition:
 
 func tests() -> Array:
 	return [
-		"test_construction_costs_atomic", "test_placement_validation", "test_demolish_refund_and_dependants",
+		"test_door_trim", "test_roof_geometry", "test_construction_costs_atomic", "test_placement_validation", "test_demolish_refund_and_dependants",
 		"test_structure_persistence", "test_storage_transfer_capacity_filter", "test_crop_growth_needs_water",
 		"test_watering_can_charge", "test_harvest_atomic_and_regrow", "test_farm_persistence",
 		"test_fishing_loot_rules", "test_production_fuel_and_queue", "test_production_output_full_stall",
@@ -85,6 +85,38 @@ func _bag(entries: Array) -> Inventory:
 
 
 # ================================================================== construction
+func test_door_trim() -> void:
+	var door := StaticBody3D.new()
+	var parts := BuildMaterials.build_parts(Registry.get_buildable(&"door"), door, null, door)
+	parts.door.rotation.y = PI / 2
+	check(parts.meshes.size() == 2, "door has both panel and fittings")
+	for mesh in parts.meshes:
+		check(mesh.get_parent() == parts.door, "hinge rotates panel and fittings together")
+	check(parts.door_shapes.size() == 1, "door trim adds no obstruction")
+	door.free()
+
+
+func test_roof_geometry() -> void:
+	for id in [&"roof", &"thatch_roof"]:
+		var def := Registry.get_buildable(id)
+		var placed := StaticBody3D.new()
+		var preview := Node3D.new()
+		var real := BuildMaterials.build_parts(def, placed, null, placed)
+		var ghost := BuildMaterials.build_parts(def, preview, true)
+		check(real.meshes.size() == 1, "%s uses one roof mesh" % id)
+		check(real.meshes[0].mesh == ghost.meshes[0].mesh, "%s preview matches construction" % id)
+		check(real.meshes[0].material_override != ghost.meshes[0].material_override, "%s preview has separate shading" % id)
+		var shapes := placed.find_children("*", "CollisionShape3D", false, false)
+		check(shapes.size() == def.parts.size(), "%s keeps rain and support volumes" % id)
+		for i in shapes.size():
+			var shape := shapes[i] as CollisionShape3D
+			var size := BuildMaterials.v3(def.parts[i].box)
+			check(shape.shape.size.is_equal_approx(size), "%s collider size" % id)
+			check(shape.position.is_equal_approx(BuildMaterials.v3(def.parts[i].at) + Vector3.UP * size.y * 0.5), "%s collider position" % id)
+		placed.free()
+		preview.free()
+
+
 func test_construction_costs_atomic() -> void:
 	cm.clear()
 	var fdef := Registry.get_buildable(&"foundation")

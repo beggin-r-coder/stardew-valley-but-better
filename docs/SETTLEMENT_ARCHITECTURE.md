@@ -8,7 +8,7 @@ data:
 | File | Contents |
 |---|---|
 | `data/phase4/settlements.json` | Settlement id, name, safe-zone flag, discovery XP, reputation thresholds and tier names, resident NPC ids, and named locations (street and interiors). |
-| `data/phase4/village_willowbrook.json` | Layout in metres relative to the origin: buildings (rect, height, wall/trim/roof textures, door, sign, awning, interior id), lanes (cobble and dirt polylines), plazas, fields, dock, river line, props/decor, and per-area anchors (named points NPCs walk to). Doors link an outside anchor to an inside anchor; `safe_x` sets the guarded zone. |
+| `data/phase4/village_willowbrook.json` | Layout in metres relative to the origin: buildings (rect, height, wall and trim textures, roof style and colour, door, sign, awning, interior id), lanes (cobble and dirt polylines), plazas, fields, dock, river line, props/decor, and per-area anchors (named points NPCs walk to). Doors link an outside anchor to an inside anchor; `safe_x` sets the guarded zone. |
 
 ## Building the area
 `scripts/civilization/world/village_area.gd` builds the following once, at setup:

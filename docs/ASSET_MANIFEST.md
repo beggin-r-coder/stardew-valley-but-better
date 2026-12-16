@@ -132,6 +132,18 @@ None. The project only uses the Godot engine (MIT) and its built-in default font
 
 ## Southreach
 
-tools/art/character_gen.py renders 824 Wayfarer frames across eight headings. tools/art/npc_gen.py renders 205 frames each for villager, worker, elder and guard. Use Python with Pillow and NumPy and pass --jobs 2 to each script at project root. Reimport in Godot after both finish. Existing atlas dimensions, palette keys, anchors and animation names are retained. Wayhouse draws the regional stalls in code. Replace its draw method with a Texture2D of the same proportions to use a painted atlas. The river, field props and encounter sprites reuse existing assets.
+tools/art/character_gen.py renders 824 Wayfarer frames across eight headings. tools/art/npc_gen.py renders 205 frames each for villager, worker, elder and guard. Use Python with Pillow and NumPy and pass --jobs 2 to each script at project root. Reimport in Godot after both finish. Existing atlas dimensions, palette keys, anchors and animation names are retained. Wayhouse uses the same procedural house meshes as Willowbrook and player construction. The river, field props and encounter sprites reuse existing assets.
 
 Fauna draws original pixel patterns for rabbit, deer, bird, butterfly, frog and fish. Replace the shared textures in scripts/frontier/fauna.gd while retaining the foot anchors. Biome wardrobe colors and regional creature variants live in data/biomes and data/enemies.
+
+### Pixel-art buildings
+
+`scripts/construction/house_art.gd` builds original 3D roofs, gables, windows, lanterns, chimneys and trim. Local +Z faces the street. The mesh stores face dimensions in metres and material IDs in UV2. `assets/shaders/house_pixels.gdshader` draws the shingle courses, straw, timber, brick and warm glass at 24 samples per metre. The pattern stays attached to the surface as the camera moves.
+
+In `data/phase4/village_willowbrook.json`, set `roof_color` to a six-digit hex colour and `roof` to `thatch` or `roof_shingles`. In construction mode the preview and placed pieces reuse the same mesh. The door fittings attach to the existing hinge.
+
+For fresh screenshots on Linux, run the following command from the project root in a graphical session. The probe uses seed 47, hides the HUD, zooms out for the village and restores normal zoom for the roadside shop and sample player build. It writes six PNGs to `/tmp/house_*.png`.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_compatibility --fixed-fps 30 --resolution 1280x720 res://tests/smoke/house_probe.tscn -- --shots
+```

@@ -18,6 +18,7 @@
  "buildings": [
   {
    "id": "store",
+   "roof_color": "43816b",
    "name": "General Store",
    "rect": [
     8,
@@ -29,11 +30,6 @@
    "walls": "plaster",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.55,
-    0.75,
-    0.55
-   ],
    "door_x": 13,
    "sign": "General Store",
    "awning": "green",
@@ -41,6 +37,7 @@
   },
   {
    "id": "smithy",
+   "roof_color": "51536d",
    "name": "Blacksmith",
    "rect": [
     21,
@@ -52,11 +49,6 @@
    "walls": "stone_bricks",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.62,
-    0.6,
-    0.66
-   ],
    "door_x": 26,
    "sign": "Blacksmith",
    "chimney": true,
@@ -64,6 +56,7 @@
   },
   {
    "id": "tavern",
+   "roof_color": "b54735",
    "name": "The Mossy Tankard",
    "rect": [
     54,
@@ -75,11 +68,6 @@
    "walls": "plaster",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.85,
-    0.55,
-    0.45
-   ],
    "door_x": 60,
    "sign": "Tavern",
    "awning": "red",
@@ -88,6 +76,7 @@
   },
   {
    "id": "guild",
+   "roof_color": "3e5899",
    "name": "Adventurers' Guild",
    "rect": [
     37,
@@ -99,11 +88,6 @@
    "walls": "stone_bricks",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.5,
-    0.58,
-    0.8
-   ],
    "door_x": 43,
    "sign": "Adventurers' Guild",
    "interior": "guild",
@@ -111,6 +95,7 @@
   },
   {
    "id": "warehouse",
+   "roof_color": "c28043",
    "name": "Storage Warehouse",
    "rect": [
     69,
@@ -127,6 +112,7 @@
   },
   {
    "id": "rowan_house",
+   "roof_color": "ce8343",
    "name": "Elder's Hall",
    "rect": [
     5,
@@ -143,6 +129,7 @@
   },
   {
    "id": "bruna_house",
+   "roof_color": "d59146",
    "name": "Farmhouse",
    "rect": [
     17,
@@ -158,6 +145,7 @@
   },
   {
    "id": "elara_house",
+   "roof_color": "71964d",
    "name": "Herbalist's Cottage",
    "rect": [
     38,
@@ -169,16 +157,12 @@
    "walls": "plaster",
    "trim": "timber_beam",
    "roof": "thatch",
-   "roof_tint": [
-    0.8,
-    0.9,
-    0.7
-   ],
    "door_x": 42,
    "sign": "Herbalist"
   },
   {
    "id": "tobias_house",
+   "roof_color": "a34a38",
    "name": "Carpentry",
    "rect": [
     55,
@@ -190,16 +174,12 @@
    "walls": "planks",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.75,
-    0.62,
-    0.5
-   ],
    "door_x": 60,
    "sign": "Carpenter"
   },
   {
    "id": "finn_house",
+   "roof_color": "b37838",
    "name": "Fisher's Hut",
    "rect": [
     68,
@@ -215,6 +195,7 @@
   },
   {
    "id": "guard_post",
+   "roof_color": "4b6581",
    "name": "Guard Post",
    "rect": [
     2,
@@ -226,11 +207,6 @@
    "walls": "stone_bricks",
    "trim": "timber_beam",
    "roof": "roof_shingles",
-   "roof_tint": [
-    0.6,
-    0.6,
-    0.65
-   ],
    "door_x": 4.5
   }
  ],

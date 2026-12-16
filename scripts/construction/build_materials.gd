@@ -5,6 +5,7 @@ extends RefCounted
 ## pieces costs a handful of materials (the renderer can batch them) and no
 ## per-piece allocations beyond the MeshInstance itself.
 
+const HOUSE_ART := preload("res://scripts/construction/house_art.gd")
 const SHADER := preload("res://assets/shaders/build_piece.gdshader")
 const GHOST_SHADER := preload("res://assets/shaders/build_ghost.gdshader")
 const TEX_DIR := "res://assets/textures/structures/"
@@ -74,6 +75,9 @@ static func v3(a: Variant, fallback := Vector3.ZERO) -> Vector3:
 static func build_parts(def: BuildableDefinition, parent: Node3D, ghost_valid: Variant = null,
 		body: StaticBody3D = null) -> Dictionary:
 	var out := {"meshes": [], "door": null, "door_shapes": [], "lights": [], "props": [], "scenes": []}
+	var replace_roof := def.id in [&"roof",&"thatch_roof"]
+	if replace_roof or def.id in [&"wall",&"window_wall",&"doorway"]:
+		out.meshes.append(_detail(parent, String(def.id), Vector3.ZERO, ghost_valid))
 	for p in def.parts:
 		if not p is Dictionary:
 			continue
@@ -137,6 +141,17 @@ static func build_parts(def: BuildableDefinition, parent: Node3D, ghost_valid: V
 				parent.add_child(light)
 				out.lights.append(light)
 			continue
+		if replace_roof:
+			# Preserve the original stepped support and rain collision volumes.
+			if body and part.has("box") and part.get("collide", true):
+				var collider := CollisionShape3D.new()
+				var shape := BoxShape3D.new()
+				shape.size = v3(part.box)
+				collider.shape = shape
+				collider.position = at + Vector3.UP * shape.size.y * 0.5
+				collider.rotation_degrees.y = rot
+				body.add_child(collider)
+			continue
 		var mi := MeshInstance3D.new()
 		var holder: Node3D = parent
 		if part.get("door", false):
@@ -149,6 +164,8 @@ static func build_parts(def: BuildableDefinition, parent: Node3D, ghost_valid: V
 			holder = pivot
 			at = Vector3(size.x * 0.5, 0, 0)
 			out.door = pivot
+			if def.id == &"door":
+				out.meshes.append(_detail(pivot, "door", at, ghost_valid))
 		if part.has("quad"):
 			var qs: Array = part["quad"]
 			mi.mesh = quad(Vector2(float(qs[0]), float(qs[1])))
@@ -180,6 +197,17 @@ static func build_parts(def: BuildableDefinition, parent: Node3D, ghost_valid: V
 	if ghost_valid == null:
 		out.meshes = _merge_static(parent, out.meshes)
 	return out
+
+
+static func _detail(parent: Node3D, id: String, at: Vector3, ghost_valid: Variant) -> MeshInstance3D:
+	var art := HOUSE_ART.new()
+	if not HOUSE_ART.stock.has(id):
+		art.panel(id)
+	var detail := art.mount(parent, at, id)
+	if ghost_valid != null:
+		detail.material_override = ghost(bool(ghost_valid))
+		detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return detail
 
 
 ## Static parts that share a material (and shadow mode) become one MeshInstance:
