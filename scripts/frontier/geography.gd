@@ -188,6 +188,7 @@ func landmark(c: Vector2i) -> int:
 	return choices[posmod(hash([world_seed,c,"template"]),choices.size())]
 
 func generate(c: Vector2i) -> Dictionary:
+	var lowest := INF
 	var verts := PackedVector3Array()
 	var weights := PackedVector2Array()
 	var heights := PackedFloat32Array()
@@ -208,6 +209,7 @@ func generate(c: Vector2i) -> Dictionary:
 			var ix := (j+1)*35+i+1
 			verts.append(Vector3(p.x,grid[ix],p.y))
 			heights.append(verts[-1].y)
+			lowest = minf(lowest,grid[ix])
 			var dist := minf(lane(p.x),lane(p.y-GATE-16))
 			weights.append(Vector2(1-smoothstep(0.5,2.45,dist),absf(p.x-river(p.y))))
 			normals.append(Vector3(grid[ix-1]-grid[ix+1],2,grid[ix-35]-grid[ix+35]).normalized())
@@ -256,7 +258,48 @@ func generate(c: Vector2i) -> Dictionary:
 	var roll := rng.randi()%12 if version==1 else posmod(hash([world_seed,c,"resources"]),12)
 	var poi := landmark(c) if version>=2 else (int(roll%3) if roll<3 or c==Vector2i(-1,1) else -1)
 	var hostile: bool = roll%2==0 if version==1 else posmod(hash([world_seed,c,"encounter"]),100)<rules.encounter_percent
-	return {"poi":poi,"hostile":hostile,"ground":ground,"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":roll}
+	var water := water_grid(verts,float(rules.sea_level)) if lowest < rules.sea_level else {}
+	return {"water":water,"poi":poi,"hostile":hostile,"ground":ground,"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":roll}
+
+# Clip water to wet terrain quads, including sections of a meander that cross
+# chunk boundaries. Use identical diagonals and heights for depth and land.
+static func water_grid(ground: PackedVector3Array, level: float) -> Dictionary:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var strips: Array[Vector3] = []
+	var mapped := PackedInt32Array()
+	mapped.resize(ground.size())
+	mapped.fill(-1)
+	for j in SIZE:
+		var start := -1
+		for i in SIZE + 1:
+			var k := j * 33 + i
+			if i < SIZE and minf(minf(ground[k].y,ground[k+1].y),minf(ground[k+33].y,ground[k+34].y)) < level:
+				for index in [k,k+1,k+33,k+1,k+34,k+33]:
+					if mapped[index] < 0:
+						mapped[index] = vertices.size()
+						var p := ground[index]
+						# Signed depth keeps the foam line at the terrain intersection.
+						colors.append(Color(0,clampf(.5+(level-p.y)*.5,0,1),0))
+						normals.append(Vector3.UP)
+						vertices.append(Vector3(p.x,level,p.z))
+					indices.append(mapped[index])
+			# Sample the diagonal at the centre of each square for fishing.
+			if i < SIZE and (ground[k+1].y+ground[k+33].y)*.5 < level:
+				if start < 0: start = i
+			elif start >= 0:
+				strips.append(Vector3(ground[0].x+(start+i)*.5,ground[k].z+.5,i-start))
+				start = -1
+	if indices.is_empty(): return {}
+	var mesh := []
+	mesh.resize(Mesh.ARRAY_MAX)
+	mesh[Mesh.ARRAY_VERTEX] = vertices
+	mesh[Mesh.ARRAY_NORMAL] = normals
+	mesh[Mesh.ARRAY_COLOR] = colors
+	mesh[Mesh.ARRAY_INDEX] = indices
+	return {"mesh":mesh,"strips":strips}
 
 # Every second vertex in the interior. Split the outer triangles at the
 # original edge samples, so a coarse cell always meets a fine neighbour.

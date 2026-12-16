@@ -95,7 +95,7 @@ func run() -> void:
 	if "--walk" in OS.get_cmdline_user_args():
 		await walk_stress(f)
 		game.queue_free()
-		await frames(3)
+		await preload("res://tests/audio_cleanup.gd").drain(get_tree())
 		get_tree().quit(errors)
 		return
 	var plot := Vector2i.ZERO
@@ -265,7 +265,7 @@ func run() -> void:
 		print(jumps," jumps ms ",Time.get_ticks_msec()-start," peak integration us ",f.peak_us," static bytes ",OS.get_static_memory_usage())
 	print("FRONTIER errors ",errors)
 	game.queue_free()
-	await frames(3)
+	await preload("res://tests/audio_cleanup.gd").drain(get_tree())
 	get_tree().quit(errors)
 
 # Ordinary input and physics with accelerated walking speed to cover a long route.

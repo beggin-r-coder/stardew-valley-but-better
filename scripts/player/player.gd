@@ -49,6 +49,7 @@ var buffs: BuffSystem
 var survival: Survival
 var hitbox: Hitbox
 var hurtbox: Hurtbox
+var windstep := preload("res://scripts/player/windstep.gd").new()
 var input_buffer := InputBuffer.new()
 var camera: Camera3D
 var input_enabled := true
@@ -123,6 +124,7 @@ func _ready() -> void:
 	buffs.buffs_changed.connect(survival._apply)
 	detector.focus_changed.connect(func(t: Interactable) -> void: focus_changed.emit(t))
 	stats.died.connect(_on_died)
+	add_child(windstep)
 	var grass := GrassTrail.new()
 	grass.name = "GrassTrail"
 	add_child(grass)
@@ -167,6 +169,7 @@ func _physics_process(delta: float) -> void:
 	if _grace > 0.0:
 		_grace -= delta
 	machine.physics_update(delta)
+	windstep.tick(delta,machine.current_name,movement.horizontal_speed()>1.)
 	detector.facing = facing_vector()
 
 
@@ -631,6 +634,7 @@ func to_dict() -> Dictionary:
 
 
 func load_dict(d: Dictionary) -> void:
+	windstep.clear()
 	var p: Array = d.get("position", [0, 0, 0])
 	global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 	velocity = Vector3.ZERO

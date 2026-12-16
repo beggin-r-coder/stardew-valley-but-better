@@ -148,6 +148,18 @@ void fragment() {
 		if (climate == 4) col *= vec3(.54,.84,1.27);
 		if (climate == 6) col = vec3(l*1.42,l*.78,l*1.92);
 	}
+	// Leaf clusters live on the moving texels, never in screen space.
+	if (v_occl>.5 && v_sway>0. && c.g>c.r*1.04 && c.g>.12) {
+		vec2 px = floor(uv * vec2(textureSize(albedo_tex,0)));
+		vec2 block = floor(px / vec2(6.,5.));
+		float seed = fract(dot(fract(block*vec2(.1031,.0973)+v_phase),block.yx+19.19));
+		vec2 leaf = mod(px,vec2(6.,5.));
+		leaf.x = abs(leaf.x - floor(1.+seed*3.));
+		if (seed>.38 && leaf.x<2. && leaf.y==2.) col *= vec3(.55,.67,.83);
+		if (seed>.46 && leaf.x<1.5 && leaf.y==1.) col *= vec3(1.55,1.32,1.12);
+		if (seed>.77 && leaf.x<.6 && leaf.y==0.) col = mix(col,vec3(1.,.89,.52),.36);
+		col *= mix(vec3(1.09,1.03,.94),vec3(.65,.81,.98),smoothstep(.2,.85,v_luv.y));
+	}
 	ALBEDO = col;
 	EMISSION = col * emission_energy + col * ambient_boost * 0.25;
 }

@@ -44,6 +44,9 @@ var border := PackedFloat32Array()
 var peak_us := 0
 var integrations := 0
 var sum_us := 0
+var horizon := MeshInstance3D.new()
+var skyline := ShaderMaterial.new()
+var water_material := ShaderMaterial.new()
 var coarse := Geography.coarse()
 var switching := false
 var radius := 2
@@ -57,6 +60,17 @@ class Work:
 
 func setup(owner_game: Game) -> void:
 	game = owner_game
+	var quad := QuadMesh.new()
+	quad.size = Vector2(178,90)
+	horizon.mesh = quad
+	skyline.shader = preload("res://assets/shaders/southreach_horizon.gdshader")
+	horizon.material_override = skyline
+	horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	horizon.visible = false
+	add_child(horizon)
+	add_to_group(&"screen_grade")
+	if game.day_night.world_environment:
+		set_haze(game.day_night.world_environment.environment.background_color)
 	Settings.changed.connect(quality)
 	game.shop_panel.closed.connect(close_shop)
 	game.systems.farm.local_rain = rain_at
@@ -66,8 +80,10 @@ func setup(owner_game: Game) -> void:
 	game.systems.construction.indoor_check = func(p: Vector3) -> bool:
 		return (cave != null and cave.contains(p)) or game.systems.civ.village.is_interior(p)
 	game.systems.construction.frontier_reserved = reserved
+	water_material.shader = preload("res://assets/shaders/water.gdshader")
+	water_material.set_shader_parameter("signed_depth",true)
 	mat.shader = preload("res://assets/shaders/frontier.gdshader")
-	for id in ["grass","dirt_path","riverbank"]:
+	for id in ["grass","dirt_path","riverbank","cliff_rock"]:
 		mat.set_shader_parameter(id,load("res://assets/textures/terrain/%s.png"%id))
 	var shape := game.region.get_node("Terrain/TerrainCollision").shape as HeightMapShape3D
 	if shape:
@@ -84,9 +100,17 @@ func setup(owner_game: Game) -> void:
 		if child is MeshInstance3D:
 			var a: Array = child.mesh.surface_get_arrays(0)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			for i in v.size():
-				if v[i].z>38: v[i].y = -20
-			a[Mesh.ARRAY_VERTEX] = v
+			# Remove whole triangles at the grid seam. Dragging their vertices
+			# underground left a stretched curtain visible from high ground.
+			var original: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var kept := PackedInt32Array()
+			for i in range(0, original.size(), 3):
+				if v[original[i]].z > Geography.GATE or v[original[i+1]].z > Geography.GATE or v[original[i+2]].z > Geography.GATE:
+					continue
+				kept.append(original[i])
+				kept.append(original[i+1])
+				kept.append(original[i+2])
+			a[Mesh.ARRAY_INDEX] = kept
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 			mesh.surface_set_material(0,child.mesh.surface_get_material(0))
@@ -97,6 +121,19 @@ func setup(owner_game: Game) -> void:
 	sign.position = Vector3(2,0.6,37)
 	add_child(sign)
 	restore({})
+	_starting_trail.call_deferred()
+
+func _starting_trail() -> void:
+	var land := game.region.content
+	if not land.built: await land.ready_built
+	var stone := preload("res://scripts/frontier/waystone.gd").new()
+	stone.position = land.ground(-2.7,1.1)
+	add_child(stone)
+	for pos in [Vector2(-.16,7.05),Vector2(.6,19),Vector2(0,31)]:
+		var wisp := preload("res://scripts/frontier/road_wisp.gd").new()
+		wisp.setup(game.player,land.ground(pos.x,pos.y))
+		wisp.add_to_group(&"clearing_wisps")
+		add_child(wisp)
 
 func wall(parent: Node, p: Vector3, size: Vector3) -> void:
 	var cs := CollisionShape3D.new()
@@ -180,6 +217,8 @@ func _exit_tree() -> void:
 
 func restore(d: Dictionary) -> void:
 	close_shop()
+	for wisp in get_tree().get_nodes_in_group(&"clearing_wisps"):
+		wisp.cooldown = 0.
 	views_dirty = true
 	drain()
 	if courier:
@@ -217,6 +256,7 @@ func restore(d: Dictionary) -> void:
 	sys.construction.bounds = bounds
 	sys.farm.bounds = bounds
 	sys.weather.set_climate(-1)
+	(game.player.get_node("GroundFX") as GroundFX).frontier = geo
 	game.hud._region.text = game.region.display_name
 	if not sys.underground and sys.civ.area == "": game.game_camera.bounds = bounds
 	var entry := parse(d.get("shaft",""))
@@ -235,9 +275,15 @@ func ensure(c: Vector2i) -> void:
 		else:
 			integrate(c,geo.generate(c))
 
+func set_haze(color: Color) -> void:
+	skyline.set_shader_parameter("haze",color)
+
 func _process(delta: float) -> void:
-	if game.mode != Game.Mode.PLAYING or game.systems.underground or game.systems.civ.area != "": return
 	var p := game.player.position
+	var surface := not game.systems.underground and game.systems.civ.area == ""
+	horizon.visible = surface and p.z >= Geography.GATE
+	if horizon.visible: horizon.position = Vector3(p.x,0,p.z-94.)
+	if game.mode != Game.Mode.PLAYING or not surface: return
 	var c := geo.cell(p)
 	if c != last:
 		last = c
@@ -247,7 +293,7 @@ func _process(delta: float) -> void:
 			game.systems.weather.set_climate(b)
 			game.hud._region.text = Geography.BIOMES[b].display_name if b>=0 else game.region.display_name
 			if b>=0:
-				game.hud.show_title(Geography.BIOMES[b].display_name,"Southreach • open the Atlas in your journal")
+				game.hud.show_title(Geography.BIOMES[b].display_name,"Follow the winged wisps for a burst of speed" if c==Vector2i.ZERO else "Southreach")
 				GameEvents.entered(IDS[b])
 				if not seen.has(IDS[b]):
 					seen[IDS[b]] = true
@@ -379,7 +425,7 @@ func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 	body.name = "Terrain"
 	root.add_child(body)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,d.mesh,[],{0.055:coarse})
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,d.mesh,[],{0.055:coarse} if d.water.is_empty() else {})
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	view.lod_bias = 0.6 if radius==1 else 1.4
@@ -401,6 +447,8 @@ func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 			for side in [-1,1]: wall(body,Vector3(side*12,3,38),Vector3(8,30,1))
 		else:
 			wall(body,Vector3(loc.x,3,loc.y),Vector3(1,30,32) if dir.x else Vector3(32,30,1))
+	# Land and its matching water must become visible in the same frame.
+	if not d.water.is_empty(): watercourse(root,d.water,geo.basin(c))
 	pending[c] = {"data":d,"phase":0,"cost":measure_stage(start)}
 	if not staged:
 		while pending.has(c): advance_stage(c)
@@ -420,8 +468,6 @@ func advance_stage(c: Vector2i) -> void:
 	match work.phase:
 		0:
 			if c==Vector2i(1,0): waterfall(root)
-			if geo.basin(c): watercourse(root,p,false,true)
-			if c.x==1 or p.x==Geography.EAST-geo.width+16: watercourse(root,p,c.x!=1)
 		1: populate(root,c,work.data)
 		2:
 			PropBatch.commit(root,work.data.trees,work.data.flowers,work.data.biome)
@@ -435,9 +481,33 @@ func advance_stage(c: Vector2i) -> void:
 		pending.erase(c)
 
 
+# Cluster companion plants in patches instead of repeating one sprite per cell.
+const GROUNDCOVER := [
+	["grass_clover", "fern", "flowers_white", "flowers_purple"],
+	["grass_wide", "grass_tall", "flowers_yellow", "flowers_red"],
+	["grass_short", "pebbles", "grass_stones", "grass_wisp"],
+	["grass_stones", "pebbles", "grass_short", "boulder_b"],
+	["grass_clover", "fern", "flower_pink", "mushrooms"],
+	["grass_fan", "pebbles", "flowers_white", "grass_wisp"],
+	["fern", "grass_tall", "flowers_purple", "flower_pink"]
+]
+
 func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 	var p := geo.center(c)
 	var b: Resource = Geography.BIOMES[d.biome]
+	if is_stop(c):
+		var stone := preload("res://scripts/frontier/waystone.gd").new()
+		stone.position = geo.at(p+Vector2(-2.45,7.75))
+		root.add_child(stone)
+	# Half-cell spacing keeps the next wisp within a sprint's reach.
+	for axis in [Vector2.RIGHT, Vector2.DOWN]:
+		if (c.y if axis == Vector2.RIGHT else c.x)%3 != 0: continue
+		for offset in [-8,8]:
+			var at := geo.at(p+axis*offset)
+			if at.y < 0.: continue
+			var wisp := preload("res://scripts/frontier/road_wisp.gd").new()
+			wisp.setup(game.player,at)
+			root.add_child(wisp)
 	var wildlife := preload("res://scripts/frontier/fauna.gd").new()
 	wildlife.geo = geo
 	wildlife.eye = game.player
@@ -471,11 +541,23 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 			root.add_child(res)
 			if deltas.has(res.persistent_id): res.apply_save_state(deltas[res.persistent_id])
 			continue
+		if d.ground[i].y <= geo.rules.sea_level: continue
 		var canopy: bool = i < b.density+4
 		var dict := trees if canopy else flowers
-		var id: String = b.canopy if canopy else (b.understory if i%4==0 or d.biome==3 else "grass_lush")
+		var id: String = b.canopy if canopy else b.understory
+		var scale: float = 0.72 + 0.12*(i%5)
+		if not canopy:
+			var patch := sin(pt.x*.84+sin(pt.y)) + cos(pt.y*1.15+pt.x*.31)
+			if d.ground[i].y < .04:
+				id = "reeds" if i%3==0 else "pebbles"
+			elif i%4 != 0:
+				var style: int = (2 if patch>.65 else 0) + i%2
+				id = GROUNDCOVER[d.biome][style]
+				if d.biome == 3: scale *= .53
+		elif i%3 == 0 and d.biome in [0,1,6]:
+			id = "tree_oak_wide" if i%2 else "tree_branchy"
 		if not dict.has(id): dict[id] = []
-		dict[id].append([d.ground[i],0.72+0.12*(i%5)])
+		dict[id].append([d.ground[i],scale])
 	d.trees = trees
 	d.flowers = flowers
 	if is_stop(c):
@@ -620,41 +702,24 @@ func travel(c: Vector2i) -> bool:
 	return true
 
 
-func watercourse(root: Node,p: Vector2,coast: bool,pond := false) -> void:
-	ambience(root,"river",Vector3(p.x if pond else (p.x-10 if coast else geo.river(p.y)),0,p.y))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+func watercourse(root: Node3D, data: Dictionary, pond: bool) -> void:
 	var zone := FishingZone.new()
 	zone.def = preload("res://data/fishing_zones/pond.tres") if pond else preload("res://data/fishing_zones/river.tres")
 	zone.surface_y = float(geo.rules.sea_level)
 	root.add_child(zone)
-	var span := 26 if pond else 16
-	for j in 33:
-		var z := p.y-16+j
-		var x := p.x-13 if pond else (p.x-16 if coast else geo.river(z)-8)
-		for i in span+1:
-			var depth := clampf((zone.surface_y-geo.height(x+i,z))*1.9,0,1)
-			st.set_color(Color(0,depth,0))
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(z,i))
-			st.add_vertex(Vector3(x+i,zone.surface_y,z))
-			if i<span and j<32:
-				var k: int = j*(span+1)+i
-				for offset in [0,1,span+1,1,span+2,span+1]: st.add_index(k+offset)
-		if j%2==1 and (coast or geo.height(x+span*0.5,z)<zone.surface_y):
-			var first := 0
-			var end := span
-			while first<span and geo.height(x+first,z)>=zone.surface_y: first+=1
-			while end>first and geo.height(x+end,z)>=zone.surface_y: end-=1
-			if end>first: zone.add_box(Vector3(x+(first+end)*0.5,-0.68,z),Vector3(end-first+1,1.1,2.1))
+	for strip in data.strips:
+		zone.add_box(Vector3(strip.x,zone.surface_y-.46,strip.y),Vector3(strip.z,1.1,1.01))
+	if not data.strips.is_empty():
+		var mid: Vector3 = data.strips[data.strips.size()/2]
+		ambience(root,"river",Vector3(mid.x,zone.surface_y,mid.y))
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.mesh)
 	var water := MeshInstance3D.new()
-	water.mesh = st.commit()
-	var shader := ShaderMaterial.new()
-	shader.shader = preload("res://assets/shaders/water.gdshader")
-	water.material_override = shader
+	water.name = "Water"
+	water.mesh = mesh
+	water.material_override = water_material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water)
-
 
 func reserved(p: Vector3) -> bool:
 	if p.z<Geography.GATE: return p.z>33 and absf(p.x)<8

@@ -12,6 +12,8 @@ var world_time: WorldTime
 var root: Control
 var _health_bar: ProgressBar
 var _stamina_bar: ProgressBar
+var _wind_meter: ProgressBar
+var _wind_label: Label
 var _clock: Label
 var _region: Label
 var _hotbar_box: HBoxContainer
@@ -103,15 +105,32 @@ func _bar(color: Color) -> ProgressBar:
 	b.custom_minimum_size = Vector2(170, 10)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.05, 0.04, 0.04, 0.75)
-	bg.set_corner_radius_all(3)
+	bg.set_corner_radius_all(1)
 	bg.set_border_width_all(1)
 	bg.border_color = Color(0.3, 0.24, 0.2)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = color
-	fg.set_corner_radius_all(3)
+	fg.set_corner_radius_all(1)
+	fg.border_color = color.lightened(.38)
+	fg.border_width_top = 2
 	b.add_theme_stylebox_override("background", bg)
 	b.add_theme_stylebox_override("fill", fg)
 	return b
+
+
+func _draw_vitals(box: VBoxContainer) -> void:
+	# Stepped corners at native UI resolution, with a brass keyline.
+	var w := ceilf(box.size.x)
+	var h := ceilf(_clock.position.y + _clock.size.y)
+	for layer in 3:
+		var pad := 10 - layer * 2
+		var color: Color = [Color("1a1326"),Color("ab7840"),Color("221c30ee")][layer]
+		box.draw_rect(Rect2(-pad,-pad+4,w+pad*2,h+pad*2-8),color)
+		box.draw_rect(Rect2(-pad+4,-pad,w+pad*2-8,4),color)
+		box.draw_rect(Rect2(-pad+4,h+pad-4,w+pad*2-8,4),color)
+	for x in [-5.,w+1.]:
+		for y in [-5.,h+1.]:
+			box.draw_rect(Rect2(x,y,4,4),Color("ffcf77"))
 
 
 func _build_vitals() -> void:
@@ -149,6 +168,16 @@ func _build_vitals() -> void:
 	box.add_child(xrow)
 	_clock = UIKit.label("", 13, UIKit.TEXT_DIM, true)
 	box.add_child(_clock)
+	box.draw.connect(_draw_vitals.bind(box))
+	_clock.item_rect_changed.connect(box.queue_redraw)
+	_wind_label = UIKit.label("",14,Color("8affdf"),true)
+	_wind_meter = _bar(Color("56dfb5"))
+	_wind_meter.custom_minimum_size = Vector2(160,7)
+	_wind_meter.max_value = 3.35
+	box.add_child(_wind_label)
+	box.add_child(_wind_meter)
+	_wind_label.hide()
+	_wind_meter.hide()
 
 
 func _build_hotbar() -> void:
@@ -235,7 +264,7 @@ func _build_top_right() -> void:
 	_top_right.add_theme_constant_override("separation", 8)
 	root.add_child(_top_right)
 	_hint = UIKit.label("", 12, UIKit.TEXT_DIM, true)
-	_hint.text = "[J/Click] Attack   [Space] Dodge   [Q] Use item   [B] Build   [Tab] Bag   [C] Craft   [L] Journal   [M] Map   [Esc] Menu"
+	_hint.text = "[Space] Dodge    [Shift] Sprint    [Tab] Bag    [M] Map    [Esc] Menu"
 	_top_right.add_child(_hint)
 
 
@@ -391,6 +420,12 @@ func fade(to_black: bool, seconds := 0.45) -> Tween:
 func _update_phase3() -> void:
 	if player == null:
 		return
+	var wind := player.windstep
+	_wind_meter.visible = wind.remaining > 0.
+	_wind_label.visible = _wind_meter.visible
+	if _wind_meter.visible:
+		_wind_meter.value = wind.remaining
+		_wind_label.text = "Windstep  ×%d" % wind.chain if wind.chain else "Windstep"
 	for c in _buff_box.get_children():
 		var e: Dictionary = c.get_meta(&"buff", {})
 		if not e.is_empty():
@@ -418,9 +453,9 @@ func _on_xp(xp: int, needed: int, level: int) -> void:
 func _on_level_up(level: int) -> void:
 	Sound.play(&"level_up")
 	if player:
-		CombatFeel.ring(player.global_position + Vector3(0, 0.8, 0), 0.6)
+		if Settings.particle_quality > 0:
+			Effects.burst(player,player.global_position+Vector3.UP*.2,UIKit.GOLD,20)
 	show_banner("Level up!  Lv %d" % level)
-	notify("Level %d: you feel stronger" % level)
 
 
 func show_banner(text: String) -> void:
@@ -480,11 +515,11 @@ func _layout() -> void:
 	var vs := root.get_viewport_rect().size
 	var safe := _safe_rect(vs)
 	var vit := root.get_node("Vitals") as Control
-	vit.position = safe.position + Vector2(18, 14)
+	vit.position = safe.position + Vector2(24, 22)
 	var hb := root.get_node("HotbarHolder") as Control
 	hb.size = hb.get_combined_minimum_size()
 	hb.position = Vector2(vs.x * 0.5 - hb.size.x * 0.5, safe.end.y - hb.size.y - 12)
-	_notes.position = safe.position + Vector2(18, vs.y * 0.32)
+	_notes.position = safe.position + Vector2(18, maxf(204., vs.y * 0.34))
 	_top_right.size = _top_right.get_combined_minimum_size()
 	_top_right.position = Vector2(safe.end.x - _top_right.size.x - 18, safe.position.y + 14)
 	_hint.visible = not Settings.uses_touch_controls()
@@ -492,9 +527,9 @@ func _layout() -> void:
 	if _title_box:
 		_title_box.size = _title_box.get_combined_minimum_size()
 		_title_box.pivot_offset = _title_box.size * 0.5
-		_title_box.position = Vector2(vs.x * 0.5 - _title_box.size.x * 0.5, vs.y * 0.24)
+		_title_box.position = Vector2(vs.x * 0.5 - _title_box.size.x * 0.5, vs.y * 0.135)
 		_banner.size = _banner.get_combined_minimum_size()
-		_banner.position = Vector2(vs.x * 0.5 - _banner.size.x * 0.5, vs.y * 0.38)
+		_banner.position = Vector2(vs.x * 0.5 - _banner.size.x * 0.5, vs.y * 0.285)
 	_dialog.size = _dialog.get_combined_minimum_size()
 	_dialog.position = Vector2(vs.x * 0.5 - _dialog.size.x * 0.5, vs.y - _dialog.size.y - 150)
 
@@ -582,6 +617,7 @@ func _on_progress(v: float, vis: bool) -> void:
 func notify(text: String, icon: Texture2D = null, warning := false) -> void:
 	var row := PanelContainer.new()
 	var st := UIKit.panel_style(false, 6, 1)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	st.content_margin_left = 8
 	st.content_margin_right = 12
 	st.content_margin_top = 4
@@ -601,9 +637,13 @@ func notify(text: String, icon: Texture2D = null, warning := false) -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.custom_minimum_size = Vector2(26, 26)
 		h.add_child(tr)
-	h.add_child(UIKit.label(text, 15, UIKit.BAD if warning else UIKit.TEXT))
+	var message := UIKit.label(text, 14, UIKit.BAD if warning else UIKit.TEXT)
+	if message.get_combined_minimum_size().x > 260:
+		message.custom_minimum_size.x = 260
+		message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.add_child(message)
 	_notes.add_child(row)
-	while _notes.get_child_count() > 4:
+	while _notes.get_child_count() > 3:
 		_notes.get_child(0).free()
 	row.modulate.a = 0.0
 	var tw := row.create_tween()

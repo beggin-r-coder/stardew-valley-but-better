@@ -10,24 +10,62 @@ float grain(vec2 p) {
 	a += dot(a,a.yzx+33.33);
 	return fract((a.x+a.y)*a.z);
 }
-void vertex() { world = VERTEX; }
+varying vec3 slope;
+uniform sampler2D cliff_rock : source_color, filter_nearest, repeat_enable;
+void vertex() {
+	world = VERTEX;
+	slope = NORMAL;
+}
+float patch(vec2 xy) {
+	vec2 uv = smoothstep(vec2(0.),vec2(1.),fract(xy));
+	vec2 p = floor(xy);
+	return mix(mix(grain(p),grain(p+vec2(1,0)),uv.x),
+		mix(grain(p+vec2(0,1)),grain(p+vec2(1,1)),uv.x),uv.y);
+}
 void fragment() {
 	vec2 px = floor(world.xz*48.);
 	vec2 uv = (px+.5)/128.;
-	float wobble = grain(floor(px/4.))*.34+grain(floor(px/19.))*.4-.37;
+	vec2 tile = floor(px/3.);
+	float n = grain(tile);
+	float broad = patch(tile/39.);
+	float meadow = patch(tile/13.)*.43 + broad*.57;
+	float wobble = (patch(tile/5.)-.5)*.49 + (n-.5)*.26;
 	vec3 turf = texture(grass,uv).rgb;
 	float lightness = dot(turf,vec3(.3,.6,.1));
-	vec3 col = COLOR.rgb * (.36+lightness*1.7);
-	if (world.y<-.1+wobble*.3) col = texture(riverbank,uv).rgb;
-	if (UV.x+wobble>.51) {
+	float tone = floor(meadow*5.+n*.43)/5.;
+	vec3 col = COLOR.rgb * (.27+lightness*1.57);
+	col *= mix(vec3(.53,.76,.94),vec3(1.27,1.15,.95),tone);
+	float edge = UV.x+wobble;
+	if (slope.y<.81+wobble*.21) {
+		vec2 rock = vec2(abs(slope.x)>abs(slope.z) ? world.z : world.x, -world.y);
+		col = texture(cliff_rock,(floor(rock*40.)+.5)/128.).rgb;
+		if (slope.y>.735) col *= .62;
+	} else if (world.y<-.025+wobble*.36) {
+		col = texture(riverbank,uv).rgb * mix(vec3(.57,.76,.83),vec3(1.),smoothstep(-.22,.02,world.y));
+	} else if (edge>.48) {
 		col = texture(dirt_path,uv).rgb;
+		if (edge<.59) col *= vec3(.59,.6,.68);
+		else if(edge<.72) col *= .86;
+		else col *= .88+.23*tone;
 		if (UV.y<5. && world.y>-.18) {
 			col = vec3(.44,.22,.105)*(.75+grain(vec2(floor(px.x/18.),1.))*.4);
 			if(mod(px.x,18.)<2.) col *= .45;
+			else if(mod(px.x,18.)<4.) col *= 1.32;
 			if(abs(fract(px.y/10.)-.5)<.12) col*=.9;
 		}
+	} else {
+		if (edge>.39) col *= vec3(1.24,1.19,.89);
+		// Groups of short, two-tone blades with a dark base.
+		vec2 sprig = floor(px/vec2(17.,13.));
+		float seed = grain(sprig);
+		vec2 d = mod(px,vec2(17.,13.))-vec2(6.+floor(seed*5.),5.+floor(grain(sprig+3.)*4.));
+		if(seed>.63 && abs(d.x)<5. && abs(d.y)<4.) {
+			if(d.y>=1. && d.y<=2.) col *= .64;
+			if(abs(d.x+3.)<1.5 && d.y>=-1. && d.y<2. || abs(d.x)<1.5 && d.y<1. || d.x>=2. && d.y==-1.)
+				col *= vec3(1.42,1.25,.92);
+		}
 	}
-	ALBEDO = col*(.87+.19*grain(floor(px/31.))+.06*grain(px));
+	ALBEDO = col*(.94+.09*grain(px));
 	ROUGHNESS = 1.;
 }
 void light() {

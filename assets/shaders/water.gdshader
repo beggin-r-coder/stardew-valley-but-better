@@ -10,14 +10,15 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 
-uniform vec4 shore : source_color = vec4(0.36, 0.50, 0.42, 1.0);
-uniform vec4 shallow : source_color = vec4(0.20, 0.42, 0.45, 1.0);
-uniform vec4 mid : source_color = vec4(0.13, 0.31, 0.40, 1.0);
-uniform vec4 deep : source_color = vec4(0.08, 0.20, 0.31, 1.0);
+uniform vec4 shore : source_color = vec4(0.49, 0.79, 0.65, 1.0);
+uniform vec4 shallow : source_color = vec4(0.19, 0.68, 0.64, 1.0);
+uniform vec4 mid : source_color = vec4(0.09, 0.46, 0.57, 1.0);
+uniform vec4 deep : source_color = vec4(0.11, 0.29, 0.45, 1.0);
 uniform vec4 bed : source_color = vec4(0.30, 0.36, 0.30, 1.0);
 uniform vec4 foam : source_color = vec4(0.88, 0.95, 0.92, 1.0);
 uniform vec4 streak : source_color = vec4(0.42, 0.64, 0.68, 1.0);
 uniform vec4 sparkle : source_color = vec4(1.0, 0.98, 0.86, 1.0);
+uniform bool signed_depth = false;
 uniform float flow_speed = 0.55;
 uniform float texels_per_meter = 16.0;
 
@@ -42,35 +43,30 @@ void fragment() {
 	vec2 tx = floor(v_world.xz * texels_per_meter);     // texel grid
 	vec2 px = (tx + 0.5) / texels_per_meter;            // texel centre (m)
 	float t = TIME * flow_speed;
-	float d = COLOR.g;
+	float d = signed_depth ? clamp((COLOR.g-.5)*2.35,0.,1.) : COLOR.g;
 	// depth bands with a texel dither on their borders
-	float dd = d + (hash(tx) - 0.5) * 0.08 + (vnoise(px * 1.7 + vec2(0.0, t * 0.3)) - 0.5) * 0.1;
-	vec3 col = dd < 0.06 ? shore.rgb : dd < 0.3 ? shallow.rgb : dd < 0.6 ? mid.rgb : deep.rgb;
-	// riverbed pebbles through the shallows
-	if (dd < 0.32) {
-		float pb = vnoise(px * 3.1);
-		if (pb > 0.7) {
-			col = mix(col, bed.rgb, 0.45);
-		}
-	}
-	// flow streaks: thin 1-texel lines drifting downstream (along -z)
-	float col_sel = hash(vec2(tx.x, 7.0));
-	if (col_sel > 0.8 && dd > 0.25) {
-		float s = vnoise(vec2(tx.x * 0.37, (px.y + t * 1.6) * 2.4));
-		if (s > 0.8) {
-			col = mix(col, streak.rgb, 0.55);
-		}
-	}
-	// shoreline foam: a lapping band at the waterline and a broken line just outside it
-	float lap = 0.025 + 0.015 * sin(t * 2.2 + px.y * 1.3) + (vnoise(px * 2.6 + vec2(t, 0.0)) - 0.5) * 0.02;
-	if (d < lap) {
-		col = foam.rgb;
-	} else if (abs(d - lap - 0.045) < 0.01 && vnoise(px * 4.0 + vec2(0.0, -t)) > 0.5) {
-		col = mix(col, foam.rgb, 0.75);
-	}
-	// sun glints in open water
-	float sp = step(0.93, vnoise(px * 5.0 + vec2(-t * 2.0, t))) * step(0.4, d);
-	col = mix(col, sparkle.rgb, sp * 0.85);
+	float dd = d + (hash(floor(tx/vec2(4.,2.))) - 0.5) * 0.04 + (vnoise(px * 1.7 + vec2(0.0, t * 0.3)) - 0.5) * 0.1;
+	vec3 col = dd < 0.06 ? shore.rgb : dd < 0.3 ? shallow.rgb : mix(mid.rgb,deep.rgb,floor(smoothstep(.49,.72,dd)*3.+.5)/3.);
+	// Broken horizontal reflections, with broad jade shallows and pools of
+	// blue shadow. The shorter horizontal pixels keep the surface level.
+	vec2 lane = vec2(floor(tx.x/5.),tx.y);
+	float ripples = vnoise(vec2(px.x*.84,px.y*3.3)+vec2(t*.47,-t*.52));
+	float sky = vnoise(px*vec2(.41,.69)+vec2(t*.13,0.));
+	float facets = floor((sky*.69+ripples*.31)*6.)/5.;
+	col *= .8 + facets*.4;
+	if (ripples > .65 && hash(lane) > .36) col = mix(col, streak.rgb, .28);
+	if (ripples > .82 && dd>.16) col = mix(col,foam.rgb,.45);
+	if (dd < .44 && vnoise(px*4.1)>.69) col = mix(col,bed.rgb,.42);
+	// A broken lace edge and receding wavelets follow the actual bank.
+	float lap = .051 + .033*sin(t*2.5+px.x*1.3+px.y)+.04*(ripples-.5);
+	if (d < lap) col = mix(col,foam.rgb,.86);
+	else if (abs(d-lap-.115)<.025 && ripples>.38) col = mix(col,foam.rgb,.58);
+	// Sparse cross glints. Quantize the animation as well as the geometry.
+	vec2 cell = floor(tx/17.);
+	vec2 off = abs(mod(tx,17.)-vec2(8.));
+	float star = sin(floor(t*10.)*.47 + hash(cell)*62.8);
+	if (d>.18 && hash(cell+9.)>.69 && star>.61 && min(off.x,off.y)<.5 && off.x+off.y<floor(2.9*star))
+		col = sparkle.rgb;
 	ALBEDO = col;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.3;

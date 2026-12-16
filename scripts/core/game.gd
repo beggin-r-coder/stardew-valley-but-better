@@ -422,7 +422,7 @@ func _on_new_game() -> void:
 		"version":Geography.VERSION,"name":main_menu.world_name.text.strip_edges(),"level":main_menu.difficulty.selected})
 	_begin_play()
 	var result := save_game()
-	hud.notify("Follow the woods south to Southreach. Open the Atlas with L." if result=="Game saved" else result)
+	hud.notify("Follow the wisps south to Southreach." if result=="Game saved" else result)
 
 
 func _on_continue() -> void:

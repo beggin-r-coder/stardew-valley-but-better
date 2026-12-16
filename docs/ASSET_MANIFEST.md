@@ -147,3 +147,9 @@ For fresh screenshots on Linux, run the following command from the project root 
 ```sh
 XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_compatibility --fixed-fps 30 --resolution 1280x720 res://tests/smoke/house_probe.tscn -- --shots
 ```
+
+### Windstep
+
+The winged seed in `scripts/frontier/road_wisp.gd` is an original 21 × 13 pixel sprite. Its amber centre and mint wings also appear on the stone trail marker in `scripts/frontier/waystone.gd`. That mesh and its floating gem reuse the house geometry and material library. In `scripts/player/windstep.gd` a world-space particle trail reuses the existing chip texture and a rising sequence of pitches uses the pickup sound.
+
+The Southreach skyline is a distant background quad. `southreach_horizon.gdshader` draws the stepped ridges and pine silhouettes in world coordinates using the current haze colour. These silhouettes have no collision or map markers.

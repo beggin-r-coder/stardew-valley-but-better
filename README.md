@@ -1,5 +1,15 @@
 # Verdant Wilds — DashPanda Games (Phase 5)
 
+## Windstep
+
+![The winged waystone at Adventurer’s Clearing](docs/screenshots/phase5/wind_glade.png)
+
+Head south from the clearing and follow the winged lights. Hold a movement direction through a dodge to come out running. Sprint through the next wisp before the mint bar runs out to build a chain. Each wisp restores stamina and makes sprinting cheaper. The speed bonus grows for up to five pickups. Releasing movement lets you stop immediately.
+
+On keyboard, use **Space** to dodge and **Shift** to sprint. The same moves work with the existing controller and touch actions.
+
+[Greenwatch road](docs/screenshots/phase5/wind_67.png) · [River shallows](docs/screenshots/phase5/wind_85.png) · [Mirrorwater Tarn](docs/screenshots/phase5/wind_127.png) · [Rimehold](docs/screenshots/phase5/wind_147.png) · [Windstep HUD](docs/screenshots/phase5/wind_run.png)
+
 ## Southreach • Phase 5
 
 ![Willowbrook shops in daylight](docs/screenshots/phase5/house_store.png)

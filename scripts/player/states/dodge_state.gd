@@ -9,6 +9,7 @@ const IFRAME_START := 0.03
 const IFRAME_END := 0.3
 
 var dir := Vector3.FORWARD
+var start := Vector3.ZERO
 var t := 0.0
 
 
@@ -16,6 +17,7 @@ func enter(data: Dictionary) -> void:
 	dir = data.get("dir", player.facing_vector())
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length_squared() > 0.001 else player.facing_vector()
+	start = player.global_position
 	t = 0.0
 	player.anim.face_screen(player.movement.to_screen(dir))
 	var lib_anim: Dictionary = player.anim.library.animations.get(&"dodge", {})
@@ -30,11 +32,14 @@ func exit() -> void:
 
 
 func physics_update(delta: float) -> void:
+	var previous := t
 	t += delta
 	player.stats.invulnerable = t >= IFRAME_START and t <= IFRAME_END
 	# speed curve integrates to DISTANCE over DURATION (2x average at start -> 0 at end)
-	var k := clampf(1.0 - t / DURATION, 0.0, 1.0)
-	var v := dir * (DISTANCE / DURATION) * 2.0 * k
+	# Integral over this tick prevents short rolls at low tick rates.
+	var before := maxf(0.,1.-previous/DURATION)
+	var after := maxf(0.,1.-t/DURATION)
+	var v := dir * DISTANCE * (before*before-after*after) / delta
 	player.velocity.x = v.x
 	player.velocity.z = v.z
 	if not player.is_on_floor():
@@ -50,7 +55,15 @@ func physics_update(delta: float) -> void:
 			return
 		if player.input_buffer.consume(&"heavy") and player.start_heavy():
 			return
-		machine.change(&"idle")
+		var steer := player.movement.world_direction(player.read_move_input())
+		if steer.dot(dir) > .48 and (player.global_position-start).dot(dir)>1.95 and player.is_on_floor():
+			player.windstep.remaining = maxf(player.windstep.remaining,1.12)
+			var launch := steer*(player.movement.run_speed*player.stats.speed+player.windstep.bonus())
+			player.velocity.x = launch.x
+			player.velocity.z = launch.z
+			machine.change(&"run")
+		else:
+			machine.change(&"idle")
 
 
 func on_interact_pressed() -> bool:

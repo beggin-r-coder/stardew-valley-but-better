@@ -317,6 +317,7 @@ func set_underground(on: bool) -> void:
 
 
 func _teleport(p: Vector3) -> void:
+	player.windstep.clear()
 	player.detector.clear_focus()
 	player.global_position = p
 	player.velocity = Vector3.ZERO

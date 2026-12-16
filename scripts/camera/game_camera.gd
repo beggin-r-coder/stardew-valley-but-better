@@ -50,8 +50,8 @@ signal zoom_changed(level: int)
 ## Trees closer to the lens than these fractions of the focus distance dissolve
 ## (start, fully opaque again), so a foreground crown never fills the screen.
 @export var near_fade := Vector2(0.45, 0.68)
-@export var look_ahead := 1.1
-@export var look_ahead_sharpness := 2.2
+@export var look_ahead := 0.83
+@export var look_ahead_sharpness := 4.8
 @export var zoom_sharpness := 8.0
 @export var texel_snap := true
 ## XZ rectangle the focus point is clamped to (size 0 = unbounded).
@@ -179,8 +179,11 @@ func _process(delta: float) -> void:
 		return
 	var goal := _target_position()
 	var vel := Vector3.ZERO
-	if target is CharacterBody3D:
-		vel = (target as CharacterBody3D).velocity
+	# The normal follow target is a marker on the player.
+	var body := target as CharacterBody3D
+	if not body: body = target.get_parent() as CharacterBody3D
+	if body:
+		vel = body.velocity
 		vel.y = 0.0
 	var look_goal := vel.limit_length(6.0) / 6.0 * look_ahead
 	_look = _look.lerp(look_goal, 1.0 - exp(-look_ahead_sharpness * delta))

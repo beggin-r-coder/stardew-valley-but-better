@@ -8,10 +8,10 @@ extends Node
 @export var run_speed := 5.4
 @export var acceleration := 38.0
 @export var deceleration := 30.0
-@export var turn_boost := 1.6  ## extra acceleration when reversing direction
+@export var turn_boost := 2.0  ## extra acceleration when reversing direction
 ## 1/s; ~63% of the speed change happens within 1/sharpness seconds
-@export var accel_sharpness := 13.0
-@export var stop_sharpness := 15.0
+@export var accel_sharpness := 19.0
+@export var stop_sharpness := 23.0
 @export var gravity := 22.0
 @export var max_fall_speed := 30.0
 @export_range(0.0, 1.0) var input_deadzone := 0.12
@@ -43,9 +43,9 @@ func world_direction(input: Vector2) -> Vector3:
 	return dir.normalized() * minf(input.length(), 1.0)
 
 
-func step(delta: float, input: Vector2, running: bool, can_move := true) -> void:
+func step(delta: float, input: Vector2, running: bool, can_move := true, bonus := 0.0) -> void:
 	var dir := world_direction(input) if can_move else Vector3.ZERO
-	var target_speed := (run_speed if running else walk_speed) * speed_multiplier
+	var target_speed := (run_speed if running else walk_speed) * speed_multiplier + bonus
 	var target := dir * target_speed
 	var hv := Vector3(body.velocity.x, 0.0, body.velocity.z)
 	var rate := acceleration if dir != Vector3.ZERO else deceleration

@@ -10,9 +10,9 @@ func physics_update(delta: float) -> void:
 		return
 	var input := player.read_move_input()
 	var wants_run := Input.is_action_pressed("sprint") and input.length() > 0.2 and player.stats.can_sprint()
-	player.movement.step(delta, input, wants_run)
+	player.movement.step(delta, input, wants_run, true, player.windstep.bonus())
 	if wants_run and player.movement.horizontal_speed() > player.movement.walk_speed * 0.8:
-		player.stats.drain_sprint(delta)
+		player.stats.drain_sprint(delta * (.45 if player.windstep.chain > 0 else 1.))
 	else:
 		player.stats.tick(delta)
 	var v := player.velocity
@@ -35,7 +35,7 @@ func _update_anim_speed(speed: float) -> void:
 	if machine.current_name == &"walk":
 		player.anim.speed_scale = clampf(speed / player.movement.walk_speed, 0.6, 1.3)
 	elif machine.current_name == &"run":
-		player.anim.speed_scale = clampf(speed / player.movement.run_speed, 0.7, 1.2)
+		player.anim.speed_scale = clampf(speed / player.movement.run_speed, 0.7, 1.46)
 
 
 ## Buffered combat commands start from any locomotion state.

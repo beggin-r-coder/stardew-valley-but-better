@@ -60,3 +60,15 @@ The movement run used accelerated walking at 18 m/s and repeated reversals on th
 2. Regional variants share combat archetypes, settlement art and cave kits. The posts are smaller than Willowbrook. Expand occupations, animation sets and underground tiles before adding boss encounters. The sealed vault is scenery.
 3. Local collision steering and logical trade routes do not provide general long-distance NPC pathfinding. Hydrology uses carved channels and lake basins. Cross-platform determinism and extreme farm sizes need further testing.
 4. Save loading verifies every referenced file and defers decoding until a region is needed. Profile this cost on slow storage. Preserve the .json.regions directory alongside the slot and backup. See the [refinement backlog](REFINEMENT_BACKLOG.md).
+
+## Windstep regression check
+
+From an imported checkout on Linux use a disposable data directory. The probe starts a new game with seed 47.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/wind_probe.tscn
+```
+
+This checks movement from spawn, dodge recovery with and without steering, two road pickups, braking, expiry, wet terrain coverage in both river columns, fishing and ground effects. For visual inspection, replace `--headless` with `--rendering-method gl_compatibility --resolution 1280x720` and append `-- --shots`. That mode writes the clearing, road, river, lake, highlands and running HUD to `/tmp/wind_*.png`.
+
+Wisps recharge after 14 seconds in a loaded cell. Their cooldown and the active chain are temporary. Leaving a cell until it streams out resets its wisps. The chain lasts 3.35 seconds per pickup. Moving through an ordinary roll gives 1.12 seconds of acceleration without adding invulnerability. An attack, hit or teleport clears the boost.

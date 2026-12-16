@@ -39,9 +39,7 @@ func _ready() -> void:
 		_current = t
 		p4.call(t)
 	p4.teardown()
-	for voice in Sound.get_children():
-		if voice is AudioStreamPlayer or voice is AudioStreamPlayer3D: voice.stop()
-	await get_tree().create_timer(0.25).timeout
+	await preload("res://tests/audio_cleanup.gd").drain(get_tree())
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

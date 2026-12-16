@@ -27,6 +27,7 @@ const DUST_GRASS := Color(0.70, 0.74, 0.52)
 var body: CharacterBody3D
 var _map: Image
 var _bounds := Rect2()
+var frontier: Geography
 var _water_y := -0.55
 var _idle_ripple := 0.0
 var _wake := 0.0
@@ -55,6 +56,11 @@ func sample(p: Vector3) -> Color:
 
 ## &"water", &"path", &"sand", &"forest" or &"grass".
 func surface_at(p: Vector3) -> StringName:
+	if frontier and p.y > -2 and frontier.valid(frontier.cell(p)):
+		if p.y < frontier.rules.sea_level: return &"water"
+		if minf(frontier.lane(p.x),frontier.lane(p.z-Geography.GATE-16)) < 1.5: return &"path"
+		if p.y < .04: return &"sand"
+		return &"grass"
 	var c := sample(p)
 	if c.a > 0.3 and p.y < _water_y + 0.03:
 		return &"water"
@@ -234,8 +240,13 @@ func _bits(pos: Vector3, q: float) -> void:
 	Effects.spawn(body, p, pos + Vector3(0, 0.1, 0))
 
 
+func water_level(pos: Vector3) -> float:
+	if frontier and frontier.valid(frontier.cell(pos)): return frontier.rules.sea_level
+	return _water_y
+
+
 func _splash(pos: Vector3, running: bool, q: float) -> void:
-	var surface := Vector3(pos.x, _water_y + 0.02, pos.z) + _to_camera(0.28)
+	var surface := Vector3(pos.x, water_level(pos) + 0.02, pos.z) + _to_camera(0.28)
 	var p := CPUParticles3D.new()
 	p.amount = maxi(3, int((12 if running else 7) * q + 0.5))
 	p.lifetime = 0.55
@@ -288,4 +299,4 @@ func _ring(pos: Vector3, size: float, alpha: float) -> void:
 	grow.add_point(Vector2(1, 1.0))
 	p.scale_amount_curve = grow
 	p.color_ramp = Effects.ramp([Color(0.9, 0.97, 1.0, alpha), Color(0.8, 0.92, 1.0, 0.0)])
-	Effects.spawn(body, p, Vector3(pos.x, _water_y + 0.015, pos.z))
+	Effects.spawn(body, p, Vector3(pos.x, water_level(pos) + 0.015, pos.z))
