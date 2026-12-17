@@ -18,7 +18,7 @@ func _ready() -> void:
 		"test_craft_frees_slot_for_output", "test_inventory_serialization_roundtrip",
 		"test_serialization_ignores_unknown_and_bad_values", "test_save_roundtrip_and_backup",
 		"test_save_rejects_corrupt", "test_save_validation", "test_direction_hysteresis",
-		"test_world_time_phases", "test_tree_manifest", "test_ground_surface_map", "test_wind_strength",
+		"test_world_time_phases", "test_tree_manifest", "test_meadow_atlases", "test_ground_surface_map", "test_wind_strength",
 	]
 	for t in tests:
 		_current = t
@@ -308,6 +308,28 @@ func test_tree_manifest() -> void:
 	check(float(m.get_shader_parameter("sway_px")) > 0.0, "willow: texel sway set")
 	var rock := PixelProps.material_for("boulder_a", 0.02)
 	check(is_equal_approx(float(rock.get_shader_parameter("sway_px")), 0.0), "non-tree props keep shear wind")
+
+
+func test_meadow_atlases() -> void:
+	# The hub uses prepacked regions, while streamed props read single textures.
+	# Ignore RGB padding on transparent pixels added by the texture importer.
+	var layout := preload("res://tools/art/meadow_props.gd").MAPS
+	for kind in layout:
+		var atlas: Image = load("res://scenes/world/regions/verdant_wilds_data/%s_atlas.res" % kind).get_image()
+		for id in layout[kind]:
+			var image := PixelProps.texture(id).get_image()
+			var offset := Vector2i(layout[kind][id], 0)
+			var matches := not image.is_invisible()
+			for y in image.get_height():
+				for x in image.get_width():
+					var p := Vector2i(x,y)
+					var a := image.get_pixelv(p)
+					var b := atlas.get_pixelv(p+offset)
+					if a.a != b.a or (a.a>0 and a!=b):
+						matches = false
+						break
+				if not matches: break
+			check(matches, "%s atlas matches %s" % [kind,id])
 
 
 func test_ground_surface_map() -> void:

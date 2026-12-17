@@ -23,6 +23,7 @@ static func mat(id: String, tint := Color.WHITE) -> ShaderMaterial:
 		var tex: Texture2D = load(TERRAIN_DIR + id.trim_prefix("terrain/") + ".png")
 		m.set_shader_parameter(&"albedo_tex", tex)
 		m.set_shader_parameter(&"tex_size", float(tex.get_width()))
+		m.set_shader_parameter(&"meadow", id == "terrain/grass")
 	elif tint == Color.WHITE:
 		m = BuildMaterials.material(id)
 	else:
@@ -55,7 +56,7 @@ func plane(m: Material, center: Vector3, size: Vector2, shadow := false, cut := 
 func dirt_lane(m: Material, center: Vector3, size: Vector2, basis: Basis) -> void:
 	var st := _group(m, false)
 	var half_size := size * 0.5
-	var extent := half_size + Vector2.ONE * 0.32
+	var extent := half_size + Vector2.ONE * 0.55
 	for corner: Vector2 in [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1),
 			Vector2(-1,-1), Vector2(1,1), Vector2(-1,1)]:
 		var offset := extent * corner

@@ -10,6 +10,7 @@ Requirements: Python 3.10+ with `numpy` and `Pillow`, and Godot 4.7.
 | Trees (12 species + young tree and stump), drawn on the pixel grid, shipped at 16 px/m (chunky), `albedo` 0.66 | `tools/art/tree_gen.py` | `assets/environments/props/tree_*.png`, `young_tree*.png` + `props.json` (with `sway_px`) |
 | Props, resource nodes, structures, flames, item icons | `tools/art/env_gen.py` | `assets/environments/props/*.png` + `props.json`, `assets/ui/icons/*.png` |
 | Grass tufts, flowers, clover, meadow patches (drawn directly on the pixel grid) | `tools/art/grass_gen.py` | `assets/environments/props/grass_*.png`, `flower_*.png`, `meadow_*.png` + `props.json` |
+| Faceted boulders, harvestable stone, pebbles and blade tufts | `tools/art/meadow_props.gd` | Prop PNGs and the vegetation and decor atlases |
 | Terrain textures (RGB albedo + **height in alpha**), structure textures, UI skin, particle textures | `tools/art/texture_gen.py` | `assets/textures/**`, `assets/ui/skin/*`, `assets/particles/*` |
 | SFX, ambience loops, music | `tools/audio/audio_gen.py` | `assets/audio/**` (22 kHz mono WAV) |
 | UI theme | `tools/build/build_theme.gd` | `assets/ui/theme/main_theme.tres` |
@@ -52,6 +53,23 @@ python3 tools/art/tree_gen.py --sheet /tmp/tree_sheet.png     # trees + a 2x pre
 `tree_gen.py` and `grass_gen.py` merge their entries into `props.json`, so run them after
 `env_gen.py` (which no longer draws trees). A tree's `sway_px` entry turns on texel-column wind
 sway in `pixel_sprite.gdshader` instead of the quad shear used by other props.
+
+After generating base props and grasses, run the meadow pass from the project root.
+It draws the final sprites at the sizes in `props.json` and updates the same regions in
+the checked-in atlases. For sprite-only changes the collision and placement data stay
+intact. If you change the atlas layout, update `MAPS` in the generator to match the
+new UV offsets before using this pass.
+
+```bash
+godot --headless -s tools/art/meadow_props.gd
+godot --headless --import
+godot --headless res://tests/run_tests.tscn
+```
+
+The meadow atlas test compares visible pixels in the starting region against the
+standalone sprites used on the frontier. Ground shaders share `ground_detail.gdshaderinc`.
+Use the same world coordinates for both sides of a verge so that blades and soil
+keep their positions across tile boundaries.
 
 The region builder **must run with a display** (use `xvfb-run` on a headless machine). Under
 `--headless` Godot's dummy renderer keeps no MultiMesh instance data, so the decor chunks would

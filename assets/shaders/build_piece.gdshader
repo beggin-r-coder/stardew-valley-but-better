@@ -16,6 +16,9 @@ global uniform vec2 build_cut_fwd;  // camera forward on the ground plane
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float texels_per_meter = 48.0;
+#include "res://assets/shaders/ground_detail.gdshaderinc"
+uniform sampler2D verge : source_color, filter_nearest, repeat_enable;
+uniform bool meadow = false;
 uniform bool worn_lane = false;
 uniform float tex_size = 96.0;
 instance uniform vec4 highlight = vec4(0.0);
@@ -37,13 +40,15 @@ void vertex() {
 }
 
 void fragment() {
+	float lane = 1.;
 	if (worn_lane) {
 		vec2 edge = UV2 - abs(UV);
 		vec2 pixel = floor(v_world.xz * ART_GRID);
 		float wear = (cloud_noise(pixel / 11.) - .5) * .32
 			+ (cloud_hash(floor(pixel / 3.)) - .5) * .21
 			+ (cloud_hash(pixel) - .5) * .11;
-		if (min(edge.x, edge.y) < wear) discard;
+		lane = smoothstep(-.30,.38,min(edge.x,edge.y) - wear*.65);
+		if (lane<=0.) discard;
 	}
 	if (build_cut.w > 0.5 && cut_mode > 0.5) {
 		vec2 d = v_world.xz - build_cut.xz;
@@ -69,7 +74,15 @@ void fragment() {
 	} else {
 		uv = (art_texel(vec2(v_world.x, -v_world.y), texels_per_meter) + .5) / tex_size;
 	}
+	vec2 pixel = floor(v_world.xz*ART_GRID);
+	if (meadow || worn_lane) uv = ground_uv(pixel,texels_per_meter,tex_size);
 	vec3 c = texture(albedo_tex, uv).rgb * tint.rgb;
+	if (meadow || worn_lane) {
+		vec3 turf = worn_lane ? texture(verge,uv).rgb : c;
+		float sun = cloud_noise(pixel/48.)*.68 + cloud_noise(pixel/14.)*.32;
+		turf *= mix(vec3(.51,.71,.82),vec3(1.36,1.14,.74),sun);
+		c = worn_lane ? mix(turf,path_soil(c,pixel),lane) : turf;
+	}
 	ALBEDO = mix(c, highlight.rgb, highlight.a);
 	EMISSION = highlight.rgb * highlight.a * 0.35;
 	ROUGHNESS = 1.0;

@@ -1,5 +1,5 @@
 // Pixel-art terrain with real per-pixel relief.
-// * Splat materials picked per texel (crisp pixel borders, no blurry blends).
+// * Blend material weights at the world pixel scale, keeping the source art sharp.
 //   Vertex COLOR: r = dirt path, g = forest floor, b = riverbank sand, a = lush grass.
 // * Each terrain texture stores a height map in its alpha channel; the shader derives
 //   a per-texel normal from it so the sun, moon and campfires light pebbles, leaf
@@ -50,105 +50,68 @@ void vertex() {
 	v_ao = UV.x;
 }
 
-// sample the chosen material + its height at 3 texels for a finite-difference normal
-vec4 mat_sample(int m, vec2 uv) {
-	if (m == 1) return texture(lush_tex, uv);
-	if (m == 2) return texture(forest_tex, uv);
-	if (m == 3) return texture(sand_tex, uv);
-	if (m == 4) return texture(dirt_tex, uv);
-	if (m == 5) return texture(rock_tex, uv);
-	return texture(grass_tex, uv);
-}
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 
-// Material id for a texel: vertex weights pushed around by smooth clump noise that
-// is sampled per 3x3-texel block, so borders form organic blobs with chunky stepped
-// edges (the reference look) instead of per-texel static.
-int pick(vec2 texel, vec4 weights) {
-	vec2 blk = floor(texel / 3.0);
-	vec2 bw = (blk * 3.0 + 1.5) / texels_per_meter;
-	// one-block jitter steps the edges like hand-placed pixels (no straight triangle seams)
-	float j = (hash(blk) - 0.5) * 0.45;
-	float n1 = vnoise(bw * 2.2) * 0.55 + vnoise(bw * 5.3 + 7.3) * 0.45 - 0.5 + j;
-	float n2 = vnoise(bw * 1.9 + 31.7) * 0.55 + vnoise(bw * 4.7 + 2.1) * 0.45 - 0.5 + j;
-	vec4 w = weights + vec4(n1, n2, -n1, n2 * 0.8) * edge_noise;
-	int m = 0;
-	float best = 0.42;
-	if (w.a > best) { best = w.a; m = 1; }
-	if (w.g > best) { best = w.g; m = 2; }
-	if (w.b > best) { best = w.b; m = 3; }
-	if (w.r > best) { best = w.r; m = 4; }
-	return m;
-}
-
-bool is_turf(int m) {
-	return m == 0 || m == 1 || m == 2;
+// Blend the height slopes along with the pigment. Forward differences avoid
+// extra texture reads for the opposite side of every participating material.
+void layer(sampler2D tex, vec2 uv, float amount, vec3 tint, vec3 tx, vec3 tz,
+		inout vec3 pigment, inout vec3 slope) {
+	if (amount <= 0.) return;
+	vec4 c = texture(tex,uv);
+	vec2 step_uv = vec2(1. / tex_size,0.);
+	float dx = texture(tex,uv+step_uv).a - c.a;
+	float dz = texture(tex,uv+step_uv.yx).a - c.a;
+	pigment += amount * c.rgb * tint;
+	slope += amount * (tx * dx + tz * dz);
 }
 
 void fragment() {
-	float scale = texels_per_meter / tex_size;
-	vec2 texel = art_texel(v_world.xz, texels_per_meter);
-	float n = hash(floor(texel / 2.0)) - 0.5;
-	int m = pick(texel, COLOR);
-	// grass overhang: bare ground just below (screen-down = +z) a turf edge sits in its
-	// shadow; the turf edge itself catches a light lip
-	vec2 neighbor = texel + vec2(0.0, is_turf(m) ? 3.0 : -3.0);
-	int other = pick(neighbor, COLOR);
-	float lip = 0.0;
-	if (!is_turf(m) && is_turf(other)) { lip = -1.0; }
-	else if (is_turf(m) && !is_turf(other) && other != 5) { lip = 1.0; }
-	// texel-centred uv keeps the relief pixel-aligned
-	vec2 uv = (texel + 0.5) / texels_per_meter * scale;
-	vec2 du = vec2(1.0 / tex_size, 0.0);
-	vec2 dv = vec2(0.0, 1.0 / tex_size);
-	float slope = v_normal.y + n * 0.06;
-	vec3 base_n = v_normal;
-	vec3 tx = vec3(1.0, 0.0, 0.0);
-	vec3 tz = vec3(0.0, 0.0, 1.0);
-	if (slope < cliff_start) {
-		m = 5;
-		bool side_x = abs(v_normal.x) > abs(v_normal.z);
-		// project along the dominant axis of the slope normal (no smearing on diagonal faces)
-		vec3 an = abs(v_normal);
-		vec2 pw = side_x ? v_world.zy : v_world.xy;
-		if (an.y > max(an.x, an.z)) { pw = v_world.xz; }
-		vec2 ptex = art_texel(pw, texels_per_meter);
-		uv = (ptex + 0.5) / texels_per_meter * scale;
-		uv.y = -uv.y;
-		tx = side_x ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-		tz = vec3(0.0, -1.0, 0.0);
+	vec2 px = floor(v_world.xz * ART_GRID);
+	vec2 pos = (px + .5) / ART_GRID;
+	vec2 uv = ground_uv(px,texels_per_meter,tex_size);
+	float n = hash(px) - .5;
+	float patches = vnoise(pos*2.3) - .5;
+	float edge = edge_noise * (patches*.72 + (hash(floor(px/3.))-.5)*.43 + n*.42);
+	float cliff = 1. - smoothstep(cliff_start-.12,cliff_start+.13,v_normal.y+edge*.22);
+	float ground = 1. - cliff;
+	float dirt = coverage(COLOR.r,edge) * ground;
+	float sand = coverage(COLOR.b,-edge) * (ground-dirt);
+	float turf = max(0.,ground-dirt-sand);
+	float forest = coverage(COLOR.g,edge) * turf;
+	float lush = coverage(COLOR.a,-edge) * (turf-forest);
+	float grass = max(0.,turf-forest-lush);
+
+	float mv = vnoise(pos*.1)*.56 + vnoise(pos*.35)*.44 - .5;
+	float sun = clamp(.55 + mv*1.35 + patches*.25 + n*.12,0.,1.);
+	vec3 green = mix(vec3(.43,.62,.66),vec3(1.22,1.03,.65),sun);
+	vec3 col = vec3(0.);
+	vec3 relief = vec3(0.);
+	vec3 x = vec3(1.,0.,0.);
+	vec3 z = vec3(0.,0.,1.);
+	layer(grass_tex, uv, grass, green, x,z,col,relief);
+	layer(lush_tex, uv, lush, green, x,z,col,relief);
+	layer(forest_tex, uv, forest, green, x,z,col,relief);
+	layer(sand_tex, uv, sand, vec3(.96,.95,.92), x,z,col,relief);
+	if (dirt>0.) {
+		vec3 soil = vec3(0.);
+		vec3 slope = vec3(0.);
+		layer(dirt_tex, uv, 1., vec3(1.), x,z,soil,slope);
+		col += dirt * path_soil(soil,px);
+		relief += dirt * slope;
 	}
-	vec4 c = mat_sample(m, uv);
-	float hx = mat_sample(m, uv + du).a - mat_sample(m, uv - du).a;
-	float hz = mat_sample(m, uv + dv).a - mat_sample(m, uv - dv).a;
-	vec3 col = c.rgb;
-	// per-texel normal from the height channel
-	vec3 nrm = normalize(base_n - (tx * hx + tz * hz) * bump_strength);
-	if (m == 5) {
-		if (slope > cliff_start - 0.06) { col *= 0.78; }   // dark lip where cliff meets the top
-	} else if (lip < 0.0) {
-		col *= vec3(0.66, 0.68, 0.74);                      // shadow under the turf edge
-	} else if (lip > 0.0) {
-		col = mix(col, col * vec3(1.18, 1.16, 1.0), 0.8);    // sunlit turf lip
+	if (cliff>0.) {
+		float side = smoothstep(-.23,.23,abs(v_normal.x)-abs(v_normal.z));
+		vec2 ux = (art_texel(vec2(v_world.z,-v_world.y),texels_per_meter)+.5)/tex_size;
+		vec2 uz = (art_texel(vec2(v_world.x,-v_world.y),texels_per_meter)+.5)/tex_size;
+		vec3 down = vec3(0.,-1.,0.);
+		layer(rock_tex, ux, cliff*side, vec3(1.), z,down,col,relief);
+		layer(rock_tex, uz, cliff*(1.-side), vec3(1.), x,down,col,relief);
 	}
-	// macro variation: large soft patches, quantised so it stays pixel-art
-	float mv = vnoise(v_world.xz * 0.09) * 0.65 + vnoise(v_world.xz * 0.31) * 0.35;
-	mv = floor(mv * 4.0 + hash(texel) * 0.5) / 4.0 - 0.45;
-	if (is_turf(m)) {
-		// Warm pools of light separated by cool islands of deep grass.
-		float sun = clamp(.52 + mv*1.52 + n*.22,0.,1.);
-		col *= mix(vec3(.43,.62,.66), vec3(1.22,1.03,.65),sun);
-	} else if (m == 4) {
-		col *= vec3(1.12,1.13,1.08);
-	}
-	col *= 1.0 + mv * macro_strength * 2.0;
-	col = mix(col, col * vec3(0.92, 1.0, 1.08), clamp(-mv, 0.0, 1.0) * 0.6);   // cooler hollows
-	// baked ambient occlusion with dithered steps
-	float ao = 1.0 - (1.0 - v_ao) * ao_strength;
-	ao = floor(ao * 6.0 + hash(texel * 1.7)) / 6.0;
-	col *= clamp(ao, 0.35, 1.0);
+	col *= 1. + mv*macro_strength*2.;
+	col *= clamp(1. - (1.-v_ao)*ao_strength,.35,1.);
 	ALBEDO = col;
-	NORMAL = normalize((VIEW_MATRIX * vec4(nrm, 0.0)).xyz);
-	ROUGHNESS = 1.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(v_normal-relief*bump_strength,0.)).xyz);
+	ROUGHNESS = 1.;
 }
 
 void light() {

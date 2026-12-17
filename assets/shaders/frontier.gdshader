@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "res://assets/shaders/world_grid.gdshaderinc"
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
+#include "res://assets/shaders/ground_detail.gdshaderinc"
 uniform sampler2D grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D dirt_path : source_color, filter_nearest, repeat_enable;
 uniform sampler2D riverbank : source_color, filter_nearest, repeat_enable;
@@ -25,7 +26,7 @@ float patch(vec2 xy) {
 }
 void fragment() {
 	vec2 px = art_texel(world.xz, 48.);
-	vec2 uv = (px+.5)/128.;
+	vec2 uv = ground_uv(floor(px*.5),48.,128.);
 	vec2 tile = floor(px/3.);
 	float n = grain(tile);
 	float broad = patch(tile/39.);
@@ -36,35 +37,38 @@ void fragment() {
 	float tone = floor(meadow*5.+n*.43)/5.;
 	vec3 col = COLOR.rgb * (.27+lightness*1.57);
 	col *= mix(vec3(.53,.76,.94),vec3(1.27,1.15,.95),tone);
-	float edge = UV.x+wobble;
-	if (slope.y<.81+wobble*.21) {
-		vec2 rock = vec2(abs(slope.x)>abs(slope.z) ? world.z : world.x, -world.y);
-		col = texture(cliff_rock,(art_texel(rock, 48.)+.5)/128.).rgb;
-		if (slope.y>.735) col *= .62;
-	} else if (world.y<-.025+wobble*.36) {
-		col = texture(riverbank,uv).rgb * mix(vec3(.57,.76,.83),vec3(1.),smoothstep(-.22,.02,world.y));
-	} else if (edge>.48) {
-		col = texture(dirt_path,uv).rgb;
-		if (edge<.59) col *= vec3(.59,.6,.68);
-		else if(edge<.72) col *= .86;
-		else col *= .88+.23*tone;
+	// Short groups of blades let meadow colour show through worn soil.
+	vec2 sprig = floor(px/vec2(17.,13.));
+	float seed = grain(sprig);
+	vec2 d = mod(px,vec2(17.,13.))-vec2(6.+floor(seed*5.),5.+floor(grain(sprig+3.)*4.));
+	if(seed>.63 && abs(d.x)<5. && abs(d.y)<4.) {
+		if(d.y>=1. && d.y<=2.) col *= .64;
+		if((abs(d.x+3.)<1.5 && d.y>=-1. && d.y<2.) || (abs(d.x)<1.5 && d.y<1.) || (d.x>=2. && d.y==-1.))
+			col *= vec3(1.42,1.25,.92);
+	}
+	float road = coverage(UV.x,wobble*.65);
+	if (road>0.) {
+		vec3 path = path_soil(texture(dirt_path,uv).rgb,floor(px*.5))*(.88+.23*tone);
 		if (UV.y<5. && world.y>-.18) {
-			col = vec3(.44,.22,.105)*(.75+grain(vec2(floor(px.x/18.),1.))*.4);
-			if(mod(px.x,18.)<2.) col *= .45;
-			else if(mod(px.x,18.)<4.) col *= 1.32;
-			if(abs(fract(px.y/10.)-.5)<.12) col*=.9;
+			path = vec3(.44,.22,.105)*(.75+grain(vec2(floor(px.x/18.),1.))*.4);
+			if(mod(px.x,18.)<2.) path *= .45;
+			else if(mod(px.x,18.)<4.) path *= 1.32;
+			if(abs(fract(px.y/10.)-.5)<.12) path*=.9;
 		}
-	} else {
-		if (edge>.39) col *= vec3(1.24,1.19,.89);
-		// Groups of short, two-tone blades with a dark base.
-		vec2 sprig = floor(px/vec2(17.,13.));
-		float seed = grain(sprig);
-		vec2 d = mod(px,vec2(17.,13.))-vec2(6.+floor(seed*5.),5.+floor(grain(sprig+3.)*4.));
-		if(seed>.63 && abs(d.x)<5. && abs(d.y)<4.) {
-			if(d.y>=1. && d.y<=2.) col *= .64;
-			if(abs(d.x+3.)<1.5 && d.y>=-1. && d.y<2. || abs(d.x)<1.5 && d.y<1. || d.x>=2. && d.y==-1.)
-				col *= vec3(1.42,1.25,.92);
-		}
+		col = mix(col,path,road);
+	}
+	float shore = 1.-smoothstep(-.16,.12,world.y-wobble*.32);
+	if (shore>0.) {
+		vec3 sand = texture(riverbank,uv).rgb * mix(vec3(.57,.76,.83),vec3(1.),smoothstep(-.22,.02,world.y));
+		col = mix(col,sand,shore);
+	}
+	float cliff = 1.-smoothstep(.71,.89,slope.y-wobble*.15);
+	if (cliff>0.) {
+		vec2 ux = (art_texel(vec2(world.z,-world.y),48.)+.5)/128.;
+		vec2 uz = (art_texel(vec2(world.x,-world.y),48.)+.5)/128.;
+		float side = smoothstep(-.23,.23,abs(slope.x)-abs(slope.z));
+		vec3 rock = mix(texture(cliff_rock,uz).rgb,texture(cliff_rock,ux).rgb,side);
+		col = mix(col,rock,cliff);
 	}
 	ALBEDO = col*(.94+.09*grain(px));
 	ROUGHNESS = 1.;

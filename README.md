@@ -1,8 +1,8 @@
 # Verdant Wilds — DashPanda Games (Phase 5)
 
-## Morning in Adventurer’s Clearing
+## Adventurer’s Clearing
 
-![Morning in the meadow with the gameplay HUD](docs/screenshots/phase5/meadow.png)
+![Wild grass and mossy stones around the path fork](docs/screenshots/phase5/grove_home.png)
 
 Stand still in daylight with ambient life enabled and watch for a golden butterfly. Head south through the wisps to play a five-note sequence, or take the west fork and follow the pink blossoms. [Listen to the footsteps, wisp chain and blossom chime](docs/audio/meadow.wav).
 
@@ -18,7 +18,6 @@ Each blossom grants 25 XP and restores up to 25 stamina once. Collect all three 
 
 ## Windstep
 
-![The winged waystone at Adventurer’s Clearing](docs/screenshots/phase5/grove_home.png)
 
 Head south from the clearing and follow the winged lights. Hold a movement direction through a dodge to come out running. Sprint through the next wisp before the mint bar runs out to build a chain. Each wisp restores stamina and makes sprinting cheaper. The speed bonus grows for up to five pickups. Releasing movement lets you stop immediately.
 

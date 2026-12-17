@@ -236,6 +236,7 @@ func _build_ground() -> void:
 func _build_lanes() -> void:
 	var dirt := _m("terrain/dirt_path").duplicate() as ShaderMaterial
 	dirt.set_shader_parameter(&"worn_lane", true)
+	dirt.set_shader_parameter(&"verge", _m("terrain/grass").get_shader_parameter(&"albedo_tex"))
 	for lane in data.get("lanes", []):
 		var pts: Array = lane.pts
 		var w := float(lane.get("w", 3.0))
