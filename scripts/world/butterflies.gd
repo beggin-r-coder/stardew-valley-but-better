@@ -14,6 +14,7 @@ const RADIUS := 11.0
 
 var _bugs: Array[Dictionary] = []
 var _night := 0.0
+var _still := 0.0
 var _rng := RandomNumberGenerator.new()
 var _mats: Array[StandardMaterial3D] = []
 var _mm: Array[MultiMeshInstance3D] = []
@@ -82,6 +83,7 @@ func _target_count() -> int:
 
 func _apply_count() -> void:
 	var want := _target_count()
+	if want == 0: _still = 0.
 	while _bugs.size() > want:
 		_bugs.pop_back()
 	while _bugs.size() < want:
@@ -129,14 +131,26 @@ func _process(delta: float) -> void:
 	if _bugs.is_empty():
 		return
 	var c := _center()
-	var players := get_tree().get_nodes_in_group(&"player")
-	var pp: Vector3 = (players[0] as Node3D).global_position if not players.is_empty() else Vector3.INF
-	for b in _bugs:
+	var player := get_tree().get_first_node_in_group(&"player") as Player
+	var pp := player.global_position if player else Vector3.INF
+	# Let one golden visitor approach a quiet player. It takes flight
+	# again on movement, using the same flee behaviour as the flock.
+	var resting := player and player.input_enabled and player.machine.current_name == &"idle"
+	_still = _still + delta if resting else 0.
+	for i in _bugs.size():
+		var b := _bugs[i]
 		var pos: Vector3 = b.pos
 		# recycle bugs left far behind by the camera
 		if Vector2(pos.x - c.x, pos.z - c.z).length() > RADIUS * 1.6:
 			pos = c + Vector3(_rng.randf_range(-RADIUS, RADIUS), _rng.randf_range(0.4, 1.4), _rng.randf_range(-RADIUS, RADIUS))
 			b.goal = pos
+		if i == 0 and _still > 2.5:
+			var perch := pp + Vector3(.45,1.24 + .07*sin(_still*3.),.12)
+			b.pos = pos.move_toward(perch,minf(2.6,pos.distance_to(perch)*3.)*delta)
+			b.phase = float(b.phase)+delta*(4. if pos.distance_squared_to(perch)<.1 else 11.)
+			b.flee = 0.
+			b.goal = perch
+			continue
 		var flee: float = maxf(float(b.flee) - delta, 0.0)
 		if pp != Vector3.INF and pos.distance_to(pp) < 1.6 and flee <= 0.0:
 			flee = 1.6

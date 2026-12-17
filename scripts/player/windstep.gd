@@ -1,6 +1,8 @@
 extends Node3D
 ## Short, steerable tailwind after a roll. Road wisps sustain it without
 ## overriding the player's input or moving through collision.
+# G, A, B, D, E. A chain resolves on the same pitch after the fifth wisp.
+const NOTES := [1., 1.122462, 1.259921, 1.498307, 1.681793]
 const DURATION := 3.35
 const MINT := Color("65f6cd")
 const GOLD := Color("ffcf65")
@@ -38,7 +40,7 @@ func collect() -> void:
 	remaining = DURATION
 	var hero := get_parent() as Player
 	hero.stats.restore_stamina(12. + chain*2.)
-	Sound.play(&"pickup",.92+chain*.09)
+	Sound.play(&"dew",NOTES[chain-1])
 	if Settings.particle_quality > 0:
 		Effects.burst(hero,global_position+Vector3.UP*.65,GOLD,12)
 

@@ -91,11 +91,11 @@ void fragment() {
 	int m = pick(texel, COLOR);
 	// grass overhang: bare ground just below (screen-down = +z) a turf edge sits in its
 	// shadow; the turf edge itself catches a light lip
-	int above = pick(texel - vec2(0.0, 3.0), COLOR);
-	int below = pick(texel + vec2(0.0, 3.0), COLOR);
+	vec2 neighbor = texel + vec2(0.0, is_turf(m) ? 3.0 : -3.0);
+	int other = pick(neighbor, COLOR);
 	float lip = 0.0;
-	if (!is_turf(m) && is_turf(above)) { lip = -1.0; }
-	else if (is_turf(m) && !is_turf(below) && below != 5) { lip = 1.0; }
+	if (!is_turf(m) && is_turf(other)) { lip = -1.0; }
+	else if (is_turf(m) && !is_turf(other) && other != 5) { lip = 1.0; }
 	// texel-centred uv keeps the relief pixel-aligned
 	vec2 uv = (texel + 0.5) / texels_per_meter * scale;
 	vec2 du = vec2(1.0 / tex_size, 0.0);
@@ -133,6 +133,13 @@ void fragment() {
 	// macro variation: large soft patches, quantised so it stays pixel-art
 	float mv = vnoise(v_world.xz * 0.09) * 0.65 + vnoise(v_world.xz * 0.31) * 0.35;
 	mv = floor(mv * 4.0 + hash(texel) * 0.5) / 4.0 - 0.45;
+	if (is_turf(m)) {
+		// Warm pools of light separated by cool islands of deep grass.
+		float sun = clamp(.52 + mv*1.52 + n*.22,0.,1.);
+		col *= mix(vec3(.43,.62,.66), vec3(1.22,1.03,.65),sun);
+	} else if (m == 4) {
+		col *= vec3(1.12,1.13,1.08);
+	}
 	col *= 1.0 + mv * macro_strength * 2.0;
 	col = mix(col, col * vec3(0.92, 1.0, 1.08), clamp(-mv, 0.0, 1.0) * 0.6);   // cooler hollows
 	// baked ambient occlusion with dithered steps

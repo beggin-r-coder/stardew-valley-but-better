@@ -101,7 +101,7 @@ func collect(index: int, point: Vector3) -> void:
 	var hero := frontier.game.player
 	hero.progression.add_once_xp(25,"petal_%d"%index,"exploration")
 	hero.stats.restore_stamina(25.)
-	Sound.play(&"pickup",1.+count()*.1)
+	Sound.play(&"petals",[.75, .890899, 1.][count()-1])
 	if Settings.particle_quality>0: Effects.burst(hero,point,PINK,18)
 	refresh()
 	if awake:

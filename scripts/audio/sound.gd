@@ -4,7 +4,9 @@ extends Node
 ## so final audio can be swapped by editing EVENTS or replacing the wav files.
 
 const EVENTS := {
-	&"footstep": {"files": ["sfx/footstep_grass_1", "sfx/footstep_grass_2", "sfx/footstep_grass_3", "sfx/footstep_grass_4"], "bus": "SFX", "db": -14.0, "pitch": 0.12},
+	&"dew": {"files": ["sfx/dew"], "bus": "SFX", "db": -14., "pitch": 0.},
+	&"petals": {"files": ["sfx/petals"], "bus": "SFX", "db": -13., "pitch": 0.},
+	&"footstep": {"files": ["sfx/meadow_step_1", "sfx/meadow_step_2", "sfx/meadow_step_3", "sfx/meadow_step_4"], "bus": "SFX", "db": -14.0, "pitch": 0.12},
 	&"footstep_dirt": {"files": ["sfx/footstep_dirt_1", "sfx/footstep_dirt_2", "sfx/footstep_dirt_3", "sfx/footstep_dirt_4"], "bus": "SFX", "db": -13.0, "pitch": 0.12},
 	&"splash": {"files": ["sfx/splash_1", "sfx/splash_2", "sfx/splash_3"], "bus": "SFX", "db": -9.0, "pitch": 0.14},
 	&"chop": {"files": ["sfx/chop_wood_1", "sfx/chop_wood_2", "sfx/chop_wood_3"], "bus": "SFX", "db": -4.0, "pitch": 0.08},

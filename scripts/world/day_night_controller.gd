@@ -134,10 +134,10 @@ func apply_quality() -> void:
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		# the low perspective camera sits 17-29 m from its focus and sees far past it:
 		# shadows reach well beyond the player (fog and far blur cover the fade-out)
-		sun.directional_shadow_max_distance = [40.0, 44.0, 56.0, 72.0][clampi(q, 0, 3)]
+		sun.directional_shadow_max_distance = [40.0, 36.0, 44.0, 72.0][clampi(q, 0, 3)]
 		# phones / WebGL keep the atlas at <= 4096; desktop Ultra gets 8192
 		var big := not (Settings.is_mobile() or Settings.is_web())
-		var sizes := [1024, 2048, 4096, 8192 if big else 4096]
+		var sizes := [1024, 1024, 2048, 8192 if big else 4096]
 		q = clampi(q, 0, 3)
 		RenderingServer.directional_shadow_atlas_set_size(sizes[q], true)
 		var filters := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,

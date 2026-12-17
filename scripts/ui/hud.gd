@@ -27,7 +27,7 @@ var _dialog: PanelContainer
 var _dialog_title: Label
 var _dialog_body: Label
 var _top_right: HBoxContainer
-var _hint: Label
+var _hint: HBoxContainer
 var _dialog_open := false
 var _level_label: Label
 var _xp_bar: ProgressBar
@@ -102,20 +102,33 @@ func bind(p: Player, t: WorldTime, region_name: String) -> void:
 func _bar(color: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(170, 10)
+	b.custom_minimum_size = Vector2(170, 12)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.05, 0.04, 0.04, 0.75)
-	bg.set_corner_radius_all(1)
+	bg.set_corner_radius_all(4)
 	bg.set_border_width_all(1)
 	bg.border_color = Color(0.3, 0.24, 0.2)
 	var fg := StyleBoxFlat.new()
 	fg.bg_color = color
-	fg.set_corner_radius_all(1)
+	fg.set_corner_radius_all(4)
 	fg.border_color = color.lightened(.38)
 	fg.border_width_top = 2
 	b.add_theme_stylebox_override("background", bg)
 	b.add_theme_stylebox_override("fill", fg)
 	return b
+
+
+func _meter_text(bar: ProgressBar) -> void:
+	var value := UIKit.label("",10,Color("fff4dc"),true)
+	value.name = "Amount"
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(value)
+	value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	value.offset_right = -5
+	value.offset_top = -2
+	value.offset_bottom = 2
 
 
 func _draw_vitals(box: VBoxContainer) -> void:
@@ -124,13 +137,18 @@ func _draw_vitals(box: VBoxContainer) -> void:
 	var h := ceilf(_clock.position.y + _clock.size.y)
 	for layer in 3:
 		var pad := 10 - layer * 2
-		var color: Color = [Color("1a1326"),Color("ab7840"),Color("221c30ee")][layer]
+		var color: Color = [Color("1a1326"),Color("d49b51"),Color("1b1920f6")][layer]
 		box.draw_rect(Rect2(-pad,-pad+4,w+pad*2,h+pad*2-8),color)
 		box.draw_rect(Rect2(-pad+4,-pad,w+pad*2-8,4),color)
 		box.draw_rect(Rect2(-pad+4,h+pad-4,w+pad*2-8,4),color)
 	for x in [-5.,w+1.]:
 		for y in [-5.,h+1.]:
-			box.draw_rect(Rect2(x,y,4,4),Color("ffcf77"))
+			var center := Vector2(x+2,y+2)
+			for angle in 4:
+				var axis := Vector2.RIGHT.rotated(angle*PI*.5)
+				box.draw_line(center+axis*3,center+axis*8,Color("573527"),4)
+				box.draw_line(center+axis*3,center+axis*7,Color("fac96f"),2)
+			box.draw_rect(Rect2(x,y,4,4),Color("fff0af"))
 
 
 func _build_vitals() -> void:
@@ -150,6 +168,7 @@ func _build_vitals() -> void:
 		row.add_child(l)
 		var bar := _bar(pair[1])
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_meter_text(bar)
 		row.add_child(bar)
 		box.add_child(row)
 		if pair[0] == "HP":
@@ -162,7 +181,8 @@ func _build_vitals() -> void:
 	_level_label.custom_minimum_size.x = 22
 	xrow.add_child(_level_label)
 	_xp_bar = _bar(Color(0.55, 0.72, 0.95))
-	_xp_bar.custom_minimum_size = Vector2(170, 6)
+	_xp_bar.custom_minimum_size = Vector2(170, 12)
+	_meter_text(_xp_bar)
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	xrow.add_child(_xp_bar)
 	box.add_child(xrow)
@@ -191,6 +211,7 @@ func _build_hotbar() -> void:
 	holder.add_child(_hotbar_name)
 	var panel := PanelContainer.new()
 	var st := UIKit.panel_style(false, 8, 2)
+	st.border_color = Color("dbad60")
 	st.set_content_margin_all(6)
 	panel.add_theme_stylebox_override("panel", st)
 	holder.add_child(panel)
@@ -263,8 +284,16 @@ func _build_top_right() -> void:
 	_top_right = HBoxContainer.new()
 	_top_right.add_theme_constant_override("separation", 8)
 	root.add_child(_top_right)
-	_hint = UIKit.label("", 12, UIKit.TEXT_DIM, true)
-	_hint.text = "[Space] Dodge    [Shift] Sprint    [Tab] Bag    [M] Map    [Esc] Menu"
+	_hint = HBoxContainer.new()
+	_hint.add_theme_constant_override("separation", 6)
+	for pair in [["Space","Dodge"],["Shift","Sprint"],["Tab","Bag"],["M","Map"],["Esc","Menu"]]:
+		var key := UIKit.label(pair[0],12,UIKit.TEXT,true)
+		var style := UIKit.panel_style(false,4,1)
+		style.set_content_margin_all(4)
+		style.shadow_size = 1
+		key.add_theme_stylebox_override("normal",style)
+		_hint.add_child(key)
+		_hint.add_child(UIKit.label(pair[1]+" ",12,Color("fff2d4"),true))
 	_top_right.add_child(_hint)
 
 
@@ -448,6 +477,7 @@ func _on_xp(xp: int, needed: int, level: int) -> void:
 	_level_label.text = "Lv %d" % level
 	_xp_bar.max_value = maxi(needed, 1)
 	_xp_bar.value = xp if needed > 0 else needed
+	_xp_bar.get_node("Amount").text = "%d / %d" % [xp,needed] if needed>0 else "MAX"
 
 
 func _on_level_up(level: int) -> void:
@@ -522,7 +552,7 @@ func _layout() -> void:
 	_notes.position = safe.position + Vector2(18, maxf(204., vs.y * 0.34))
 	_top_right.size = _top_right.get_combined_minimum_size()
 	_top_right.position = Vector2(safe.end.x - _top_right.size.x - 18, safe.position.y + 14)
-	_hint.visible = not Settings.uses_touch_controls()
+	_hint.visible = not Settings.uses_touch_controls() and safe.size.x > 755
 	_position_prompt()
 	if _title_box:
 		_title_box.size = _title_box.get_combined_minimum_size()
@@ -566,6 +596,7 @@ func _process(_d: float) -> void:
 func _set_bar(b: ProgressBar, v: float, m: float) -> void:
 	b.max_value = m
 	b.value = v
+	b.get_node("Amount").text = "%d / %d" % [ceili(v),ceili(m)]
 
 
 func _refresh_hotbar() -> void:

@@ -159,3 +159,7 @@ The Southreach skyline is a distant background quad. `southreach_horizon.gdshade
 Godot generates the tree meshes and painted leaf atlases in `scripts/world/grove.gd`. Trees reuse the original placement data. The forest still uses the baked atlas for small props. The blossom and Mallow sprites are pixel rows in `scripts/frontier/petal_trail.gd`. These additions need no external asset pack or Python bake.
 
 The base environment grid is 24 pixels per metre in `assets/shaders/world_grid.gdshaderinc`. Keep the original texture density for material repeats. Sample at cell centres to preserve physical texture sizes. Perspective and individual tree scaling still affect the number of screen pixels per cell.
+
+## Meadow audio
+
+Run `python3 tools/audio/meadow.py` with NumPy installed to rebuild the four grass step variations, the felt mallet note and the blossom arpeggio. Reimport in Godot after rebuilding. Windstep transposes the single mallet sample through a G major pentatonic scale. The eight-second preview in `docs/audio` sequences the samples for listening and is excluded from game imports.

@@ -14,11 +14,11 @@ shader_type canvas_item;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
 uniform float focus_y = 0.55;        // screen row of the focus plane (0 top .. 1 bottom)
-uniform float focus_band = 0.17;     // half height of the fully sharp band
+uniform float focus_band = 0.28;     // half height of the fully sharp band
 uniform float far_ramp = 0.42;       // distance above the band to reach full far blur
 uniform float near_ramp = 0.34;
-uniform float far_radius = 4.6;      // max blur radius in pixels (scaled by resolution)
-uniform float near_radius = 3.1;
+uniform float far_radius = 2.1;      // max blur radius in pixels (scaled by resolution)
+uniform float near_radius = 1.6;
 uniform float bokeh = 0.6;           // extra weight for bright samples
 uniform float strength = 1.0;
 uniform int taps = 16;               // samples per blurred pixel (quality)
@@ -64,13 +64,18 @@ float shaft_mask(vec2 uv, vec2 px) {
 	vec2 q = floor(uv / (px * 4.0)) * px * 4.0;
 	float aspect = px.y / px.x;
 	vec2 p = vec2(q.x * aspect, q.y);
-	float u = p.x * 0.8 - shaft_dir * p.y * 0.6;      // across the beams
+	float u = p.x * 0.8 + shaft_dir * p.y * 0.6;      // across the beams
 	float t = TIME * 0.035;
 	float b = sin(u * 9.0 + t * 6.0) * 0.5 + sin(u * 23.0 - t * 9.0 + 1.7) * 0.3 + sin(u * 4.0 + t * 3.0) * 0.4;
 	b = smoothstep(0.35, 0.95, b);
 	float fade = 1.0 - smoothstep(0.15, 1.05, q.y);     // beams pour in from the top
-	float s = b * fade;
-	return floor(s * 3.0 + 0.5) / 3.0;
+	// A fan of warm, broken light under the morning or evening canopy.
+	float center = aspect * (shaft_dir < 0.0 ? .26 : .54);
+	float gap = abs(u - center + sin(t*2.)*.025);
+	float fan = 1.0 - smoothstep(.02,.16,gap);
+	float s = max(b*.63,fan) * fade * fade;
+	float slats = .62 + .23*sin(u*123.+t) + .15*sin(u*231.-t);
+	return floor(s * slats * 9.0 + 0.5) / 9.0;
 }
 
 void fragment() {
@@ -103,7 +108,7 @@ void fragment() {
 	}
 	if (shafts > 0.001) {
 		float m = shaft_mask(uv, SCREEN_PIXEL_SIZE) * shafts;
-		outc = 1.0 - (1.0 - outc) * (1.0 - shaft_color.rgb * m * 0.4);   // screen blend
+		outc = 1.0 - (1.0 - outc) * (1.0 - shaft_color.rgb * m * 0.75);   // screen blend
 	}
 	if (grade > 0.001) {
 		outc = mix(outc, grade_color(outc), grade);

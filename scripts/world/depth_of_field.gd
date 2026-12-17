@@ -36,7 +36,7 @@ func _apply_settings() -> void:
 	visible = Settings.depth_of_field or Settings.lighting_effects
 	_mat.set_shader_parameter("strength", clampf(Settings.dof_strength, 0.0, 1.5) if Settings.depth_of_field else 0.0)
 	_mat.set_shader_parameter("grade", 1.0 if Settings.lighting_effects else 0.0)
-	_mat.set_shader_parameter("taps", [8, 10, 16, 24][clampi(Settings.quality, 0, 3)])
+	_mat.set_shader_parameter("taps", [6, 8, 10, 14][clampi(Settings.quality, 0, 3)])
 	if not Settings.lighting_effects:
 		_mat.set_shader_parameter("shafts", 0.0)
 
@@ -48,7 +48,7 @@ func set_sun(day_t: float, night: float, sun_color: Color) -> void:
 	_mat.set_shader_parameter("shaft_color", sun_color.lightened(0.15))
 	# shafts read best with a low sun: morning and late afternoon, none at night
 	var low := 1.0 - absf(day_t - 0.5) * 2.0
-	_sun_low = (1.0 - smoothstep(0.35, 0.8, low)) * (1.0 - night) if day_t > 0.0 and day_t < 1.0 else 0.0
+	_sun_low = (1.0 - smoothstep(0.42, 1.0, low)) * (1.0 - night) if day_t > 0.0 and day_t < 1.0 else 0.0
 
 
 func _process(delta: float) -> void:
@@ -84,6 +84,6 @@ func _update_shafts(delta: float) -> void:
 			f += _fx.sample(p + o).g
 		f /= 5.0
 	# a little light through open meadows too, full beams in the woods
-	var goal := 0.25 + 0.75 * smoothstep(0.1, 0.6, f)
+	var goal := 0.48 + 0.52 * smoothstep(0.1, 0.6, f)
 	_forest = goal if _forest < 0.0 else lerpf(_forest, goal, 1.0 - exp(-2.5 * delta))
 	_mat.set_shader_parameter("shafts", _forest * _sun_low)

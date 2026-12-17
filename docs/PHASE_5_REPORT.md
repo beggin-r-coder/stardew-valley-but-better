@@ -84,3 +84,15 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/g
 The probe checks tree dimensions and mesh reuse, visits all three sites, collects with idle and dodge, retries a claimed reward and reloads the fox unlock. The existing frontier discovery dictionary stores keys petal_0 through petal_2. Older saves start with no petals.
 
 With a display, omit `--headless` and append `-- --shots` to capture the world with the HUD hidden in /tmp/grove_*.png. The capture route stages the completed reward for the last image. Add `--town` after `--shots` to skip the first four views.
+
+## Morning clearing
+
+The camera now uses a continuous 12 m field height at default zoom and a 25.5° pitch. Crown surfaces use eight triangles per spray, down from 32. The High preset uses a 2048-square directional shadow atlas and a 44 m shadow range. Ultra retains the long-range shadows. The grove smoke test also checks a daylight butterfly approach, night reset and meadow sound loading.
+
+For a short opening-scene comparison with a display, run the following after importing. The probe measures 12 rendered frames at 11 am, then takes a second shot at 08:51 with the transient arrival messages hidden. The latter is the README image.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_compatibility --fixed-fps 30 --resolution 1280x720 res://tests/smoke/grove_probe.tscn -- --shots --bench
+```
+
+On Mesa llvmpipe at 1280 × 720 the previous commit submitted 172,984 primitives in 252 draws. The revised scene submitted 149,894 in 275 draws. Timings varied between runs. These counts describe the opening view and do not predict frame rates on a GPU or phone.

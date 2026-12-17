@@ -59,7 +59,7 @@ func run() -> void:
 		add_piece(parent,"wall",Vector3(side*3,0,0),PI/2)
 	await capture("home",site+Vector3(-2,.3,4))
 	game.queue_free()
-	await frames(3)
+	await preload("res://tests/audio_cleanup.gd").drain(get_tree())
 	get_tree().quit()
 
 func add_piece(parent: Node3D,id: String,at: Vector3,angle := 0.) -> void:

@@ -64,9 +64,9 @@ void fragment() {
 	else if (abs(d-lap-.115)<.025 && ripples>.38) col = mix(col,foam.rgb,.58);
 	// Sparse cross glints. Quantize the animation as well as the geometry.
 	vec2 cell = floor(tx/17.);
-	vec2 off = abs(mod(tx,17.)-vec2(8.));
+	vec2 off = abs(mod(tx,17.)-vec2(8.))*vec2(1.,.58);
 	float star = sin(floor(t*10.)*.47 + hash(cell)*62.8);
-	if (d>.18 && hash(cell+9.)>.69 && star>.61 && min(off.x,off.y)<.5 && off.x+off.y<floor(2.9*star))
+	if (d>.18 && hash(cell+9.)>.45 && star>.61 && min(off.x,off.y)<.5 && off.x+off.y<floor(4.4*star))
 		col = sparkle.rgb;
 	ALBEDO = col;
 	ROUGHNESS = 0.35;

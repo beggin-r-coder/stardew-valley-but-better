@@ -1,5 +1,11 @@
 # Verdant Wilds — DashPanda Games (Phase 5)
 
+## Morning in Adventurer’s Clearing
+
+![Morning in the meadow with the gameplay HUD](docs/screenshots/phase5/meadow.png)
+
+Stand still in daylight with ambient life enabled and watch for a golden butterfly. Head south through the wisps to play a five-note sequence, or take the west fork and follow the pink blossoms. [Listen to the footsteps, wisp chain and blossom chime](docs/audio/meadow.wav).
+
 ## Petal Trail
 
 ![Mallow and the adventurer in the clearing](docs/screenshots/phase5/grove_mallow.png)

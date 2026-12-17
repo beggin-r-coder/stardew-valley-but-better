@@ -129,6 +129,7 @@ func setup(owner_game: Game) -> void:
 func _starting_trail() -> void:
 	var land := game.region.content
 	if not land.built: await land.ready_built
+	_plant_meadow(land)
 	petals.install(self,0,land.ground(petals.SITES[0].x,petals.SITES[0].y))
 	var stone := preload("res://scripts/frontier/waystone.gd").new()
 	stone.position = land.ground(-2.7,1.1)
@@ -138,6 +139,31 @@ func _starting_trail() -> void:
 		wisp.setup(game.player,land.ground(pos.x,pos.y))
 		wisp.add_to_group(&"clearing_wisps")
 		add_child(wisp)
+
+# Place drifts of wildflowers on grass, leaving paths and water open.
+# Four batched meshes, with the same exclusion mask as wild vegetation.
+func _plant_meadow(land: RegionContent) -> void:
+	var fx := game.player.get_node("GroundFX") as GroundFX
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7102
+	var flowers := {}
+	var ids := ["flowers_white","flowers_yellow","flowers_purple","flower_pink"]
+	for i in 96:
+		var center := Vector2(rng.randf_range(-11,11),rng.randf_range(-9,12))
+		var id: String = ids[i%ids.size()]
+		for j in rng.randi_range(2,5):
+			var p := center+Vector2(rng.randfn(0,.57),rng.randfn(0,.34))
+			var mask := fx.sample(Vector3(p.x,0,p.y))
+			if mask.r>.17 or mask.b>.1 or mask.a>.1 or mask.g>.5: continue
+			var point := land.ground(p.x,p.y)
+			if point.y>.85 or point.y<-.2: continue
+			if not flowers.has(id): flowers[id] = []
+			flowers[id].append([point,rng.randf_range(.78,1.34)])
+	# Frame the fork outside the walkable tracks. Like the other cover,
+	# these decorative trees yield to a building or plot on their tile.
+	var oaks := [[land.ground(-8.4,4.15),.78],[land.ground(6.65,7.0),.82]]
+	PropBatch.commit(self,{"tree_oak_round":oaks},flowers,0)
+	mask_cover(self)
 
 func wall(parent: Node, p: Vector3, size: Vector3) -> void:
 	var cs := CollisionShape3D.new()
@@ -179,14 +205,15 @@ func refresh_cover() -> void:
 		var def := manager.def_of(rec)
 		if not def: continue
 		var box := manager._record_aabb(rec,def).grow(0.35)
-		if box.end.z<Geography.GATE: continue
+		if box.end.z<Geography.GATE and (box.position.z>13 or box.end.z< -11): continue
 		for x in range(floori(box.position.x),ceili(box.end.x)):
 			for z in range(floori(box.position.z),ceili(box.end.z)):
 				next[Vector2i(x,z)] = true
 	for tile in game.systems.farm.plots:
-		if tile.y>=Geography.GATE: next[tile] = true
+		if tile.y>=Geography.GATE or abs(tile.y)<=13: next[tile] = true
 	if next==exclusion: return
 	exclusion = next
+	mask_cover(self)
 	for root in live.values(): mask_cover(root)
 
 func mask_cover(root: Node) -> void:

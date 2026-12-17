@@ -34,11 +34,25 @@ func run() -> void:
 	game.main_menu.seed_entry.text = "47"
 	game._on_new_game()
 	game.world_time.set_hour(11.)
-	game.hud.root.hide()
+	var bench := "--bench" in OS.get_cmdline_user_args()
+	if not bench: game.hud.root.hide()
 	await frames(6)
 	var f := game.frontier
 	var trail := f.petals
 	var home := game.player.position
+	if bench:
+		await capture("start",home)
+		var start := Time.get_ticks_msec()
+		await frames(12)
+		print("ms/frame ",(Time.get_ticks_msec()-start)/12., " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		game.world_time.set_hour(8.85)
+		game.hud._title_box.hide()
+		game.hud._notes.hide()
+		await capture("meadow",home)
+		game.queue_free()
+		await preload("res://tests/audio_cleanup.gd").drain(get_tree())
+		get_tree().quit()
+		return
 	if shots:
 		if not "--town" in OS.get_cmdline_user_args():
 			await capture("home",home)
@@ -59,6 +73,17 @@ func run() -> void:
 		game.world_time.set_hour(16.5)
 		await capture("mallow",game.region.content.ground(-2.8,6.7)+Vector3.UP*.12)
 	else:
+		var bugs := game.world.get_node("Butterflies") as Butterflies
+		check(not bugs._bugs.is_empty(),"daytime butterflies")
+		if not bugs._bugs.is_empty():
+			for step in 120: bugs._process(.1)
+			var perch: Vector3 = bugs._bugs[0].pos
+			check(perch.distance_to(home+Vector3(.45,1.24,.12))<.2,"butterfly approaches idle hero")
+			bugs.set_night(1.)
+			check(bugs._bugs.is_empty() and bugs._still==0.,"visitor rests at night")
+			bugs.set_night(0.)
+		for event in [&"petals",&"dew",&"footstep"]:
+			check(Sound._stream_for(event)!=null,"meadow sound "+str(event))
 		for id in PixelProps.manifest():
 			if not id.begins_with("tree_"): continue
 			var mesh := PropBatch.Grove.mesh_for(id)
