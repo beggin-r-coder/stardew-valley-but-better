@@ -4,7 +4,7 @@ extends RefCounted
 const SIZE := 32
 const GATE := 38
 const EAST := 144
-const VERSION := 3
+const VERSION := 4
 ## Generator 3 raises the gate rows to meet the clearing's backdrop hills
 ## (see `rim`). Earlier journeys keep their original terrain.
 const RIM_X0 := -78
@@ -64,7 +64,7 @@ func _init(value: int, extent: int, border := PackedFloat32Array(), revision := 
 	width = extent
 	edge = border
 	phase = (value % 10007) * 0.0123
-	if version>=2: guarantee_regions()
+	if version in [2,3]: guarantee_regions()
 
 # If noise omits a rare climate, give it a pocket centred on a western
 # crossroads. The first two rows and the southern story road never move.
@@ -93,7 +93,28 @@ func valid(c: Vector2i) -> bool:
 	var p := center(c)
 	return p.x < EAST and p.x > EAST-width and p.y > GATE and p.y < GATE+width
 
+# Six chunks per climate interval. Warp the coordinates, never the terrain
+# height or the trade routes. The first four inland centres are guaranteed
+# on every preset, with the rest chosen from the world seed.
+func province(p: Vector2) -> int:
+	var z := p.y - GATE
+	var x := p.x + 34.0 * wetness.get_noise_2d(p.x*.42,z*.42)
+	var y := z + 29.0 * warmth.get_noise_2d(p.x*.47,z*.47)
+	# Keep coastal markets on dry land. The last post can be 80 m inland.
+	if p.x < EAST-width+96.0+clampf(x-p.x,-13.,13.): return 5
+	if z < 9.0: return 0
+	if z + clampf((y-z)*.6,-10.,10.) < 31.0 and x < 60.0: return 0
+	if z + clampf(y-z,-14.,14.) < 88.0 and x > -96.0: return 1
+	var col := mini(0,roundi(x/192.))
+	var row := maxi(0,roundi((y-112.)/192.))
+	if row==0 and col==0: return 2
+	if row==0 and col== -1: return 4
+	if row==1 and col==0: return 6
+	if row==1 and col== -1: return 3
+	return [0,1,2,3,4,6][posmod(hash([world_seed,col,row,"province"]),6)]
+
 func biome(p: Vector2) -> int:
+	if version>=4: return province(p)
 	var z := p.y-GATE
 	if z < 27: return 0
 	if p.x < EAST-width+56: return 5
@@ -179,12 +200,34 @@ func rim_at(x: float) -> float:
 func at(p: Vector2) -> Vector3:
 	return Vector3(p.x,height(p.x,p.y),p.y)
 
+# Convolve a four-metre climate grid with a separable tent kernel.
+# The halo comes from global coordinates, including across stream boundaries.
+func ground_colors(base: Vector2) -> PackedColorArray:
+	var rows := PackedColorArray()
+	var result := PackedColorArray()
+	const WEIGHTS := [1.,2.,3.,4.,3.,2.,1.]
+	for j in range(-3,12):
+		var line := PackedColorArray()
+		for i in range(-3,12):
+			line.append(palette[biome(base+Vector2(i*4,j*4))])
+		for i in 9:
+			var tint := Color(0,0,0,0)
+			for k in 7: tint += line[i+k]*float(WEIGHTS[k])
+			rows.append(tint/16.)
+	for j in 9:
+		for i in 9:
+			var tint := Color(0,0,0,0)
+			for k in 7: tint += rows[(j+k)*9+i]*float(WEIGHTS[k])
+			result.append(tint/16.)
+	return result
+
 func sample_color(p: Vector2) -> Color:
-	var tint := Color.BLACK
-	for o in [Vector2(-4,-4),Vector2(4,-4),Vector2(-4,4),Vector2(4,4)]:
-		tint += palette[biome(p+o)]*0.25
-	tint.a = 1.0
-	return tint
+	# Single-point queries use the same tent as the chunk builder.
+	var tint := Color(0,0,0,0)
+	for y in range(-3,4):
+		for x in range(-3,4):
+			tint += palette[biome(p+Vector2(x,y)*4.)]*float((4-absi(x))*(4-absi(y)))
+	return tint/256.
 
 func landmark(c: Vector2i) -> int:
 	if c==Vector2i(-1,1): return LANDMARKS.size()-1
@@ -214,9 +257,7 @@ func generate(c: Vector2i) -> Dictionary:
 	var indices := PackedInt32Array()
 	var base := center(c)-Vector2(16,16)
 	# One extra sample around the cell supplies identical border normals.
-	var swatches := PackedColorArray()
-	for y in 9:
-		for x in 9: swatches.append(sample_color(base+Vector2(x*4,y*4)))
+	var swatches := ground_colors(base)
 	var grid := PackedFloat32Array()
 	for z in range(-1,34):
 		for x in range(-1,34): grid.append(height(base.x+x,base.y+z))
@@ -253,6 +294,7 @@ func generate(c: Vector2i) -> Dictionary:
 	var pond := basin(c)
 	var plants := RandomNumberGenerator.new()
 	plants.seed = hash([world_seed,c,version,"cover"])
+	var cover := PackedByteArray()
 	var count := 580 if version==1 else int(rules.vegetation_candidates)+64
 	for i in count:
 		if version>=2 and i==64: rng = plants
@@ -262,6 +304,10 @@ func generate(c: Vector2i) -> Dictionary:
 		if pond and lake_distance(p,c)<10: continue
 		if version>=2 and (p.distance_to(center(c))<8 and (c.x%3==0 or p.distance_to(center(c)+Vector2(5,-5))<3.5)): continue
 		points.append(p)
+		# Stable seed dispersal softens the tree line without advancing the
+		# generator for resource positions or encounters.
+		var offset := Vector2(sin(p.y*1.73+p.x),cos(p.x*1.39-p.y))*7.
+		cover.append(biome(p+offset))
 	var ground := PackedVector3Array()
 	for pt in points:
 		# Interpolate on the exact triangle used by the height mesh.
@@ -276,7 +322,7 @@ func generate(c: Vector2i) -> Dictionary:
 	var poi := landmark(c) if version>=2 else (int(roll%3) if roll<3 or c==Vector2i(-1,1) else -1)
 	var hostile: bool = roll%2==0 if version==1 else posmod(hash([world_seed,c,"encounter"]),100)<rules.encounter_percent
 	var water := water_grid(verts,float(rules.sea_level)) if lowest < rules.sea_level else {}
-	return {"water":water,"poi":poi,"hostile":hostile,"ground":ground,"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":roll}
+	return {"cover":cover,"water":water,"poi":poi,"hostile":hostile,"ground":ground,"heights":heights,"mesh":arrays,"points":points,"biome":b,"roll":roll}
 
 # Clip water to wet terrain quads, including sections of a meander that cross
 # chunk boundaries. Use identical diagonals and heights for depth and land.

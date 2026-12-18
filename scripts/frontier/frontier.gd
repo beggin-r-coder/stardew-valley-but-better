@@ -1,5 +1,6 @@
 class_name Frontier
 extends Node3D
+const Sanctuary := preload("res://scripts/world/sanctuary.gd")
 ## Terrain chunks own their ephemeral actors. Only changed nodes survive eviction.
 static var IDS := Geography.BIOMES.map(func(b: Resource) -> String: return b.id)
 static var NAMES := Geography.BIOMES.map(func(b: Resource) -> String: return b.post)
@@ -539,7 +540,9 @@ func advance_stage(c: Vector2i) -> void:
 			if c==Vector2i(1,0): waterfall(root)
 		1: populate(root,c,work.data)
 		2:
-			PropBatch.commit(root,work.data.trees,work.data.flowers,work.data.biome)
+			for climate in work.data.batches:
+				var batch: Dictionary = work.data.batches[climate]
+				PropBatch.commit(root,batch.trees,batch.flowers,climate)
 			if not exclusion.is_empty(): mask_cover(root)
 	work.cost += measure_stage(start)
 	work.phase += 1
@@ -595,8 +598,7 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 	elif d.points.size()>=2:
 		wildlife.spawn(b.wildlife.x,d.points[-1])
 		wildlife.spawn(b.wildlife.y,d.points[-2])
-	var trees := {}
-	var flowers := {}
+	var batches := {}
 	var nodes: Array[Vector2] = []
 	var total := 4 if geo.version==1 else int(geo.rules.resource_sites)
 	for i in d.points.size():
@@ -617,8 +619,10 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 			if deltas.has(res.persistent_id): res.apply_save_state(deltas[res.persistent_id])
 			continue
 		if d.ground[i].y <= geo.rules.sea_level: continue
-		var canopy: bool = i < b.density+4
-		var id: String = b.canopy if canopy else b.understory
+		var climate := int(d.cover[i])
+		var flora: Resource = Geography.BIOMES[climate]
+		var canopy: bool = i < flora.density+4
+		var id: String = flora.canopy if canopy else flora.understory
 		var scale: float = 0.72 + 0.12*(i%5)
 		# The clearing's woodland spills over the gate and thins out with
 		# distance, so the frontier starts as a continuation of the same wood.
@@ -632,21 +636,21 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 				woodland = true
 				id = WOODLAND[posmod(hash([c,i,"kind"]),WOODLAND.size())]
 				scale = 0.7 + 0.1*(i%5)
-		var dict := trees if canopy else flowers
+		if not batches.has(climate): batches[climate] = {"trees":{},"flowers":{}}
+		var dict: Dictionary = batches[climate].trees if canopy else batches[climate].flowers
 		if not canopy:
 			var patch := sin(pt.x*.84+sin(pt.y)) + cos(pt.y*1.15+pt.x*.31)
 			if d.ground[i].y < .04:
 				id = "reeds" if i%3==0 else "pebbles"
 			elif i%4 != 0:
 				var style: int = (2 if patch>.65 else 0) + i%2
-				id = GROUNDCOVER[d.biome][style]
-				if d.biome == 3: scale *= .53
-		elif not woodland and i%3 == 0 and d.biome in [0,1,6]:
+				id = GROUNDCOVER[climate][style]
+				if climate == 3: scale *= .53
+		elif not woodland and i%3 == 0 and climate in [0,1,6]:
 			id = "tree_oak_wide" if i%2 else "tree_branchy"
 		if not dict.has(id): dict[id] = []
 		dict[id].append([d.ground[i],scale])
-	d.trees = trees
-	d.flowers = flowers
+	d.batches = batches
 	if is_stop(c):
 		preload("res://scripts/frontier/wayhouse.gd").new().build(root,geo.at(p+Vector2(4.6,-4)),d.biome)
 		ambience(root,"campfire",geo.at(p+Vector2(-3,2)))
@@ -689,15 +693,23 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		root.add_child(door)
 		door.display_name = NAMES[d.biome]+" Caverns"
 		door.used.connect(func(_ex: MineExit) -> void: enter.call_deferred(c))
-		for offset in [-5,-3]: place(root,"ruin_pillar",p+Vector2(offset,-1))
+		Sanctuary.new().build(root,geo.at(p+Vector2(-4,-1)),"arch")
 		place(root,"crystal_deposit",p+Vector2(-4,-1))
 	var guarded := false
 	if d.poi>=0:
 		var entry: Resource = Geography.LANDMARKS[d.poi]
 		var anchor := p+Vector2(5,-5)
 		guarded = entry.guarded
-		for i in entry.props.size():
-			place(root,entry.props[i],anchor+[Vector2.ZERO,Vector2(-1.3,-0.4),Vector2(1.3,-0.4)][i])
+		if entry.id=="monument":
+			for side in [-1,1]:
+				Sanctuary.new().build(root,geo.at(anchor+Vector2(side*1.38,0)),"watcher")
+			place(root,"crystal_deposit",anchor)
+		elif entry.id=="ruin":
+			Sanctuary.new().build(root,geo.at(anchor),"arch")
+			Sanctuary.new().build(root,geo.at(anchor+Vector2(-2.65,.9)),"broken")
+		else:
+			for i in entry.props.size():
+				place(root,entry.props[i],anchor+[Vector2.ZERO,Vector2(-1.3,-0.4),Vector2(1.3,-0.4)][i])
 		root.set_meta("relic",d.poi)
 		var cache := RewardCache.new()
 		cache.persistent_id = "relic_"+key(c)
@@ -726,6 +738,10 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		root.add_child(zone)
 
 func place(root: Node,id: String,p: Vector2) -> void:
+	if id in ["ruin_pillar","ruin_pillar_broken","forest_shrine"]:
+		var kind := "watcher" if id=="forest_shrine" else ("pillar" if id=="ruin_pillar" else "broken")
+		Sanctuary.new().build(root,geo.at(p),kind)
+		return
 	var prop := PixelProp.new()
 	prop.prop_id = id
 	prop.emission = 1.5 if id in ["crystal_deposit","lantern_post","campfire"] else 0.0

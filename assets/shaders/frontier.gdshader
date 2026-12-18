@@ -17,7 +17,7 @@ uniform sampler2D cliff_rock : source_color, filter_nearest, repeat_enable;
 uniform sampler2D forest_floor : source_color, filter_nearest, repeat_enable;
 // The authored clearing ends at gate_z. Near it the frontier borrows the
 // clearing's woodland floor and toon light, then hands over to its own look
-// through a dithered, noise-shaped band instead of a straight line.
+// through a continuous, noise-shaped band instead of a straight line.
 uniform float gate_z = 38.;
 uniform float fringe_depth = 34.;
 varying float fringe;
@@ -80,11 +80,11 @@ void fragment() {
 			col *= vec3(1.42,1.25,.92);
 	}
 	if (fringe > 0.) {
-		// Dither the handover per art pixel, with a ragged, wandering front.
+		// Keep both ends pure. Noise only bends the middle of the transition.
 		vec2 apx = floor(world.xz*ART_GRID);
-		float front = fringe + (vnoise(apx/ART_GRID*.21)-.5)*.62 + (broad-.5)*.3;
-		float pick = grain(floor(apx/2.));
-		if (front > .35 + pick*.3) col = clearing_floor(apx, uv, clamp(front,0.,1.));
+		float bend = (vnoise(apx/ART_GRID*.21)-.5)*.62 + (broad-.5)*.3;
+		float front = smoothstep(0.,1.,fringe + bend*fringe*(1.-fringe));
+		col = mix(col,clearing_floor(apx,uv,front),front);
 		// The clearing's floor is shaded by its baked canopy occlusion.
 		col *= 1. - .12*fringe;
 	}

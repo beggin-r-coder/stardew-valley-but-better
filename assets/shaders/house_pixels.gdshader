@@ -43,7 +43,12 @@ void fragment() {
 		float edge = abs(mod(x,12.)-5.5);
 		float y = mod(p.y,8.);
 		float level = noise_at(vec2(floor(x/12.),row));
-		shade = .79+floor(level*5.)*.08 + .06*n;
+		shade = .74+floor(level*5.)*.091 + .06*n;
+		// Gather lichen in irregular patches near the lower tile courses.
+		vec2 patch_px = floor(world.xz*ART_GRID);
+		float moss = cloud_noise(patch_px/19.) + .18*n;
+		if (moss>.88 && UV.y > UV2.y*.48 && NORMAL.y>0.)
+			base = mix(base,vec3(.24,.38,.082),.52);
 		if (y==0. || edge>5. || (y>=6. && edge>10.-y)) shade *= .38;
 		else if (y==1. || (edge>4. && y<5.)) shade *= .74;
 		else if (y==6. && edge<4. && n>.15) shade *= 1.32;
@@ -62,7 +67,8 @@ void fragment() {
 		if (mod(p.x+p.y,14.)<2.) shade+=.19;
 	} else if (style==5) { // uneven masonry
 		vec2 u = vec2(p.x+floor(p.y/6.)*7.,p.y);
-		shade = .78+.38*noise_at(floor(u/vec2(13.,6.)))+.11*n;
+		shade = .74+.42*noise_at(floor(u/vec2(13.,6.)))+.12*n;
+		if (n<.08) shade *= .75;
 		if (mod(u.x,13.)==0. || mod(u.y,6.)==0.) shade *= .47;
 		else if (mod(u.y,6.)==1.) shade *= 1.18;
 	} else {
