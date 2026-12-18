@@ -165,11 +165,39 @@ func dormer(p: Vector3, half: float, slope: float, accent: Color) -> void:
 	box(boss+Vector3.BACK*.16,Vector3(half*.19,.069,.06),LIGHT,GLASS)
 	box(top+Vector3(0,.14,.23),Vector3(.14,.26,.14),GOLD,0,Basis(Vector3.BACK,PI/4))
 
+# Moss on the cap, with short hanging sprays over the front face.
+func ivy(p: Vector3, lengths: int) -> void:
+	for i in 5:
+		var leaf := p+Vector3((i-2)*.096,.028*sin(2.*i),.022*(i%2))
+		box(leaf,Vector3(.16,.104,.24),Color("92b83f").lightened(.08*(i%3)))
+	for j in lengths:
+		var tip := p+Vector3(.084*sin(j*1.65),-.081*j,.072)
+		box(tip,Vector3(.104,.125,.065),LEAF.lightened(.1*(j%3)),0,Basis(Vector3.BACK,.64))
+
+func standard(p: Vector3) -> void:
+	box(p,Vector3(.85,.068,.076),GOLD)
+	for i in 8:
+		var length := 1.14+.078*mini(i,7-i)
+		var at := p+Vector3((i-3.5)*.078,-.055-length*.5,.015*sin(i*1.8))
+		box(at,Vector3(.08,length,.048),Color("992f40").lightened(.035*(i%3)))
+		box(at-Vector3.UP*length*.5,Vector3(.081,.068,.053),GOLD)
+	box(p+Vector3(0,-.62,.064),Vector3(.25,.25,.04),GOLD,0,Basis(Vector3.BACK,PI*.25))
+	box(p+Vector3(0,-.62,.1),Vector3(.062,.68,.04),CREAM)
+
 func village(w: float,d: float,h: float,door: float,accent: Color,straw: bool,flue: bool,shop: bool) -> void:
-	var rise := minf(3.25,d*.36+.22)
-	roof(Vector3(0,h,-d*.5),w,d,rise,accent,straw)
+	var rise := minf(3.92,d*.43+.32)
+	var slate := accent.lerp(Color("394560"),.32)
+	if straw: slate = accent.lerp(Color("ae733b"),.42)
+	roof(Vector3(0,h,-d*.5),w,d,rise,slate,straw)
+	# A covered threshold, paired knee braces and a projecting gable.
+	box(Vector3(door,2.53,.39),Vector3(2.39,.17,.83),BEAM,WOOD)
+	box(Vector3(door,2.64,.41),Vector3(2.52,.11,.91),slate,TILE)
+	for direction in [-1,1]:
+		box(Vector3(door+.94*direction,2.24,.39),Vector3(.13,.14,.8),OAK,WOOD,Basis(Vector3.RIGHT,-.75))
+		ivy(Vector3(direction*(w*.5-.43),h-.19,.55),6 if direction<0 else 4)
+	if shop: standard(Vector3(w*.5-.39,h-.37,.46))
 	if flue: chimney(Vector3(-w*.31,h+rise+.74,-d*.46))
-	dormer(Vector3(door,h+.09,.36),clampf(w*.165,1.02,1.83),rise/(d*.5),accent)
+	dormer(Vector3(door,h+.09,.36),clampf(w*.195,1.1,2.18),rise/(d*.5),slate)
 	for side in [-1,1]:
 		var x: float = w*.5*side
 		box(Vector3(x-side*.12,.39,.085),Vector3(.49,.78,.36),STONE,BRICK)
@@ -192,7 +220,7 @@ func village(w: float,d: float,h: float,door: float,accent: Color,straw: bool,fl
 	if not shop: lamp(Vector3(door+1.13,1.85,.42))
 
 func stall(accent: Color, snow: bool) -> void:
-	var cover := accent.lerp(Color("d8f2f8"),.55) if snow else accent
+	var cover := accent.lerp(Color("d8f2f8"),.49) if snow else accent.lerp(Color("3b354c"),.36)
 	box(Vector3(0,.16,-1.03),Vector3(3.86,.48,2.91),STONE,BRICK)
 	box(Vector3(0,1.36,-1.03),Vector3(3.7,2.04,2.8),OAK,WOOD)
 	roof(Vector3(0,2.42,-1.03),3.7,2.8,1.16,cover)
@@ -214,8 +242,10 @@ func stall(accent: Color, snow: bool) -> void:
 		var x := (i-4)*.291
 		box(Vector3(x,1.06,.73),Vector3(.17,.21,.17),[Color("4fba95"),Color("bb4250"),Color("9362ad")][i%3])
 		box(Vector3(x,1.2,.73),Vector3(.095,.1,.095),GOLD)
+	for side in [-1,1]:
+		ivy(Vector3(side*1.64,2.15,1.22),4)
 	for i in 14:
-		var dye := accent if i%2 else CREAM
+		var dye := accent.darkened(.16) if (i/2)%2 else Color("e3b77c")
 		var x := (i-6.5)*.262
 		box(Vector3(x,2.21,.8),Vector3(.263,.09,.93),dye,0,Basis(Vector3.RIGHT,.36))
 		box(Vector3(x,1.966,1.215),Vector3(.26,.19,.085),dye)

@@ -55,6 +55,11 @@ func run() -> void:
 		for y in 16:
 			for x in range(-11,5): found[gen.biome(gen.center(Vector2i(x,y)))] = true
 		check(found.size()==7,"missing biome")
+		check(gen.biome(gen.center(Vector2i.ZERO))==0,"Greenwatch woodland")
+		check(gen.biome(gen.center(Vector2i(0,3)))==2,"Rimehold snow")
+		for y in range(102,174,4):
+			for x in range(-56,57,8):
+				check(gen.biome(Vector2(x,Geography.GATE+y))==2,"continuous Frostpeak interior")
 		for width in [512,1024,2048]:
 			var terrain := Geography.new(value,width)
 			var posts := {}
@@ -77,6 +82,9 @@ func run() -> void:
 		var right := gen.generate(Vector2i.RIGHT)
 		var left := gen.generate(Vector2i.ZERO)
 		check(right==gen.generate(Vector2i.RIGHT),"order")
+		check(right.cover.size()==right.points.size(),"one local climate per planting")
+		for j in 33:
+			check(left.mesh[Mesh.ARRAY_COLOR][j*33+32]==right.mesh[Mesh.ARRAY_COLOR][j*33],"continuous colour")
 		for j in 33:
 			check(left.mesh[Mesh.ARRAY_VERTEX][j*33+32]==right.mesh[Mesh.ARRAY_VERTEX][j*33],"edge")
 	await frames(5 if shots else 12)

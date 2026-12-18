@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "chunk_size": 32,
   "sea_level": -0.22,
   "relief_frequency": 0.009,

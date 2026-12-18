@@ -163,7 +163,10 @@ func _apply_light_quality() -> void:
 
 func _build_shrine() -> void:
 	var c := ground(-30.5, -22.0)
-	_prop("forest_shrine", c, 1.0, 0.0)
+	var shrine := _prop("forest_shrine", c, 1.0, 0.0)
+	shrine.hide()
+	preload("res://scripts/world/sanctuary.gd").new().build(self,c,"watcher")
+	preload("res://scripts/world/sanctuary.gd").new().build(self,ground(-30.5,-23.1),"arch")
 	_landmark_light(Color(0.55, 0.95, 0.85), 4.5, 0.9, c + Vector3(0, 0.7, 0.5))
 	var fire: Node3D = load("res://scenes/world/structures/campfire.tscn").instantiate()
 	fire.name = "ShrineCampfire"
