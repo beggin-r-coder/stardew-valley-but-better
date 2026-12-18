@@ -48,6 +48,7 @@ entries = Array[ExtResource("2_r6sb1")]([SubResource("Resource_one8h"), SubResou
 script = ExtResource("6_ag62b")
 id = &"dune_tusk"
 display_name = "Dune Tusk"
+traits = PackedStringArray("double_charge")
 coat = Color(1.0,0.718,0.4,1)
 archetype = 1
 sprite_manifest = "res://assets/characters/enemies/boar_animations.json"

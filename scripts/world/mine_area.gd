@@ -49,6 +49,8 @@ var layout := LAYOUT.duplicate()
 var prefix := "mine"
 var foe := ""
 var challenge := 1.1
+## Multiplies the rock and floor colour (per-climate caverns and vaults).
+var tint := Color.WHITE
 
 func _ready() -> void:
 	add_to_group(&"mine")
@@ -72,6 +74,11 @@ func _build() -> void:
 	bounds = Rect2(origin.x + 2.0, origin.z + 2.0, cols * CELL - 4.0, rows * CELL - 4.0)
 	var rock := BuildMaterials.material("cave_rock")
 	var floor_mat := BuildMaterials.material("cave_floor")
+	if tint != Color.WHITE:
+		rock = rock.duplicate()
+		rock.set_shader_parameter(&"tint", tint)
+		floor_mat = floor_mat.duplicate()
+		floor_mat.set_shader_parameter(&"tint", tint.lerp(Color.WHITE, 0.35))
 	var body := StaticBody3D.new()
 	body.name = "Rock"
 	body.collision_layer = 1

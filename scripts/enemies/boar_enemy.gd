@@ -9,14 +9,20 @@ const CHARGE_TIME := 0.85
 const STUN_TIME := 2.2
 
 var _stunned := false
+## double_charge: whether the follow-up charge is still owed.
+var _second := false
+var _charges := 0
 
 
 func _on_alert() -> void:
+	_charges = 0
 	Sound.play_at(&"enemy_attack", global_position, 0.8)
 
 
 func _wants_attack(p: Player) -> bool:
-	return p != null and _dist <= def.attack_trigger_range and _dist >= 1.6
+	# The follow-up charge turns on the spot, from wherever the first one ended.
+	var reach := def.attack_trigger_range * (2.0 if _charges % 2 == 1 and has_trait("double_charge") else 1.0)
+	return p != null and _dist <= reach and _dist >= 1.6
 
 
 func _chase(delta: float, p: Player) -> void:
@@ -29,6 +35,7 @@ func _chase(delta: float, p: Player) -> void:
 
 func _begin_prepare() -> void:
 	_stunned = false
+	_charges += 1
 	_attack_dir = dir_to(target.global_position) if target else Vector3.FORWARD
 	anim.face_screen(_to_screen(_attack_dir))
 	_play(&"windup", true)
@@ -56,12 +63,23 @@ func _attack_update(_delta: float, _p: Player) -> bool:
 		return true
 	if state_t >= CHARGE_TIME:
 		_desired = Vector3.ZERO
+		_second = has_trait("double_charge") and _charges % 2 == 1
 		return true
 	return false
 
 
+func _next_cooldown() -> float:
+	if _second:
+		_second = false
+		return 0.0
+	return super._next_cooldown()
+
+
 func _recover_time() -> float:
-	return STUN_TIME if _stunned else def.recover_time
+	if _stunned:
+		_charges = 0
+		return STUN_TIME
+	return 0.25 if has_trait("double_charge") and _charges % 2 == 1 else def.recover_time
 
 
 func receive_hit(hit: HitInfo) -> bool:

@@ -120,3 +120,27 @@ XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_co
 - tools/audio/feel.py synthesises the new sounds: chime, land, swish and fell.
 
 This was tuned on Linux with llvmpipe and has not been played on a phone. Judge the spring strength and sound levels by hand. The constants are at the top of scripts/player/movement_feel.gd, and the volume of each sound is in Sound.EVENTS.
+
+## Regional threats, caves and the sealed vault
+
+**Regional traits.** The five regional enemy variants keep their archetype AI and add one behaviour each. Traits are a new field on EnemyDefinition (`traits`, `size`, `boss`, `summons`).
+
+| Enemy | Region | Trait |
+|---|---|---|
+| Rime warden | Frostpeak | `chill`: hits apply *Chilled* (−35 % speed, 3.5 s) |
+| Bog lantern | Mistfen | `split`: bursts into two small offspring; `glow` |
+| Dune tusk | Sunscar | `double_charge`: a second charge follows the first quickly |
+| Tide pearl | Silvercoast | `shell`: takes 30 % damage unless stunned or recovering |
+| Star wisp | Astral grove | `blink`: teleports away after a blast; `glow` |
+
+**Cave variety.** Journeys on generator 3 dress each cavern by biome: iron and the odd crystal in Frostpeak, rubble in Sunscar, flooded pools in Mistfen, tide pools in Silvercoast and crystal light in the Astral Grove. A feature is kept only if every floor tile stays reachable. Rock and floor take a per-biome tint. Older journeys keep their caves.
+
+**The sealed vault.** Offering 3 spirit essence at a seal opens a stair to a 25 × 19 pillared hall. The Vault Warden is a large boar-type boss (520 HP) that double-charges and calls in spirits and slimes at two and one thirds health. A boss bar tracks it. Stun it by baiting its charge into a pillar. The first win grants a spirit charm, iron, crystal and 150 XP; the warden stays defeated and the hall can be revisited. Saving inside the vault reloads inside it.
+
+Door: [sealed](screenshots/phase5/vault_door_sealed.png). Hall: [fight](screenshots/phase5/vault_arena.png). Captured with llvmpipe; the hall is lit by one light and four torches because mobile renderers limit lights per mesh. Difficulty and lighting have not been tried on a phone.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/vault_probe.tscn
+```
+
+Add `-- --shots=DIR` and drop `--headless` to capture screenshots.

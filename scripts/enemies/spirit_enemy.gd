@@ -61,10 +61,35 @@ func _attack_update(_delta: float, _p: Player) -> bool:
 			var info := build_hit(a, hb)
 			info.direction = (_flat(hb.global_position - _attack_point)).normalized()
 			info.knockback = info.direction * a.knockback
-			hb.deliver(info)
+			if hb.deliver(info):
+				_on_hit_landed(hb)
 		hitbox.position = Vector3.ZERO
 		CombatFeel.ring(_attack_point + Vector3(0, 0.3, 0), 0.4)
 		CombatFeel.spark(_attack_point + Vector3(0, 0.5, 0))
 		CombatFeel.shake(Vector3.ZERO, 0.2)
 		Sound.play_at(&"impact", _attack_point, 0.6)
-	return state_t >= 0.45
+	if state_t >= 0.45:
+		if has_trait("blink") and target:
+			_blink()
+		return true
+	return false
+
+
+## Vanish and reappear on the far side of the player, at casting distance.
+func _blink() -> void:
+	var space := get_world_3d().direct_space_state
+	var hit := {}
+	var a0 := _rng.randf() * TAU
+	for k in 8:
+		var a := a0 + k * TAU / 8.0
+		var to := target.global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(KEEP_MIN + 0.5, KEEP_MAX)
+		hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(to + Vector3.UP * 4.0, to + Vector3.DOWN * 6.0, 1))
+		if not hit.is_empty() and _flat(Vector3(hit.position) - home).length() <= territory + 2.0:
+			break
+		hit = {}
+	if hit.is_empty():
+		return
+	CombatFeel.ring(global_position + Vector3(0, 0.4, 0), 0.3)
+	global_position = Vector3(hit.position) + Vector3.UP * 0.2
+	CombatFeel.ring(global_position + Vector3(0, 0.4, 0), 0.3)
+	Sound.play_at(&"dew", global_position, 1.6)

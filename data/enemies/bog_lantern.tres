@@ -40,6 +40,7 @@ entries = Array[ExtResource("2_nmapp")]([SubResource("Resource_i8vg3"), SubResou
 script = ExtResource("6_46vow")
 id = &"bog_lantern"
 display_name = "Bog Lantern"
+traits = PackedStringArray("split", "glow")
 coat = Color(0.718,0.937,0.471,1)
 sprite_manifest = "res://assets/characters/enemies/slime_animations.json"
 max_health = 39.0

@@ -69,6 +69,10 @@ var _rewarded := false
 var _use_nav := false
 ## Steer directly (no navmesh), e.g. in the mine which has no baked navigation.
 var force_direct := false
+## Set on split offspring so they never split again.
+var offspring := false
+var _summoned_at := 0
+const CHILL := preload("res://data/buffs/chilled.tres")
 
 
 ## Call before adding to the tree.
@@ -159,6 +163,20 @@ func _ready() -> void:
 	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bar.visible = false
 	add_child(_bar)
+	visual.scale = Vector3.ONE * def.size
+	if def.boss:
+		# Bosses fight in dim halls: keep the silhouette readable.
+		_mat.set_shader_parameter(&"ambient_boost", 0.8)
+		_mat.set_shader_parameter(&"emission_energy", 0.45)
+	_bar.position.y = def.health_bar_height * def.size
+	if has_trait("glow"):
+		var glow := OmniLight3D.new()
+		glow.light_color = def.coat.lerp(Color.WHITE, 0.25)
+		glow.light_energy = 0.9
+		glow.omni_range = 3.2
+		glow.shadow_enabled = false
+		glow.position.y = 0.6 * def.size
+		visual.add_child(glow)
 	_think_t = _rng.randf() * maxf(def.think_interval, 0.05)  # stagger thinking across enemies
 	_idle_wait = _rng.randf_range(0.5, 2.5)
 	_on_spawned()
@@ -166,6 +184,18 @@ func _ready() -> void:
 
 func _on_spawned() -> void:
 	pass
+
+
+func has_trait(t: String) -> bool:
+	return def != null and t in def.traits
+
+
+## Called for every hit this enemy lands, after the target accepted it.
+func _on_hit_landed(hb: Hurtbox) -> void:
+	if has_trait("chill") and hb.receiver is Player:
+		var p := hb.receiver as Player
+		if p.buffs and p.buffs.apply(CHILL) == "":
+			CombatFeel.text_popup(p.global_position + Vector3(0, 1.6, 0), "Chilled", Color(0.62, 0.9, 1.0))
 
 
 ## The blob shadow always grounds the enemy; a real sprite shadow costs one extra
@@ -328,7 +358,7 @@ func _update_state(delta: float, p: Player) -> void:
 		State.RECOVER:
 			_desired = Vector3.ZERO
 			if state_t >= _recover_time():
-				_cooldown = def.attack_cooldown * _rng.randf_range(0.85, 1.25)
+				_cooldown = _next_cooldown()
 				set_state(State.CHASE if player_ok else State.RETURN)
 		State.HURT:
 			_desired = Vector3.ZERO
@@ -516,6 +546,7 @@ func _sweep(a: AttackDefinition, fwd: Vector3) -> void:
 		var info := build_hit(a, hb)
 		if hb.deliver(info):
 			Sound.play_at(a.impact_sfx, info.position)
+			_on_hit_landed(hb)
 
 
 func build_hit(a: AttackDefinition, hb: Hurtbox) -> HitInfo:
@@ -539,6 +570,12 @@ func build_hit(a: AttackDefinition, hb: Hurtbox) -> HitInfo:
 func receive_hit(hit: HitInfo) -> bool:
 	if state == State.DEAD:
 		return false
+	if has_trait("shell") and state not in [State.RECOVER, State.HURT]:
+		# Shut tight: most of the blow glances off. Strike after it lunges.
+		hit.amount *= 0.3
+		CombatFeel.spark(global_position + Vector3(0, 0.5 * def.size, 0))
+		CombatFeel.text_popup(global_position + Vector3(0, def.health_bar_height * def.size + 0.4, 0), "Clink", Color(0.8, 0.9, 1.0))
+		Sound.play_at(&"stone", global_position, 1.5)
 	var taken := stats.take_damage(hit.amount, hit.crit)
 	if taken <= 0.0:
 		return false
@@ -551,6 +588,11 @@ func receive_hit(hit: HitInfo) -> bool:
 	if stats.is_dead():
 		_die(hit.attacker)
 		return true
+	if has_trait("summon"):
+		var stage := int(floor((1.0 - stats.health / maxf(stats.max_health, 1.0)) * 3.0))
+		if stage > _summoned_at and _summoned_at < 2:
+			_summoned_at = mini(stage, 2)
+			_summon()
 	var armored := def.super_armor_when_attacking and state == State.ATTACK
 	if state == State.PREPARE or (hit.attack and hit.attack.staggers and not armored):
 		set_state(State.HURT)
@@ -567,6 +609,8 @@ func _die(killer: Node) -> void:
 	_desired = Vector3.ZERO
 	_bar.visible = false
 	remove_from_group(&"enemies")
+	if has_trait("split") and not offspring:
+		_split()
 	_play(&"death", true)
 	Sound.play_at(&"defeat", global_position)
 	CombatFeel.ring(global_position + Vector3(0, 0.4, 0))
@@ -575,6 +619,56 @@ func _die(killer: Node) -> void:
 		_grant_rewards(killer as Player)
 		GameEvents.enemy(def.id, killer is Player, global_position)
 	defeated.emit(self)
+
+
+## Two smaller copies burst out where this one fell.
+func _split() -> void:
+	var small := def.duplicate() as EnemyDefinition
+	small.max_health = def.max_health * 0.4
+	small.size = def.size * 0.68
+	small.xp = maxi(1, int(def.xp * 0.25))
+	small.loot = null
+	small.hurtbox_radius = def.hurtbox_radius * 0.75
+	small.body_radius = def.body_radius * 0.75
+	for side in [-1.0, 1.0]:
+		var e: Enemy = get_script().new()
+		e.setup(small, global_position, 6.0, difficulty)
+		e.offspring = true
+		e.force_direct = force_direct
+		for g in [&"mine_enemies", &"vault_enemies"]:
+			if is_in_group(g): e.add_to_group(g)
+		get_parent().add_child(e)
+		e.global_position = global_position + Vector3(side * 0.6, 0.2, 0)
+		e.target = target
+		e.set_state.call_deferred(State.CHASE)
+	CombatFeel.text_popup(global_position + Vector3(0, 1.0, 0), "Split!", Color(0.72, 0.94, 0.47))
+
+
+## Calls allies (summon trait). Uses the archetype script of each ally.
+func _summon() -> void:
+	var ids := def.summons if not def.summons.is_empty() else PackedStringArray(["corrupted_spirit"])
+	for i in 2:
+		var d := load("res://data/enemies/%s.tres" % ids[i % ids.size()]) as EnemyDefinition
+		if d == null: continue
+		var e: Enemy = EncounterZone.ARCHETYPE_SCRIPTS[d.archetype].new()
+		var a := _rng.randf() * TAU
+		var at := global_position + Vector3(cos(a), 0, sin(a)) * 3.0
+		e.setup(d, at, 9.0, difficulty * 0.8)
+		e.force_direct = true
+		for g in [&"mine_enemies", &"vault_enemies"]:
+			if is_in_group(g): e.add_to_group(g)
+		get_parent().add_child(e)
+		e.global_position = at + Vector3.UP * 0.3
+		e.target = target
+		e.set_state.call_deferred(State.CHASE)
+		CombatFeel.ring(at + Vector3(0, 0.3, 0))
+	Sound.play_at(&"enemy_attack", global_position, 0.6)
+	CombatFeel.shake(Vector3.ZERO, 0.3)
+
+
+## Seconds before the next attack may start.
+func _next_cooldown() -> float:
+	return def.attack_cooldown * _rng.randf_range(0.85, 1.25)
 
 
 func _grant_rewards(p: Player) -> void:

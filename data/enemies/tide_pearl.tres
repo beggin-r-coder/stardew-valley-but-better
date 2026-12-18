@@ -40,6 +40,7 @@ entries = Array[ExtResource("2_nmapp")]([SubResource("Resource_i8vg3"), SubResou
 script = ExtResource("6_46vow")
 id = &"tide_pearl"
 display_name = "Tide Pearl"
+traits = PackedStringArray("shell")
 coat = Color(0.549,0.776,1.0,1)
 sprite_manifest = "res://assets/characters/enemies/slime_animations.json"
 max_health = 44.0

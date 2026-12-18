@@ -53,6 +53,7 @@ entries = Array[ExtResource("2_e54ca")]([SubResource("Resource_77rx7"), SubResou
 script = ExtResource("6_l2712")
 id = &"rime_warden"
 display_name = "Rime Warden"
+traits = PackedStringArray("chill")
 coat = Color(0.573,0.918,1.0,1)
 archetype = 2
 sprite_manifest = "res://assets/characters/enemies/spirit_animations.json"

@@ -38,6 +38,9 @@ var last := NONE
 var current := -1
 var cave: MineArea
 var shaft := NONE
+## True while the player is inside a sealed vault's arena (see enter_vault).
+var vault := false
+var boss_bar: BossBar
 var caves := {}
 var mat := ShaderMaterial.new()
 var border := PackedFloat32Array()
@@ -262,9 +265,9 @@ func rain_at(c: Vector2i) -> bool:
 func snapshot() -> Dictionary:
 	capture_shop()
 	for root in live.values(): capture(root)
-	if cave: caves[key(shaft)] = cave.collect_state()
+	if cave and not vault: caves[key(shaft)] = cave.collect_state()
 	return {"uid":world_id,"created":created,"survival":Settings.survival_mode,"packed":packed.duplicate(),"name":world_name,"level":level,"markets":markets.duplicate(true),"version":geo.version,"seed":geo.world_seed,"width":geo.width,"seen":seen.duplicate(),
-		"stops":stops.duplicate(),"pin":key(pin),"changes":deltas.duplicate(true),"caves":caves.duplicate(true),"shaft":key(shaft)}
+		"stops":stops.duplicate(),"pin":key(pin),"changes":deltas.duplicate(true),"caves":caves.duplicate(true),"shaft":key(shaft),"vault":vault}
 
 func drain() -> void:
 	for w in jobs.values(): WorkerThreadPool.wait_for_task_completion(w.task)
@@ -288,6 +291,11 @@ func restore(d: Dictionary) -> void:
 	if cave:
 		cave.free()
 		cave = null
+	if boss_bar:
+		boss_bar.queue_free()
+		boss_bar = null
+	for e in get_tree().get_nodes_in_group(&"vault_enemies"): e.free()
+	vault = false
 	shaft = NONE
 	var width := int(d.get("width",512))
 	if width not in [512,1024,2048]: width = 512
@@ -321,7 +329,8 @@ func restore(d: Dictionary) -> void:
 	if not sys.underground and sys.civ.area == "": game.game_camera.bounds = bounds
 	var entry := parse(d.get("shaft",""))
 	if geo.valid(entry) and game.player.position.y < -20:
-		enter(entry,true)
+		if bool(d.get("vault",false)): enter_vault(entry,true)
+		else: enter(entry,true)
 	else:
 		ensure(geo.cell(game.player.position))
 
@@ -704,6 +713,7 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		cache.loot.entries.append(e)
 		root.add_child(cache)
 		if deltas.has(cache.persistent_id): cache.apply_save_state(deltas[cache.persistent_id])
+		if entry.id == "seal": _vault_door(root,c)
 	if not geo.basin(c) and (d.hostile or guarded or is_shaft(c)):
 		var zone := EncounterZone.new()
 		zone.set_meta("frontier",true)
@@ -732,6 +742,7 @@ func enter(c: Vector2i,loading := false) -> void:
 	cave.prefix = "cavern_"+key(c)
 	cave.challenge = [0.7,1.1,1.45][level]
 	cave.foe = Geography.BIOMES[b].enemy
+	cave.tint = CAVE_TINTS[b]
 	# Carve extra passages, never close a required route.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([geo.world_seed,c])
@@ -755,16 +766,194 @@ func enter(c: Vector2i,loading := false) -> void:
 
 func leave() -> void:
 	if not cave: return
-	caves[key(shaft)] = cave.collect_state()
+	if not vault: caves[key(shaft)] = cave.collect_state()
+	for e in get_tree().get_nodes_in_group(&"vault_enemies"): e.queue_free()
+	if boss_bar:
+		boss_bar.queue_free()
+		boss_bar = null
+	var was_vault := vault
+	vault = false
 	cave.clear_enemies()
 	cave.queue_free()
 	cave = null
 	game.systems.set_underground(false)
 	current = -1
 	ensure(shaft)
-	game.systems._teleport(geo.at(geo.center(shaft)+Vector2(-4,1.7))+Vector3.UP*0.3)
+	var out := geo.center(shaft)+(VAULT_DOOR+Vector2(0,-1.6) if was_vault else Vector2(-4,1.7))
+	game.systems._teleport(geo.at(out)+Vector3.UP*0.3)
 	shaft = NONE
 	last = NONE
+
+# ------------------------------------------------------------------ sealed vaults
+## Offset of the vault door from the cell centre (beside the seal's pillars).
+const VAULT_DOOR := Vector2(5,-7.5)
+const VAULT_PRICE := 3
+const CAVE_TINTS := [Color(1,1,1),Color(1.08,1.0,0.82),Color(0.82,0.92,1.12),Color(1.15,0.92,0.72),Color(0.8,0.95,0.78),Color(0.85,0.97,1.05),Color(0.9,0.8,1.12)]
+const VAULT_ORIGIN := Vector3(-260,-30,-260)
+const VAULT_REWARDS := {"spirit_charm":1,"iron_ingot":4,"crystal":3}
+
+func vault_state(c: Vector2i) -> Dictionary:
+	return deltas.get("vault_"+key(c),{})
+
+func _vault_door(root: Node3D,c: Vector2i) -> void:
+	var door := CivInteractable.new()
+	door.name = "VaultDoor"
+	door.radius = 1.4
+	door.position = geo.at(geo.center(c)+VAULT_DOOR)
+	root.add_child(door)
+	# A low stone doorway sunk into the slope, with a rune light that turns
+	# from violet (sealed) to gold (open).
+	var gate := Node3D.new()
+	gate.name = "VaultGate"
+	gate.position = door.position+Vector3(0,0,-0.9)
+	root.add_child(gate)
+	var stone := BuildMaterials.material("cave_rock").duplicate() as ShaderMaterial
+	stone.set_shader_parameter(&"tint",Color(0.82,0.76,0.95))
+	for part in [[Vector3(-1.05,0.8,0),Vector3(0.5,1.6,0.6)],[Vector3(1.05,0.8,0),Vector3(0.5,1.6,0.6)],[Vector3(0,1.78,0),Vector3(2.7,0.42,0.7)],[Vector3(0,0.04,0.35),Vector3(2.0,0.1,1.0)]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BuildMaterials.box(part[1])
+		mi.material_override = stone
+		mi.position = part[0]
+		gate.add_child(mi)
+	var dark := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.6,1.58)
+	dark.mesh = quad
+	var void_mat := StandardMaterial3D.new()
+	void_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	void_mat.albedo_color = Color(0.03,0.02,0.05)
+	dark.material_override = void_mat
+	dark.position = Vector3(0,0.79,-0.05)
+	gate.add_child(dark)
+	var rune := OmniLight3D.new()
+	rune.name = "Rune"
+	rune.omni_range = 4.5
+	rune.light_energy = 1.3
+	rune.position = Vector3(0,1.2,0.6)
+	gate.add_child(rune)
+	_label_door(door,c)
+	door.activated.connect(func(_n: CivInteractable) -> void: use_vault(c,door))
+
+func _label_door(door: CivInteractable,c: Vector2i) -> void:
+	var st := vault_state(c)
+	door.display_name = "Sealed vault"
+	door.prompt_verb = "Descend into" if st.get("open",false) else "Offer %d Spirit Essence to" % VAULT_PRICE
+	if st.get("beaten",false): door.display_name = "Quiet vault"
+	var rune := door.get_parent().get_node_or_null("VaultGate/Rune") as OmniLight3D
+	if rune: rune.light_color = Color(1.0,0.78,0.4) if st.get("open",false) else Color(0.72,0.45,1.0)
+
+## Opens the seal with an offering, or descends once it is open.
+func use_vault(c: Vector2i,door: CivInteractable = null) -> bool:
+	var st := vault_state(c).duplicate()
+	var inv := game.player.inventory
+	if not st.get("open",false):
+		var have := inv.count_item(&"spirit_essence")
+		if have < VAULT_PRICE:
+			game.player.notify_text("The seal hungers for %d Spirit Essence (you carry %d)." % [VAULT_PRICE,have],true)
+			Sound.play(&"ui_error")
+			return false
+		inv.remove_item(&"spirit_essence",VAULT_PRICE)
+		st["open"] = true
+		deltas["vault_"+key(c)] = st
+		Sound.play(&"discovery")
+		CombatFeel.ring(game.player.global_position+Vector3(0,0.4,0),0.6)
+		CombatFeel.shake(Vector3.ZERO,0.35)
+		game.player.notify_text("The seal breaks. Stairs lead down into the dark.")
+		if door: _label_door(door,c)
+		return true
+	enter_vault(c)
+	return true
+
+## Builds the vault arena: a pillared hall where a charging warden can be
+## baited into stone. The boss returns until it is beaten once.
+func enter_vault(c: Vector2i,loading := false) -> void:
+	if cave: return
+	shaft = c
+	vault = true
+	hydrate(key(c))
+	var b := geo.biome(geo.center(c))
+	cave = MineArea.new()
+	cave.origin = VAULT_ORIGIN
+	cave.prefix = "vault_"+key(c)
+	cave.challenge = [0.75,1.0,1.3][level]
+	cave.layout = vault_layout()
+	cave.tint = Color(0.9,0.86,1.0)
+	add_child(cave)
+	# A pale shaft of light over the hall, so the fight reads in the dark.
+	# One light only: mobile renderers cap lights per mesh, and the hall's
+	# floor strips already see its torches and the player's lantern.
+	for spot in [Vector2i(12,9)]:
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.78,0.7,1.0)
+		glow.light_energy = 3.2
+		glow.omni_range = 14.0
+		glow.omni_attenuation = 0.6
+		glow.position = MineArea.cell_center(spot.x,spot.y)+Vector3(0,2.6,0)
+		cave.add_child(glow)
+	cave.exit_interact.used.connect(func(_ex: MineExit) -> void: leave.call_deferred())
+	game.systems.set_underground(true)
+	game.game_camera.bounds = cave.bounds
+	game.hud._region.text = NAMES[b]+" Vault"
+	if not loading: game.systems._teleport(cave.spawn_point)
+	if vault_state(c).get("beaten",false):
+		game.hud.show_title(NAMES[b]+" Vault","The hall is quiet now")
+		return
+	var def := load("res://data/enemies/vault_warden.tres") as EnemyDefinition
+	var boss: Enemy = EncounterZone.ARCHETYPE_SCRIPTS[def.archetype].new()
+	var at := VAULT_ORIGIN+MineArea.cell_center(12,10)+Vector3(0,0.4,0)
+	boss.setup(def,at,30.0,cave.challenge)
+	boss.force_direct = true
+	boss.name = "VaultWarden"
+	boss.add_to_group(&"vault_enemies")
+	game.world.add_child(boss)
+	boss.global_position = at
+	boss.defeated.connect(func(_e: Enemy) -> void: _vault_won(c))
+	boss_bar = BossBar.new()
+	add_child(boss_bar)
+	boss_bar.track(boss)
+	game.hud.show_title("Vault Warden","Bait its charge into the pillars")
+
+func _vault_won(c: Vector2i) -> void:
+	var st := vault_state(c).duplicate()
+	if st.get("beaten",false): return
+	st["beaten"] = true
+	st["open"] = true
+	deltas["vault_"+key(c)] = st
+	var got := []
+	for id in VAULT_REWARDS:
+		var item := Registry.get_item(StringName(id))
+		if item == null: continue
+		var left := game.player.inventory.add_item(item,VAULT_REWARDS[id])
+		if left > 0 and cave: WorldDrop.spawn(game.world,item,left,game.player.global_position,RandomNumberGenerator.new())
+		got.append("%d %s" % [VAULT_REWARDS[id],item.display_name])
+	game.player.progression.add_once_xp(150,"vault_"+key(c),"discovery")
+	Sound.play(&"level_up")
+	game.hud.show_title("Vault Warden defeated",", ".join(got))
+
+static func vault_layout() -> Array:
+	var rows := []
+	for z in 19:
+		var row := ""
+		for x in 25:
+			row += "#" if x==0 or z==0 or x==24 or z==18 else "."
+		rows.append(row)
+	# Stone pillars: a charge that meets one stuns the warden.
+	for p in [Vector2i(6,6),Vector2i(18,6),Vector2i(6,13),Vector2i(18,13),Vector2i(12,4),Vector2i(12,15)]:
+		for dz in 2:
+			for dx in 2:
+				var row: String = rows[p.y+dz]
+				row[p.x+dx] = "#"
+				rows[p.y+dz] = row
+	# Four corner torches: with the hall light, the warden's glow and the
+	# lantern that stays within the 8 lights a mobile renderer allows per mesh.
+	for p in [Vector2i(3,2),Vector2i(21,2),Vector2i(3,16),Vector2i(21,16)]:
+		var row: String = rows[p.y]
+		row[p.x] = "T"
+		rows[p.y] = row
+	var first: String = rows[1]
+	first[1] = "S"
+	rows[1] = first
+	return rows
 
 func travel(c: Vector2i) -> bool:
 	if switching or game.player.is_in_combat_action() or game.player.threat_nearby(9.0) or game.systems.underground or game.systems.civ.area!="" or game.player.is_busy() or game.player.is_dead(): return false

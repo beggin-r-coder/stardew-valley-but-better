@@ -372,7 +372,47 @@ func cavern(c: Vector2i) -> Array:
 	rows[13][24]="K"
 	rows[13][11]="w"
 	rows[13][12]="w"
+	if version>=3: return dress_cavern(rows,biome(center(c)),rng)
 	return rows
+
+## Generator 3 gives each climate's caverns their own character. Features go
+## only on open floor away from the ladder, and are dropped again if they would
+## cut any part of the cavern off.
+const CAVE_FEATURES := [
+	{"s":3,"R":2},            # Verdant: stone and fallen rock
+	{"s":2,"C":2,"R":1},      # Golden Meadows: copper seams
+	{"I":3,"K":1,"R":2},      # Frostpeak: iron, the odd crystal
+	{"R":6,"C":2},            # Sunscar: collapsed, sandy rubble
+	{"w":10,"c":1},           # Mistfen: flooded pools
+	{"w":6,"s":2},            # Silvercoast: tide pools
+	{"K":4,"T":2}             # Astral Grove: crystal light
+]
+
+func dress_cavern(rows: Array,b: int,rng: RandomNumberGenerator) -> Array:
+	var plain := rows.duplicate()
+	var dressed := rows.duplicate()
+	var spec: Dictionary = CAVE_FEATURES[clampi(b,0,CAVE_FEATURES.size()-1)]
+	for ch in spec:
+		var placed := 0
+		var tries := 0
+		while placed < int(spec[ch]) and tries < 200:
+			tries += 1
+			var y := rng.randi_range(1,dressed.size()-2)
+			var x := rng.randi_range(1,(dressed[0] as String).length()-2)
+			var row: String = dressed[y]
+			if row[x] != "." or Vector2i(x,y).distance_to(Vector2i(4,4)) < 4: continue
+			if ch == "w":
+				# Pools grow in pairs so they read as water, not puddles.
+				if row[x+1] != ".": continue
+				row[x+1] = "w"
+			row[x] = ch
+			dressed[y] = row
+			if not connected(dressed):
+				dressed[y] = plain[y]
+				continue
+			plain = dressed.duplicate()
+			placed += 1
+	return dressed
 
 static func connected(rows: Array) -> bool:
 	var visited := {}

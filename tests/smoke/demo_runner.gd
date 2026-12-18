@@ -297,7 +297,10 @@ func _run() -> void:
 			ruins = d
 	check(ruins != null and ruins.is_discovered, "stone ruins discovered")
 	check(p().progression.has_claimed("discover_discover_stone_ruins"), "discovery XP claimed once")
-	# leave and come back: the title and XP must not repeat
+	# leave and come back: the title and XP must not repeat. Measure from here:
+	# the boar fight sometimes drifts into the ruins and discovers them first.
+	lvl_before = p().progression.level
+	xp_before = p().progression.xp
 	game.teleport("Bridge")
 	await wait(1.0)
 	game.teleport("Ruins")
@@ -307,7 +310,8 @@ func _run() -> void:
 	await shot("d07_ruins_title")
 	var cache: RewardCache = null
 	for c in get_tree().get_nodes_in_group(&"persistent"):
-		if c is RewardCache and (c as RewardCache).persistent_id != "seed_box":
+		# By id: frontier landmark caches can be loaded too, in any group order.
+		if c is RewardCache and (c as RewardCache).persistent_id == "ruin_cache":
 			cache = c
 	check(cache != null, "reward cache exists")
 	if cache:

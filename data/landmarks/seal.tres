@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "seal"
 label = "Sealed vault"
-hint = "The vault is sealed. No passage lies beyond these stones."
+hint = "An old seal. It hungers for spirit essence."
 props = PackedStringArray("boulder_a","ruin_pillar","ruin_pillar")
 loot = "spirit_essence"
 guarded = true

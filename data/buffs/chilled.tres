@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuffDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/buff_definition.gd" id="1_f16te"]
+
+[resource]
+script = ExtResource("1_f16te")
+id = &"chilled"
+display_name = "Chilled"
+description = "Frost slows your steps."
+color = Color(0.62, 0.9, 1, 1)
+group = &"chill"
+duration = 3.5
+stat_bonuses = {
+"speed": -0.35
+}

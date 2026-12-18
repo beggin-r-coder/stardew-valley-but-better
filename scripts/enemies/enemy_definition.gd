@@ -43,6 +43,23 @@ enum Archetype { SLIME, BOAR, SPIRIT }
 @export var xp := 10
 @export var loot: LootTable
 
+@export_group("Traits")
+## Regional behaviours layered on the archetype (see Enemy):
+##   chill        hits slow the player for a few seconds
+##   split        bursts into two smaller copies on death
+##   shell        takes little damage unless struck while recovering or staggered
+##   blink        relocates around the player after each cast
+##   double_charge  follows a charge with a second, quicker one
+##   glow         carries its own small light
+##   summon       calls allies at 2/3 and 1/3 health
+@export var traits: PackedStringArray = []
+## Visual scale (bosses, split offspring). Hurtbox and body come from the
+## fields below and are not scaled.
+@export var size := 1.0
+@export var boss := false
+## Enemy ids summoned by the "summon" trait.
+@export var summons: PackedStringArray = []
+
 @export_group("Look")
 @export var hit_flash_color := Color(1, 1, 1)
 @export var shadow_size := Vector2(0.8, 0.42)

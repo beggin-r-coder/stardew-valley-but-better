@@ -53,6 +53,7 @@ entries = Array[ExtResource("2_e54ca")]([SubResource("Resource_77rx7"), SubResou
 script = ExtResource("6_l2712")
 id = &"star_wisp"
 display_name = "Star Wisp"
+traits = PackedStringArray("blink", "glow")
 coat = Color(0.871,0.561,1.0,1)
 archetype = 2
 sprite_manifest = "res://assets/characters/enemies/spirit_animations.json"
