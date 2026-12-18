@@ -133,7 +133,7 @@ This was tuned on Linux with llvmpipe and has not been played on a phone. Judge 
 | Tide pearl | Silvercoast | `shell`: takes 30 % damage unless stunned or recovering |
 | Star wisp | Astral grove | `blink`: teleports away after a blast; `glow` |
 
-**Cave variety.** Journeys on generator 3 dress each cavern by biome: iron and the odd crystal in Frostpeak, rubble in Sunscar, flooded pools in Mistfen, tide pools in Silvercoast and crystal light in the Astral Grove. A feature is kept only if every floor tile stays reachable. Rock and floor take a per-biome tint. Older journeys keep their caves.
+**Cave variety.** Journeys on generator 3 or later dress each cavern by biome: iron and the odd crystal in Frostpeak, rubble in Sunscar, flooded pools in Mistfen, tide pools in Silvercoast and crystal light in the Astral Grove. A feature is kept only if every floor tile stays reachable. Rock and floor take a per-biome tint. Older journeys keep their caves.
 
 **The sealed vault.** Offering 3 spirit essence at a seal opens a stair to a 25 × 19 pillared hall. The Vault Warden is a large boar-type boss (520 HP) that double-charges and calls in spirits and slimes at two and one thirds health. A boss bar tracks it. Stun it by baiting its charge into a pillar. The first win grants a spirit charm, iron, crystal and 150 XP; the warden stays defeated and the hall can be revisited. Saving inside the vault reloads inside it.
 
