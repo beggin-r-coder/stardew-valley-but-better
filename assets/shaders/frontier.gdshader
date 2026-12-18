@@ -14,9 +14,42 @@ float grain(vec2 p) {
 }
 varying vec3 slope;
 uniform sampler2D cliff_rock : source_color, filter_nearest, repeat_enable;
+uniform sampler2D forest_floor : source_color, filter_nearest, repeat_enable;
+// The authored clearing ends at gate_z. Near it the frontier borrows the
+// clearing's woodland floor and toon light, then hands over to its own look
+// through a dithered, noise-shaped band instead of a straight line.
+uniform float gate_z = 38.;
+uniform float fringe_depth = 34.;
+varying float fringe;
 void vertex() {
 	world = VERTEX;
 	slope = NORMAL;
+	fringe = 1. - smoothstep(0., fringe_depth, VERTEX.z - gate_z);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),mix(grain(i+vec2(0,1)),grain(i+vec2(1,1)),f.x),f.y);
+}
+// The clearing terrain's palette: sun-dappled turf, forest litter and bare
+// soil in broad patches. Mirrors terrain.gdshader closely enough to meet it.
+vec3 clearing_floor(vec2 px, vec2 uv, float depth) {
+	vec2 pos = (px+.5)/ART_GRID;
+	float n = grain(px)-.5;
+	float patches = vnoise(pos*2.3)-.5;
+	float mv = vnoise(pos*.1)*.56 + vnoise(pos*.35)*.44 - .5;
+	float sun = clamp(.55 + mv*1.35 + patches*.25 + n*.12,0.,1.);
+	vec3 green = mix(vec3(.43,.62,.66),vec3(1.22,1.03,.65),sun);
+	// Litter and soil thin out with distance from the clearing. Their edges
+	// break up per art pixel the way the clearing's splat edges do.
+	float rough = (patches*.72 + (grain(floor(px/3.))-.5)*.43 + n*.42)*.4;
+	float litter = vnoise(pos*.42+7.1)*.7 + vnoise(pos*1.3)*.3 + rough;
+	float soil = vnoise(pos*.55+31.4)*.6 + vnoise(pos*1.9+3.)*.4 + rough;
+	vec3 col = texture(grass,uv).rgb*green;
+	if (litter > .72 - depth*.42) col = texture(forest_floor,uv).rgb*green;
+	if (soil > .9 - depth*.2) col = path_soil(texture(dirt_path,uv).rgb,px);
+	return col*(1.+mv*.18);
 }
 float patch(vec2 xy) {
 	vec2 uv = smoothstep(vec2(0.),vec2(1.),fract(xy));
@@ -45,6 +78,15 @@ void fragment() {
 		if(d.y>=1. && d.y<=2.) col *= .64;
 		if((abs(d.x+3.)<1.5 && d.y>=-1. && d.y<2.) || (abs(d.x)<1.5 && d.y<1.) || (d.x>=2. && d.y==-1.))
 			col *= vec3(1.42,1.25,.92);
+	}
+	if (fringe > 0.) {
+		// Dither the handover per art pixel, with a ragged, wandering front.
+		vec2 apx = floor(world.xz*ART_GRID);
+		float front = fringe + (vnoise(apx/ART_GRID*.21)-.5)*.62 + (broad-.5)*.3;
+		float pick = grain(floor(apx/2.));
+		if (front > .35 + pick*.3) col = clearing_floor(apx, uv, clamp(front,0.,1.));
+		// The clearing's floor is shaded by its baked canopy occlusion.
+		col *= 1. - .12*fringe;
 	}
 	float road = coverage(UV.x,wobble*.65);
 	if (road>0.) {
@@ -75,5 +117,8 @@ void fragment() {
 }
 void light() {
 	float cloud = LIGHT_IS_DIRECTIONAL ? cloud_light(world) : 1.;
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * max(dot(NORMAL,LIGHT),0.) * cloud / PI;
+	float ndl = max(dot(NORMAL,LIGHT),0.);
+	// The clearing's two-band toon response, faded out with the fringe.
+	float band = ndl < 0.12 ? ndl * 0.6 : (ndl < 0.55 ? 0.55 : 1.0) * ndl + 0.1;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * mix(ndl, band*1.15, fringe) * cloud / PI;
 }

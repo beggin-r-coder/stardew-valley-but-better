@@ -41,6 +41,7 @@ var shaft := NONE
 var caves := {}
 var mat := ShaderMaterial.new()
 var border := PackedFloat32Array()
+var rim := PackedFloat32Array()
 var peak_us := 0
 var integrations := 0
 var sum_us := 0
@@ -86,7 +87,7 @@ func setup(owner_game: Game) -> void:
 	water_material.shader = preload("res://assets/shaders/water.gdshader")
 	water_material.set_shader_parameter("signed_depth",true)
 	mat.shader = preload("res://assets/shaders/frontier.gdshader")
-	for id in ["grass","dirt_path","riverbank","cliff_rock"]:
+	for id in ["grass","dirt_path","riverbank","cliff_rock","forest_floor"]:
 		mat.set_shader_parameter(id,load("res://assets/textures/terrain/%s.png"%id))
 	var shape := game.region.get_node("Terrain/TerrainCollision").shape as HeightMapShape3D
 	if shape:
@@ -96,6 +97,7 @@ func setup(owner_game: Game) -> void:
 	# Keep the river and cliff edges enclosed on either side of the pass.
 	for side in [-1,1]:
 		wall(walls,Vector3(side*26,2,36),Vector3(36,18,6))
+	rim = _rim_profile(game.region.get_node("Backdrop"))
 	# Trim the old decorative southern hills from the backdrop.
 	for child in game.region.get_node("Backdrop").get_children():
 		if child is MultiMeshInstance3D and child.get_aabb().position.z >= 20:
@@ -125,6 +127,31 @@ func setup(owner_game: Game) -> void:
 	add_child(sign)
 	restore({})
 	_starting_trail.call_deferred()
+
+# Height along z=GATE every metre from Geography.RIM_X0: the clearing's last
+# heightmap row where it exists, the backdrop hills' gate row beside it.
+func _rim_profile(backdrop: Node) -> PackedFloat32Array:
+	var samples := {}
+	for child in backdrop.get_children():
+		if not child is MeshInstance3D: continue
+		var v: PackedVector3Array = (child as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for p in v:
+			if absf(p.z-Geography.GATE) < 0.05: samples[p.x] = p.y
+	var xs := samples.keys()
+	xs.sort()
+	var out := PackedFloat32Array()
+	if xs.size() < 2 or border.is_empty(): return out
+	var j := 0
+	for i in 161:
+		var x := float(Geography.RIM_X0+i)
+		if x >= -40 and x <= 44:
+			out.append(border[roundi((x+40)*2)]*0.5)
+			continue
+		while j < xs.size()-2 and float(xs[j+1]) < x: j += 1
+		var a: float = xs[j]
+		var b: float = xs[j+1]
+		out.append(lerpf(samples[a],samples[b],clampf((x-a)/maxf(b-a,0.001),0,1)))
+	return out
 
 func _starting_trail() -> void:
 	var land := game.region.content
@@ -265,6 +292,7 @@ func restore(d: Dictionary) -> void:
 	var width := int(d.get("width",512))
 	if width not in [512,1024,2048]: width = 512
 	geo = Geography.new(int(d.get("seed",1729)),width,border,int(d.get("version",1)))
+	geo.rim = rim
 	world_id = d.get("uid","")
 	if world_id.is_empty(): world_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	created = int(d.get("created",Time.get_unix_time_from_system()))
@@ -514,6 +542,9 @@ func advance_stage(c: Vector2i) -> void:
 
 
 # Cluster companion plants in patches instead of repeating one sprite per cell.
+## Trees of the authored clearing, reused near the gate (see populate).
+const WOODLAND := ["tree_pine_tall","tree_oak_round","tree_pine_small","tree_oak_big","tree_autumn","tree_cypress","tree_oak_tall","tree_pine_tall"]
+const WOODLAND_REACH := 46.0
 const GROUNDCOVER := [
 	["grass_clover", "fern", "flowers_white", "flowers_purple"],
 	["grass_wide", "grass_tall", "flowers_yellow", "flowers_red"],
@@ -578,9 +609,21 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 			continue
 		if d.ground[i].y <= geo.rules.sea_level: continue
 		var canopy: bool = i < b.density+4
-		var dict := trees if canopy else flowers
 		var id: String = b.canopy if canopy else b.understory
 		var scale: float = 0.72 + 0.12*(i%5)
+		# The clearing's woodland spills over the gate and thins out with
+		# distance, so the frontier starts as a continuation of the same wood.
+		var near := 1.0-smoothstep(0.0,WOODLAND_REACH,pt.y-Geography.GATE)
+		var woodland := false
+		if near > 0.0:
+			var roll := float(posmod(hash([geo.world_seed,c,i,"woodland"]),1000))*0.001
+			if roll < near*near*0.32:
+				canopy = true
+			if canopy and roll < near*0.85:
+				woodland = true
+				id = WOODLAND[posmod(hash([c,i,"kind"]),WOODLAND.size())]
+				scale = 0.7 + 0.1*(i%5)
+		var dict := trees if canopy else flowers
 		if not canopy:
 			var patch := sin(pt.x*.84+sin(pt.y)) + cos(pt.y*1.15+pt.x*.31)
 			if d.ground[i].y < .04:
@@ -589,7 +632,7 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 				var style: int = (2 if patch>.65 else 0) + i%2
 				id = GROUNDCOVER[d.biome][style]
 				if d.biome == 3: scale *= .53
-		elif i%3 == 0 and d.biome in [0,1,6]:
+		elif not woodland and i%3 == 0 and d.biome in [0,1,6]:
 			id = "tree_oak_wide" if i%2 else "tree_branchy"
 		if not dict.has(id): dict[id] = []
 		dict[id].append([d.ground[i],scale])

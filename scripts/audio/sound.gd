@@ -28,6 +28,10 @@ const EVENTS := {
 	&"level_up": {"files": ["sfx/level_up"], "bus": "SFX", "db": -5.0, "pitch": 0.0},
 	&"discovery": {"files": ["sfx/discovery"], "bus": "SFX", "db": -6.0, "pitch": 0.0},
 	&"rest": {"files": ["sfx/rest"], "bus": "SFX", "db": -7.0, "pitch": 0.0},
+	&"chime": {"files": ["sfx/chime"], "bus": "SFX", "db": -17.0, "pitch": 0.0},
+	&"land": {"files": ["sfx/land"], "bus": "SFX", "db": -12.0, "pitch": 0.1},
+	&"swish": {"files": ["sfx/swish"], "bus": "SFX", "db": -19.0, "pitch": 0.12},
+	&"fell": {"files": ["sfx/fell"], "bus": "SFX", "db": -8.0, "pitch": 0.06},
 	&"ui_click": {"files": ["ui/ui_click"], "bus": "UI", "db": -10.0, "pitch": 0.06},
 	&"ui_open": {"files": ["ui/ui_open"], "bus": "UI", "db": -10.0, "pitch": 0.04},
 	&"ui_close": {"files": ["ui/ui_close"], "bus": "UI", "db": -10.0, "pitch": 0.04},
@@ -42,6 +46,12 @@ var _pool2d: Array[AudioStreamPlayer] = []
 var _pool3d: Array[AudioStreamPlayer3D] = []
 var _music: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
+## Consecutive pickups climb a major pentatonic scale, then settle back
+## after a short pause. Gathering a cluster plays a little melody.
+const CHAIN_STEPS := [1.0, 1.125, 1.25, 1.5, 1.6667, 2.0, 2.25, 2.5]
+const CHAIN_WINDOW_MS := 1600
+var chain_step := 0
+var _chain_at := -100000
 
 
 func _ready() -> void:
@@ -101,6 +111,21 @@ func play_at(event: StringName, position: Vector3, pitch_scale: float = 1.0, db_
 	p.global_position = position
 	p.pitch_scale = pitch_scale * (1.0 + _rng.randf_range(-e.pitch, e.pitch))
 	p.play()
+
+
+## Pitch for the next link of the pickup chain (resets after CHAIN_WINDOW_MS).
+func chain_pitch() -> float:
+	var now := Time.get_ticks_msec()
+	chain_step = chain_step + 1 if now - _chain_at < CHAIN_WINDOW_MS else 0
+	_chain_at = now
+	return CHAIN_STEPS[mini(chain_step, CHAIN_STEPS.size() - 1)]
+
+
+## The pickup sound plus a soft bell, both on the chain's current note.
+func play_chain() -> void:
+	var p := chain_pitch()
+	play(&"pickup", 0.95 + (p - 1.0) * 0.12)
+	play(&"chime", p)
 
 
 func play_music(path: String, fade: float = 2.0) -> void:

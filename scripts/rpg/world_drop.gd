@@ -126,7 +126,7 @@ func try_collect(p: Player) -> int:
 	quantity -= got
 	if got > 0:
 		p.notify_text("+%d %s" % [got, item.display_name], false, item.icon)
-		Sound.play(&"pickup", 1.05)
+		Sound.play_chain()
 		p.on_item_picked_up(item, got)
 	if quantity <= 0:
 		_collected = true

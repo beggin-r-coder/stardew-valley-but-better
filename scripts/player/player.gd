@@ -51,6 +51,7 @@ var hitbox: Hitbox
 var hurtbox: Hurtbox
 var windstep := preload("res://scripts/player/windstep.gd").new()
 var input_buffer := InputBuffer.new()
+var feel: MovementFeel
 var camera: Camera3D
 var input_enabled := true
 var combo_step_hint := 0
@@ -76,6 +77,9 @@ func _ready() -> void:
 		inventory = Inventory.new(inventory_capacity, hotbar_size)
 	_body_mat = body_sprite.material_override as ShaderMaterial
 	movement.setup(self)
+	feel = MovementFeel.new()
+	feel.setup(self)
+	add_child(feel)
 	progression = Progression.new()
 	progression.name = "Progression"
 	add_child(progression)

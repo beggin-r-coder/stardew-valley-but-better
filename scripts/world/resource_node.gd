@@ -163,7 +163,9 @@ func get_focus_point() -> Vector3:
 
 
 func play_hit_feedback(player: Node) -> void:
-	Sound.play_at(data.gather_sound, global_position)
+	# Each strike lands a touch higher, so the last blow is anticipated.
+	var rise := 1.0 + 0.16 * (1.0 - strike_fraction()) if uses_strikes() else 1.0
+	Sound.play_at(data.gather_sound, global_position, rise)
 	var h := 0.35 if data.collision_height < 1.5 else 0.9
 	Effects.burst(self, global_position + Vector3(0, h, 0), data.particle_color, 12 if uses_strikes() else 10)
 	if sprite:
@@ -183,6 +185,20 @@ func play_hit_feedback(player: Node) -> void:
 		else:
 			sprite.scale = Vector3(1.06, 0.92, 1.0)
 			tw.tween_property(sprite, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Gathering rhythm: harvests in quick succession build a streak, marked with
+## a popup and a brighter burst. Cosmetic only, so yields stay balanced.
+const RHYTHM_WINDOW_MS := 9000
+static var rhythm := 0
+static var _rhythm_at := -100000
+
+
+static func note_rhythm() -> int:
+	var now := Time.get_ticks_msec()
+	rhythm = rhythm + 1 if now - _rhythm_at < RHYTHM_WINDOW_MS else 1
+	_rhythm_at = now
+	return rhythm
 
 
 func _on_completed(player: Node) -> void:
@@ -209,7 +225,20 @@ func _on_completed(player: Node) -> void:
 			CombatFeel.text_popup(global_position + Vector3(0, 1.0, 0), data.ore_item.display_name, Color(0.95, 0.75, 0.45))
 	p.progression.add_repeatable_xp(int(p.progression.table.xp_rewards.get(String(data.xp_kind), 2)),
 		"gather_%s" % data.id, String(data.xp_kind))
-	Sound.play(&"pickup")
+	Sound.play_chain()
+	var streak := note_rhythm()
+	if streak >= 3:
+		var warm := Color(0.72, 0.95, 0.62).lerp(Color(1.0, 0.86, 0.45), clampf((streak - 3) / 9.0, 0.0, 1.0))
+		CombatFeel.text_popup(global_position + Vector3(0, 1.35, 0), "Rhythm ×%d" % streak, warm)
+		if streak % 5 == 0:
+			CombatFeel.ring(global_position + Vector3(0, 0.3, 0))
+			Sound.play_at(&"dew", global_position, 1.0 + minf(streak, 20) * 0.02)
+	if uses_strikes():
+		# The node gives way: a short settle, a deep knock and a nudge.
+		Sound.play_at(&"fell", global_position)
+		CombatFeel.hitstop(0.045)
+		if player is Node3D:
+			CombatFeel.shake(global_position - (player as Node3D).global_position, 0.18)
 	harvests_left -= 1
 	if is_depleted():
 		_schedule_regrowth()

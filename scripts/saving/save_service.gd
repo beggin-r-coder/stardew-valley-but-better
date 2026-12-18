@@ -214,7 +214,7 @@ static func validate(data: Variant) -> bool:
 		if not d.frontier is Dictionary: return false
 		var f: Dictionary = d.frontier
 		if typeof(f.get("width")) not in [TYPE_FLOAT,TYPE_INT]: return false
-		if typeof(f.get("version")) not in [TYPE_FLOAT,TYPE_INT] or int(f.version) not in [1,2] or int(f.width) not in [512,1024,2048]: return false
+		if typeof(f.get("version")) not in [TYPE_FLOAT,TYPE_INT] or (int(f.version) < 1 or int(f.version) > Geography.VERSION) or int(f.width) not in [512,1024,2048]: return false
 		if typeof(f.get("seed")) not in [TYPE_FLOAT,TYPE_INT]: return false
 		for field in ["changes","caves","stops","seen"]:
 			if not f.get(field) is Dictionary: return false

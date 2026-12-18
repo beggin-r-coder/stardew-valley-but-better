@@ -4,7 +4,11 @@ extends RefCounted
 const SIZE := 32
 const GATE := 38
 const EAST := 144
-const VERSION := 2
+const VERSION := 3
+## Generator 3 raises the gate rows to meet the clearing's backdrop hills
+## (see `rim`). Earlier journeys keep their original terrain.
+const RIM_X0 := -78
+const RIM_REACH := 16.0
 const CONFIG := preload("res://data/biomes/southreach.json")
 var rules: Dictionary
 var version := VERSION
@@ -40,11 +44,14 @@ var warmth := FastNoiseLite.new()
 var magic := FastNoiseLite.new()
 var refuges := {}
 var palette := PackedColorArray()
+## Ground height along z=GATE at 1 m steps from RIM_X0: the authored clearing
+## inside x -40..44 and the decorative backdrop hills either side of it.
+var rim := PackedFloat32Array()
 
 func _init(value: int, extent: int, border := PackedFloat32Array(), revision := VERSION) -> void:
 	version = revision
 	rules = CONFIG.data.duplicate()
-	assert(int(rules.version)==VERSION and int(rules.chunk_size)==SIZE)
+	assert(int(rules.version)>=2 and int(rules.chunk_size)==SIZE)
 	rules.make_read_only()
 	world_seed = value
 	for entry in BIOMES: palette.append(entry.ground)
@@ -152,12 +159,22 @@ func height(x: float,z: float) -> float:
 		# Keep a dry shelf around the trading row and the cave ladders.
 		shore *= 3.0
 	h = lerpf(-0.8,h,smoothstep(8,26,shore))
-	if t < 12:
+	if version>=3 and rim.size()>1 and t < RIM_REACH*2.5:
+		# Meet the clearing and its hills along the whole gate row. Taller rims
+		# get a longer, gentler skirt so the slope stays walkable.
+		var r := rim_at(x)
+		h = lerpf(r,h,smoothstep(0,RIM_REACH*clampf(0.75+absf(r-h)*0.16,0.75,2.5),t))
+	elif t < 12:
 		var start := 0.6
 		if not edge.is_empty() and x >= -40 and x <= 44:
 			start = edge[roundi((x+40)*2)] * 0.5
 		h = lerpf(start,h,smoothstep(0,12,t))
 	return h
+
+func rim_at(x: float) -> float:
+	var f := clampf(x-RIM_X0,0,rim.size()-1)
+	var i := mini(floori(f),rim.size()-2)
+	return lerpf(rim[i],rim[i+1],f-i)
 
 func at(p: Vector2) -> Vector3:
 	return Vector3(p.x,height(p.x,p.y),p.y)

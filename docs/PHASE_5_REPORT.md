@@ -96,3 +96,27 @@ XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_co
 ```
 
 On Mesa llvmpipe at 1280 × 720 the previous commit submitted 172,984 primitives in 252 draws. The revised scene submitted 149,894 in 275 draws. Timings varied between runs. These counts describe the opening view and do not predict frame rates on a GPU or phone.
+
+## Clearing seam and game feel
+
+**Seam.** New journeys use generator 3, which raises the gate rows to the clearing and its backdrop hills. This closes the gap west and east of the pass where the sky showed through. The first 34 m of the frontier also take on the clearing's woodland floor and light through a dithered band, and clearing trees carry over and thin out across the first 46 m. Older journeys keep their terrain but get the new shading and trees. See [Terrain](TERRAIN_GENERATION.md).
+
+Pass: [before](screenshots/phase5/seam_pass_before.png) · [after](screenshots/phase5/seam_pass_after.png). West hills: [before](screenshots/phase5/seam_hills_before.png) · [after](screenshots/phase5/seam_hills_after.png). Captured with llvmpipe. To capture the seam with a display:
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 res://tests/smoke/seam_probe.tscn -- --out=/tmp
+```
+
+**Feel.** These changes are cosmetic only and leave gameplay values untouched.
+
+- `MovementFeel` drives a damped squash-and-stretch spring on the player's VisualRoot:
+  - a stretch, dust and a swish when a run starts
+  - a lean, dust and a lower swish on quick reversals
+  - a squash, dust and a thud scaled by fall speed on landings
+  - a slow breath when standing still
+- Pickups, harvests and crop collection climb a pentatonic scale of soft bells (`Sound.play_chain`). The scale resets after 1.6 s without a pickup.
+- Each strike on a tree or rock lands slightly higher in pitch. The final strike adds a deep knock, a 45 ms hitstop and a light camera nudge.
+- Harvests within nine seconds of each other build a *Rhythm* streak with a popup. Every fifth harvest adds a ring and a bell. The streak does not change yields or XP.
+- tools/audio/feel.py synthesises the new sounds: chime, land, swish and fell.
+
+This was tuned on Linux with llvmpipe and has not been played on a phone. Judge the spring strength and sound levels by hand. The constants are at the top of scripts/player/movement_feel.gd, and the volume of each sound is in Sound.EVENTS.

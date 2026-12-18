@@ -93,5 +93,5 @@ func _on_completed(player: Node) -> void:
 		var it: ItemDefinition = g[0]
 		p.notify_text("+%d %s" % [g[1], it.display_name], false, it.icon)
 	p.progression.add_repeatable_xp(int(r.xp), "harvest_%s" % (r.crop as CropDefinition).id, "harvest")
-	Sound.play(&"pickup")
+	Sound.play_chain()
 	Effects.burst(farm, farm.plot_center(cell) + Vector3(0, 0.3, 0), Color(0.6, 0.75, 0.3), 10)
