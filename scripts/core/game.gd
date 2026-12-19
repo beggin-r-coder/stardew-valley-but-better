@@ -756,6 +756,7 @@ func apply_save_data(data: Dictionary) -> void:
 	world_time.load_dict(data.get("world_time", {}))
 	systems.load_dict(data.get("world", {}) if data.get("world") is Dictionary else {})
 	frontier.restore(data.get("frontier",{}))
+	systems.civ.backfill_collection(frontier)
 	_death_t = -1.0
 	hud.hide_death()
 	for d in get_tree().get_nodes_in_group(&"world_drops"):

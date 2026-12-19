@@ -76,6 +76,10 @@ func add_once_xp(amount: int, key: String, source := "") -> int:
 	return add_xp(amount, source if source != "" else key)
 
 
+func claimed_keys() -> Array:
+	return _once.keys()
+
+
 func has_claimed(key: String) -> bool:
 	return _once.has(key)
 

@@ -9,6 +9,7 @@
   "wooden_axe": 10, "stone_axe": 18, "copper_axe": 50, "iron_axe": 90,
   "stone_pickaxe": 18, "copper_pickaxe": 50, "iron_pickaxe": 90,
   "hammer": 15, "hoe": 15, "watering_can": 25, "fishing_rod": 20, "copper_fishing_rod": 60,
+  "copper_hoe": 45, "iron_hoe": 85, "copper_watering_can": 55, "iron_watering_can": 95,
   "wooden_sword": 12, "stone_sword": 22, "copper_sword": 60, "iron_sword": 110,
   "leather_cap": 30, "hide_vest": 45, "spirit_charm": 80, "campfire_kit": 10, "storage_chest": 15
 }

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/copper_hoe.png" id="1_icon"]
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="2_item"]
+
+[resource]
+script = ExtResource("2_item")
+id = &"copper_hoe"
+display_name = "Copper Hoe"
+description = "Tills three tiles in a row in one swing. Use it on an empty plot to clear it."
+icon = ExtResource("1_icon")
+category = 2
+max_stack_size = 1
+tags = PackedStringArray("tool")
+tool_type = &"hoe"
+tool_tier = 2
+max_durability = 260

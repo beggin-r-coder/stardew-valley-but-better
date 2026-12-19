@@ -11,11 +11,12 @@ extends Control
 
 signal closed
 
-const TABS := ["Quests", "Rumours", "People", "Willowbrook", "Map", "Atlas"]
+const TABS := ["Quests", "Collection", "Rumours", "People", "Willowbrook", "Map", "Atlas"]
 
 var civ: Civilization
 var player: Player
 var tab := "Quests"
+var collection_cat := "creatures"
 var _panel: PanelContainer
 var _tabs: HBoxContainer
 var _body: HBoxContainer
@@ -101,6 +102,8 @@ func _refresh() -> void:
 	match tab:
 		"Quests":
 			_quests()
+		"Collection":
+			_collection()
 		"Rumours":
 			_rumours()
 		"People":
@@ -257,6 +260,68 @@ static func _reward_text(r: Dictionary) -> String:
 	if r.has("rumor"):
 		parts.append("A rumour")
 	return "  ·  ".join(parts) if not parts.is_empty() else "—"
+
+
+# ------------------------------------------------------------------ collection
+func _collection() -> void:
+	var book := civ.collection
+	var left := _column(310)
+	var all := 0
+	var have := 0
+	for c in CollectionLog.CATEGORIES:
+		all += book.total(c)
+		have += book.count(c)
+	_para(left, "Collected %d of %d" % [have, all], 16, UIKit.GOLD, 290)
+	for c in CollectionLog.CATEGORIES:
+		var b := CivUI.row_button("%s   %d / %d" % [CollectionLog.TITLES[c], book.count(c), book.total(c)], 44)
+		b.custom_minimum_size.x = 290
+		b.add_theme_color_override("font_color", UIKit.GOLD if c == collection_cat else UIKit.TEXT)
+		b.pressed.connect(func() -> void:
+			collection_cat = c
+			_refresh())
+		left.add_child(b)
+		left.add_child(_bar(book.fraction(c), 290, UIKit.GOOD if book.fraction(c) >= 1.0 else UIKit.GOLD))
+		var goal := book.next_goal(c)
+		if goal.is_empty():
+			_para(left, "Complete. Every reward claimed.", 12, UIKit.GOOD, 290)
+		else:
+			_para(left, "At %d: %s" % [goal[0], CollectionLog.describe_reward(goal[1])], 12, UIKit.TEXT_DIM, 290)
+	var right := _column(520)
+	var cat := collection_cat
+	_para(right, "%s  •  %d%%" % [CollectionLog.TITLES[cat], int(book.fraction(cat) * 100.0)], 18, UIKit.GOLD, 500)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 4)
+	right.add_child(grid)
+	for pair in book.catalog[cat]:
+		var got := book.has(cat, pair[0])
+		var h := HBoxContainer.new()
+		h.custom_minimum_size.x = 240
+		h.add_theme_constant_override("separation", 6)
+		if cat in ["items", "fish"]:
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(24, 24)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			var it := Registry.get_item(StringName(pair[0]))
+			tr.texture = it.icon if it else null
+			tr.modulate = Color.WHITE if got else Color(0, 0, 0, 0.55)
+			h.add_child(tr)
+		h.add_child(UIKit.label(str(pair[1]) if got else "???", 14, UIKit.TEXT if got else UIKit.TEXT_DIM))
+		grid.add_child(h)
+
+
+func _bar(frac: float, w: float, color: Color) -> Control:
+	var back := ColorRect.new()
+	back.color = Color(0, 0, 0, 0.45)
+	back.custom_minimum_size = Vector2(w, 8)
+	var fill := ColorRect.new()
+	fill.color = color
+	fill.size = Vector2(w * clampf(frac, 0.0, 1.0), 8)
+	back.add_child(fill)
+	return back
 
 
 # ------------------------------------------------------------------ rumours

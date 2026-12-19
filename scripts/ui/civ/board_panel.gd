@@ -102,6 +102,7 @@ func _fill_contracts() -> void:
 		_sub.text = "Rank: %s  ·  %d points%s  ·  Holding %d / %d" % [g.rank_name(), g.points,
 			"  (%d to next rank)" % nxt if nxt > 0 else "", g.active().size(), int(g.cfg.get("max_active", 3))]
 	_foot.text = "E Accept / Claim · Q Back"
+	_weekly_row()
 	_list.add_child(UIKit.label("Your contracts", 15, UIKit.GOLD))
 	var act := g.active()
 	if act.is_empty():
@@ -164,6 +165,57 @@ func _contract_row(c: Dictionary, progress: String, action: String, enabled: boo
 	h.add_child(b)
 	p.set_meta(&"button", b)
 	_list.add_child(p)
+
+
+## This week's commission: always tracked once registered, several parts.
+func _weekly_row() -> void:
+	var w := civ.guild.weekly
+	if w.is_empty():
+		return
+	_list.add_child(UIKit.label("Weekly commission", 15, UIKit.GOLD))
+	var p := PanelContainer.new()
+	var st := UIKit.panel_style(false, 5, 1)
+	st.bg_color = Color(0.2, 0.16, 0.1, 0.95)
+	st.border_color = UIKit.GOLD
+	p.add_theme_stylebox_override("panel", st)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	p.add_child(h)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var state := int(w.state)
+	var left := maxf(float(w.get("expires_h", 0.0)) - civ.now(), 0.0)
+	var tail := "claimed" if state == GuildService.CState.CLAIMED else "%s left" % _hours_text(left)
+	tv.add_child(UIKit.label("%s%s  ·  %s" % ["⚔ " if bool(w.get("combat", false)) else "", w.title, tail], 16, UIKit.TEXT))
+	for part in w.parts:
+		var done := int(part.progress) >= int(part.count)
+		tv.add_child(UIKit.label("%s %s  %d / %d" % ["✓" if done else "·", part.label, int(part.progress), int(part.count)],
+			12, UIKit.GOOD if done else UIKit.TEXT_DIM))
+	if not civ.guild.registered:
+		tv.add_child(UIKit.label("Register with the guild to take part.", 12, UIKit.BAD))
+	h.add_child(tv)
+	var rv := VBoxContainer.new()
+	rv.add_child(UIKit.label("Reward", 11, UIKit.TEXT_DIM))
+	var reward := "%s  +%d Guild" % [CivUI.gold_text(int(w.gold)), int(w.points)]
+	for e in w.get("items", []):
+		var it := Registry.get_item(StringName(str(e[0])))
+		reward += "\n%s ×%d" % [it.display_name if it else str(e[0]), int(e[1])]
+	rv.add_child(UIKit.label(reward, 14, UIKit.GOLD))
+	h.add_child(rv)
+	var b := UIKit.button("Claim", 110)
+	b.custom_minimum_size = Vector2(110, 48)
+	b.disabled = state != GuildService.CState.READY
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func() -> void:
+		var r := civ.claim_weekly()
+		if r.ok:
+			player.notify_text("Commission complete: " + ", ".join(r.lines))
+			Sound.play(&"level_up")
+		else:
+			player.notify_text(str(r.reason), true))
+	h.add_child(b)
+	_list.add_child(p)
+	_list.add_child(CivUI.hsep(6))
 
 
 static func _hours_text(h: float) -> String:

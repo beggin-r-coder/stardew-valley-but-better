@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CraftingRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="1_ing"]
+[ext_resource type="Resource" path="res://data/items/iron_ingot.tres" id="2_in"]
+[ext_resource type="Resource" path="res://data/items/planks.tres" id="3_in"]
+[ext_resource type="Resource" path="res://data/items/rope.tres" id="4_in"]
+[ext_resource type="Resource" path="res://data/items/iron_hoe.tres" id="out_item"]
+[ext_resource type="Script" path="res://scripts/crafting/crafting_recipe.gd" id="recipe"]
+
+[sub_resource type="Resource" id="Ing_0"]
+script = ExtResource("1_ing")
+item = ExtResource("2_in")
+quantity = 3
+
+[sub_resource type="Resource" id="Ing_1"]
+script = ExtResource("1_ing")
+item = ExtResource("3_in")
+
+[sub_resource type="Resource" id="Ing_2"]
+script = ExtResource("1_ing")
+item = ExtResource("4_in")
+
+[resource]
+script = ExtResource("recipe")
+id = &"iron_hoe"
+display_name = "Iron Hoe"
+ingredients = Array[ExtResource("1_ing")]([SubResource("Ing_0"), SubResource("Ing_1"), SubResource("Ing_2")])
+output_item = ExtResource("out_item")
+crafting_duration = 1.0
+required_station = &"anvil"
+unlock_requirements = PackedStringArray()
+sort_order = 112
+alt_stations = PackedStringArray()

@@ -144,3 +144,28 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/v
 ```
 
 Add `-- --shots=DIR` and drop `--headless` to capture screenshots.
+
+## Long-term goals
+
+**Collection log** (Journal → Collection). The log fills itself from play:
+
+| Category | Entries | Counted when |
+|---|---|---|
+| Creatures | 9 | the player defeats one (kills by guards or the world don't count) |
+| Fish | 6 | one is caught or held |
+| Places | 31 | a start-area site, Willowbrook, the Old Mine, each Southreach region, each landmark type, a travel post, a cavern shaft, the tarn or the vault hall is found |
+| Items | every other item | it is in the bag |
+
+Each category pays out at 25, 50, 75 and 100 %: gold and XP first, then potions, meals or materials, and a spirit charm, iron or crystal at 100 %. Each milestone is paid once and survives a reload. Unfound entries show as `???`, with a silhouette for items and fish. Older saves are filled in on load from their first-kill and discovery records, frontier relic cells and the bag. Fish caught before this update can't be recovered unless one is in the bag.
+
+**Guild goals.** The daily board gains regional hunts and explore targets as the guild rank rises. A weekly commission with three parts and a larger reward is posted each week. See [Adventurers' Guild](ADVENTURER_GUILD.md).
+
+**Tool upgrades.** Copper and iron hoes and watering cans are forged at the anvil. Copper covers a row of three tiles and iron a 3 × 3 patch. The cans hold 25 and 50 waterings. See [Farming](FARMING_SYSTEM.md).
+
+Journal: [collection](screenshots/phase5/goals_collection.png). Board: [weekly commission](screenshots/phase5/goals_board.png). Captured with llvmpipe.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/goals_probe.tscn
+```
+
+The probe checks the catalog, milestone payment and its once-only rule, backfill, the weekly commission's determinism, progress, claim and rollover, the regional targets, tilling and watering patterns, and a save and reload. Add `-- --shots=DIR` and drop `--headless` to capture the journal and board. Reward sizes are first guesses and have not been balanced through play.

@@ -386,6 +386,24 @@ def icon_watering_can(b):
     b.add("tor", ((0, 0, 0), 8, 1.6), "iron", M=chain(T(-2, 10, 0)), group="handle")
 
 
+def icon_hoe_of(mat):
+    def f(b):
+        _handle(b, (10, 22, 0))
+        b.add("box", ((0, 0, 0), (9, 2.4, 7), 0.6), mat, M=chain(T(13, 18, 0), Rz(-20)), group="blade")
+    return f
+
+
+def icon_can_of(body, trim):
+    """Upgraded cans: the body in their metal, a trim band and a sprinkler rose."""
+    def f(b):
+        b.add("cylx", ((0, 0, 0), 11, 10), body, M=chain(Rz(90), T(0, -2, 0)), group="body")
+        b.add("cylx", ((0, 0, 0), 11.6, 2.2), trim, M=chain(Rz(90), T(0, 2, 0)), group="band")
+        b.add("cap", ((8, -4, 0), (22, 8, 0), 2.2), body, group="spout")
+        b.add("ell", ((23, 9, 0), (3.2, 3.2, 3.2)), trim, group="rose")
+        b.add("tor", ((0, 0, 0), 8, 1.6), trim, M=chain(T(-2, 10, 0)), group="handle")
+    return f
+
+
 def icon_rod_of(mat):
     def f(b):
         b.add("cap", ((-18, -20, 0), (18, 24, 0), 1.5), mat, group="rod")
@@ -594,7 +612,9 @@ def _build_icon_fn(parts):
 ICONS = {
     "coal": icon_lump("coal"), "copper_ore": icon_lump("stone", "copper"), "crystal": icon_crystal,
     "copper_ingot": icon_ingot("copper"), "iron_ingot": icon_ingot("iron"), "charcoal": icon_lump("coal", "fire"),
-    "hoe": icon_hoe, "watering_can": icon_watering_can, "fishing_rod": icon_rod_of("woodcut"),
+    "hoe": icon_hoe, "watering_can": icon_watering_can,
+    "copper_hoe": icon_hoe_of("copper"), "iron_hoe": icon_hoe_of("iron"),
+    "copper_watering_can": icon_can_of("copper", "brass"), "iron_watering_can": icon_can_of("iron", "copper"), "fishing_rod": icon_rod_of("woodcut"),
     "copper_fishing_rod": icon_rod_of("copper"), "hammer": icon_hammer,
     "copper_axe": icon_axe_of("copper"), "copper_pickaxe": icon_pick_of("copper"),
     "iron_axe": icon_axe_of("iron"), "iron_pickaxe": icon_pick_of("iron"), "copper_sword": icon_sword_of("copper"),

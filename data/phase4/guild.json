@@ -9,5 +9,23 @@
   "refresh_hour": 6.0,
   "max_active": 3,
   "reward_cap": 400,
-  "abandon_penalty_points": 5
+  "abandon_penalty_points": 5,
+  "weekly_comment": "One commission a week (day // 7), picked by seed and rank. Parts: [objective, target, label, count]; an empty target means any.",
+  "weekly_cap": 600,
+  "weekly": [
+    {"title": "Frostpeak Patrol", "min_rank": 1, "combat": true, "gold": 220, "points": 70, "items": [["healing_potion", 2]],
+     "parts": [["reach", "frostpeak", "Walk the Frostpeak Highlands", 1], ["defeat", "rime_warden", "Defeat Rime Wardens", 3], ["acquire", "iron_ore", "Bring back Iron Ore", 6]]},
+    {"title": "Lanterns of Mistfen", "min_rank": 1, "combat": true, "gold": 200, "points": 65, "items": [["herbal_tea", 2]],
+     "parts": [["reach", "mistfen", "Wade into Mistfen Swamp", 1], ["defeat", "bog_lantern", "Snuff Bog Lanterns", 4], ["fish", "", "Catch fish", 3]]},
+    {"title": "Sunscar Stampede", "min_rank": 2, "combat": true, "gold": 260, "points": 80, "items": [["iron_ingot", 2]],
+     "parts": [["reach", "sunscar", "Cross the Sunscar Desert", 1], ["defeat", "dune_tusk", "Turn back Dune Tusks", 3], ["acquire", "stone", "Haul stone", 20]]},
+    {"title": "Tide Watch", "min_rank": 1, "combat": true, "gold": 210, "points": 65, "items": [["roasted_fish", 3]],
+     "parts": [["reach", "silvercoast", "Walk the Silvercoast", 1], ["defeat", "tide_pearl", "Crack Tide Pearls", 3], ["fish", "", "Catch fish", 4]]},
+    {"title": "Starfall Vigil", "min_rank": 2, "combat": true, "gold": 280, "points": 85, "items": [["spirit_essence", 2]],
+     "parts": [["reach", "astral_grove", "Keep watch in the Astral Grove", 1], ["defeat", "star_wisp", "Catch Star Wisps", 3], ["acquire", "crystal", "Gather crystal", 2]]},
+    {"title": "Homestead Week", "min_rank": 0, "combat": false, "gold": 150, "points": 50, "items": [["adventurers_meal", 1]],
+     "parts": [["harvest", "", "Harvest crops", 12], ["craft", "", "Craft anything", 4], ["construct", "", "Build anything", 3]]},
+    {"title": "Meadow Roundup", "min_rank": 0, "combat": true, "gold": 160, "points": 55, "items": [["cooked_meat", 3]],
+     "parts": [["reach", "golden_meadows", "Visit the Golden Meadows", 1], ["defeat", "wild_boar", "Drive off Wild Boars", 4], ["acquire", "fiber", "Gather fiber", 12]]}
+  ]
 }

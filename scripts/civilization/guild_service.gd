@@ -22,6 +22,10 @@ var contracts: Array = []  # [{id, kind, title, type, target, label, count, prog
 var seed_value := 1
 var cfg: Dictionary = {}
 var _next_id := 1
+## This week's commission (see generate_weekly). {} until the first week starts.
+## {week, title, combat, parts: [{type, target, label, count, progress}], gold,
+##  points, items, state: ACTIVE | READY | CLAIMED}
+var weekly: Dictionary = {}
 
 
 func setup(p_cfg: Dictionary) -> void:
@@ -168,9 +172,69 @@ func abandon(cid: String) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ weekly
+static func week_of(now_h: float) -> int:
+	return int(floor(now_h / 24.0)) / 7
+
+
+## Picks this week's commission from cfg.weekly. Deterministic for (seed, week,
+## rank). An unclaimed finished commission is kept until it is claimed.
+func generate_weekly(now_h: float) -> void:
+	var week := week_of(now_h)
+	if not weekly.is_empty() and (int(weekly.week) == week or int(weekly.state) == CState.READY):
+		return
+	var pool: Array = (cfg.get("weekly", []) as Array).filter(func(t: Variant) -> bool:
+		return t is Dictionary and int(t.get("min_rank", 0)) <= rank())
+	if pool.is_empty():
+		weekly = {}
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d:week:%d" % [seed_value, week])
+	var t: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+	var parts: Array = []
+	for p in t.get("parts", []):
+		parts.append({"type": str(p[0]), "target": str(p[1]), "label": str(p[2]),
+			"count": maxi(int(p[3]), 1), "progress": 0})
+	weekly = {"week": week, "title": str(t.get("title", "Weekly commission")),
+		"combat": bool(t.get("combat", false)), "parts": parts,
+		"gold": clampi(int(t.get("gold", 100)), 0, int(cfg.get("weekly_cap", 600))),
+		"points": int(t.get("points", 40)), "items": (t.get("items", []) as Array).duplicate(true),
+		"expires_h": float(week + 1) * 7.0 * 24.0, "state": CState.ACTIVE}
+	changed.emit()
+
+
+func _weekly_event(kind: String, target: StringName, qty: int) -> bool:
+	if not registered or weekly.is_empty() or int(weekly.state) != CState.ACTIVE:
+		return false
+	var touched := false
+	var done := true
+	for p in weekly.parts:
+		if int(p.progress) < int(p.count) and QuestService.OBJECTIVE_EVENTS.get(str(p.type), []).has(kind) \
+				and (str(p.target) == "" or StringName(str(p.target)) == target):
+			p.progress = mini(int(p.progress) + maxi(qty, 1), int(p.count))
+			touched = true
+		done = done and int(p.progress) >= int(p.count)
+	if done:
+		weekly.state = CState.READY
+	return touched
+
+
+## Claims the finished commission once: {gold, points, items} or {}.
+func claim_weekly(now_h: float) -> Dictionary:
+	if weekly.is_empty() or int(weekly.state) != CState.READY:
+		return {}
+	weekly.state = CState.CLAIMED
+	var out := {"gold": int(weekly.gold), "points": int(weekly.points), "items": weekly.items}
+	add_points(int(weekly.points))
+	if week_of(now_h) != int(weekly.week):
+		generate_weekly(now_h)
+	changed.emit()
+	return out
+
+
 ## Progress from a gameplay fact (same kinds as QuestService.on_event).
 func on_event(kind: String, target: StringName, qty: int) -> void:
-	var touched := false
+	var touched := _weekly_event(kind, target, qty)
 	for c in contracts:
 		if int(c.state) != CState.ACTIVE or str(c.type) == "deliver":
 			continue
@@ -226,13 +290,16 @@ func simulate(_from_h: float, to_h: float) -> void:
 	if to_h >= next_refresh_h:
 		generate_board(to_h)
 		touched = true
+	if weekly.is_empty() or week_of(to_h) != int(weekly.week):
+		generate_weekly(to_h)
 	if touched:
 		changed.emit()
 
 
 func to_dict() -> Dictionary:
 	return {"registered": registered, "points": points, "board": board_index, "next": next_refresh_h,
-		"seed": seed_value, "contracts": contracts.duplicate(true), "next_id": _next_id}
+		"seed": seed_value, "contracts": contracts.duplicate(true), "next_id": _next_id,
+		"weekly": weekly.duplicate(true)}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -252,4 +319,17 @@ func load_dict(d: Dictionary) -> void:
 				cc.gold = clampi(int(cc.get("gold", 0)), 0, int(cfg.get("reward_cap", 400)))
 				cc.state = clampi(int(cc.get("state", 0)), 0, CState.EXPIRED)
 				contracts.append(cc)
+	weekly = {}
+	var w: Variant = d.get("weekly", {})
+	if w is Dictionary and w.get("parts") is Array and not (w.parts as Array).is_empty():
+		var ww: Dictionary = w.duplicate(true)
+		ww.week = int(ww.get("week", 0))
+		ww.gold = clampi(int(ww.get("gold", 0)), 0, int(cfg.get("weekly_cap", 600)))
+		ww.points = maxi(int(ww.get("points", 0)), 0)
+		ww.state = clampi(int(ww.get("state", CState.ACTIVE)), CState.ACTIVE, CState.CLAIMED)
+		if not ww.get("items") is Array: ww.items = []
+		for p in ww.parts:
+			p.count = maxi(int(p.get("count", 1)), 1)
+			p.progress = clampi(int(p.get("progress", 0)), 0, int(p.count))
+		weekly = ww
 	changed.emit()

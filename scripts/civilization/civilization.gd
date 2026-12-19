@@ -34,6 +34,7 @@ var quests := QuestService.new()
 var guild := GuildService.new()
 var events := EventService.new()
 var rumors := RumorLog.new()
+var collection := CollectionLog.new()
 var village: VillageArea
 var npcs: NPCManager
 var region_sign: CivInteractable
@@ -51,6 +52,8 @@ var _busy := false
 var _safe_t := 0.0
 var _join_t := 0.0
 var _refresh_queued := false
+var _scan_queued := false
+var _collect_quiet := false
 
 
 func setup(p_systems: WorldSystems) -> void:
@@ -92,6 +95,9 @@ func setup(p_systems: WorldSystems) -> void:
 			quests.refresh(requirements_met))
 	rumors.learned.connect(func(_id: String) -> void: changed.emit())
 	player.inventory.changed.connect(_queue_ready_refresh)
+	collection.build_from_game()
+	collection.entry_added.connect(_on_collected)
+	player.inventory.changed.connect(_queue_item_scan)
 	changed.connect(_queue_markers)
 	_connect_facts()
 	_add_region_sign.call_deferred()
@@ -99,6 +105,7 @@ func setup(p_systems: WorldSystems) -> void:
 	_day = world_day()
 	events.evaluate(now(), weather_name())
 	guild.generate_board(now())
+	guild.generate_weekly(now())
 
 
 func now() -> float:
@@ -682,10 +689,24 @@ func claim_contract(cid: String) -> Dictionary:
 	return {"ok": true, "reason": "", "gold": got, "points": int(r.points)}
 
 
+## Pays the finished weekly commission once (gold, items, guild points).
+func claim_weekly() -> Dictionary:
+	var title := str(guild.weekly.get("title", ""))
+	var r := guild.claim_weekly(now())
+	if r.is_empty():
+		return {"ok": false, "reason": "Not finished yet"}
+	var lines := apply_rewards({"gold": r.gold, "items": r.items}, "weekly_%s_%d" % [title, int(now() / 168.0)])
+	lines.append("+%d guild points" % int(r.points))
+	reputation.add(SETTLEMENT, 8)
+	changed.emit()
+	return {"ok": true, "reason": "", "lines": lines}
+
+
 # ================================================================== facts
 func _connect_facts() -> void:
 	GameEvents.enemy_defeated.connect(func(id: StringName, by_player: bool, pos: Vector3) -> void:
 		if by_player:
+			collection.record("creatures", String(id), world_day())
 			_on_fact("defeat", id, 1)
 			if events.is_active(&"forest_threat") and village.area_at(pos) == "village":
 				_join_event(&"forest_threat"))
@@ -693,6 +714,11 @@ func _connect_facts() -> void:
 	GameEvents.item_crafted.connect(func(id: StringName, q: int) -> void: _on_fact("craft", id, q))
 	GameEvents.crop_harvested.connect(func(id: StringName, q: int) -> void: _on_fact("harvest", id, q))
 	GameEvents.fish_caught.connect(func(id: StringName) -> void: _on_fact("fish", id, 1))
+	GameEvents.fish_caught.connect(func(id: StringName) -> void: collection.record("fish", String(id), world_day()))
+	GameEvents.location_discovered.connect(func(id: StringName) -> void:
+		var k := collection.place_key(String(id))
+		if k != "":
+			collection.record("places", k, world_day()))
 	GameEvents.ore_mined.connect(func(id: StringName, q: int) -> void: _on_fact("mine", id, q))
 	GameEvents.structure_built.connect(func(id: StringName) -> void: _on_fact("construct", id, 1))
 	GameEvents.location_discovered.connect(func(id: StringName) -> void: _on_fact("discover", id, 1))
@@ -706,6 +732,74 @@ func _on_fact(kind: String, target: StringName, qty: int) -> void:
 	guild.on_event(kind, target, qty)
 	_auto_complete()
 	changed.emit()
+
+
+# ================================================================== collection
+func _queue_item_scan() -> void:
+	if _scan_queued:
+		return
+	_scan_queued = true
+	(func() -> void:
+		_scan_queued = false
+		_scan_items()).call_deferred()
+
+
+## Anything held counts: items into "items", fish into "fish".
+func _scan_items() -> void:
+	var inv := player.inventory
+	for i in inv.capacity:
+		var st: ItemStack = inv.get_slot(i)
+		if st == null or st.is_empty():
+			continue
+		var id := String(st.item.id)
+		if not collection.record("items", id, world_day()):
+			collection.record("fish", id, world_day())
+
+
+func _on_collected(cat: String, _id: String, label: String) -> void:
+	if _collect_quiet:
+		return
+	_say("Collection: %s  (%s %d/%d)" % [label, CollectionLog.TITLES[cat], collection.count(cat), collection.total(cat)])
+	_grant_collection.call_deferred()
+
+
+## Grants every milestone reached and not yet granted.
+func _grant_collection() -> void:
+	for d in collection.due():
+		var cat: String = d[0]
+		var step: int = d[1]
+		var r := collection.grant(cat, step)
+		if r.is_empty():
+			continue
+		var lines := apply_rewards(r, "collection_%s_%d" % [cat, step])
+		_hud_title("%s collection %d%%" % [CollectionLog.TITLES[cat], int(CollectionLog.STEPS[step] * 100.0)], ", ".join(lines))
+		Sound.play(&"level_up")
+
+
+## Fills the log from an older save: once-only XP keys record kills and
+## discoveries, frontier relic cells their landmark type, and the bag its items.
+func backfill_collection(frontier: Frontier) -> void:
+	_collect_quiet = true
+	var day := world_day()
+	for k in player.progression.claimed_keys():
+		var key := str(k)
+		if key.begins_with("first_kill_"):
+			collection.record("creatures", key.trim_prefix("first_kill_"), day)
+		elif key.begins_with("discover_"):
+			collection.record("places", key.trim_prefix("discover_").trim_prefix("discover_"), day)
+		elif key.begins_with("vault_"):
+			collection.record("places", "vault", day)
+		elif key.begins_with("relic_") and frontier and frontier.geo:
+			var kind := frontier.landmark_kind(key.trim_prefix("relic_"))
+			if kind != "":
+				collection.record("places", "landmark_" + kind, day)
+		else:
+			var pk := collection.place_key(key)
+			if pk != "":
+				collection.record("places", pk, day)
+	_scan_items()
+	_collect_quiet = false
+	_grant_collection()
 
 
 # ================================================================== time
@@ -1094,6 +1188,7 @@ func to_dict() -> Dictionary:
 		"guild": guild.to_dict(),
 		"events": events.to_dict(now()),
 		"rumors": rumors.to_dict(),
+		"collection": collection.to_dict(),
 		"npcs": npcs.to_dict(),
 		"blueprints": blueprints.keys(),
 		"room_night": room_night,
@@ -1118,8 +1213,10 @@ func load_dict(d: Dictionary) -> void:
 	if guild.contracts.is_empty() or guild.next_refresh_h > now() + 48.0:
 		guild.next_refresh_h = 0.0
 		guild.generate_board(now())
+	guild.generate_weekly(now())
 	events.load_dict(_sub(d, "events"))
 	rumors.load_dict(_sub(d, "rumors"))
+	collection.load_dict(_sub(d, "collection"))
 	blueprints.clear()
 	if d.get("blueprints") is Array:
 		for b in d.blueprints:

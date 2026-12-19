@@ -207,6 +207,14 @@ func wall(parent: Node, p: Vector3, size: Vector3) -> void:
 func key(c: Vector2i) -> String:
 	return "%d,%d" % [c.x,c.y]
 
+## The landmark type id at a cell key ("" if none), for the collection log.
+func landmark_kind(cell_key: String) -> String:
+	var c := parse(cell_key)
+	if c == NONE or not geo.valid(c): return ""
+	var i := geo.landmark(c)
+	return String(Geography.LANDMARKS[i].id) if i >= 0 else ""
+
+
 func parse(s: String) -> Vector2i:
 	var pair := s.split(",")
 	return Vector2i(int(pair[0]),int(pair[1])) if pair.size()==2 else NONE
@@ -388,6 +396,7 @@ func _process(delta: float) -> void:
 		if Vector2(p.x,p.z).distance_to(geo.center(c)+Vector2(5,-3))<6:
 			var entry: Resource = Geography.LANDMARKS[live[c].get_meta("relic")]
 			discover("relic",c,entry.label+" • "+entry.hint)
+			GameEvents.discovered(StringName("landmark_"+String(entry.id)))
 	if cover_dirty: refresh_cover()
 	if views_dirty:
 		game.systems.construction.stream_views(geo,live)
@@ -895,6 +904,7 @@ func enter_vault(c: Vector2i,loading := false) -> void:
 	cave.layout = vault_layout()
 	cave.tint = Color(0.9,0.86,1.0)
 	add_child(cave)
+	if not loading: GameEvents.discovered(&"vault")
 	# A pale shaft of light over the hall, so the fight reads in the dark.
 	# One light only: mobile renderers cap lights per mesh, and the hall's
 	# floor strips already see its torches and the player's lantern.

@@ -27,6 +27,15 @@ There are no nodes, bodies or timers per crop. `MAX_PLOTS = 150`.
   Using the hoe on bare soil clears it.
 - **Plant** seeds on empty tilled soil. One seed is used.
 - **Water** with the watering can. Each use costs 1 charge (10 per can). The can is refilled at water.
+- **Upgraded tools** are forged at the anvil. Each tool reaches the tile in front of the player and, by tier, more tiles along the farm grid:
+
+  | Tool | Tier | Reach | Charge |
+  |---|---|---|---|
+  | Stone hoe, watering can | 1 / 0 | 1 tile | 10 |
+  | Copper hoe, copper watering can | 2 | 3 tiles in a row | 25 |
+  | Iron hoe, iron watering can | 3 | 3 × 3 patch | 50 |
+
+  Every tile is checked on its own: blocked tiles are skipped. Tilling costs 6 stamina plus 2 per extra tile. Watering costs 1 charge per tile and stops when the can runs dry.
 - Watering keeps the plot moist for the crop's `water_hours`. **Growth only advances while moist.** Rain soaks every plot.
 - **Harvest** when mature, using the interact button on the plot or the API:
   - it is atomic: with a full bag nothing happens and the crop stays ready;

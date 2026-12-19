@@ -32,6 +32,17 @@
   - a second claim is refused.
 - **Non-combat contracts** (gather, fish, delivery, explore, craft) let non-fighters progress too.
 
+## Regional contracts
+Southreach targets join the board as the player's rank grows:
+- **Hunts** (Iron): Rime Wardens, Bog Lanterns and Tide Pearls. (Silver): Dune Tusks and Star Wisps.
+- **Explore**: the Golden Meadows (Bronze), Mistfen, Silvercoast and Sunscar (Iron) and the Astral Grove (Silver). Explore contracts count a visit (`reach`), so a region found earlier can still be the target.
+
+## Weekly commission (`guild.json` → `weekly`)
+- One commission each week (`day // 7`), picked from the templates the player's rank allows. The pick is deterministic for the save seed and the week, so a reload cannot reroll it.
+- A commission has three parts, for example *Tide Watch*: walk the Silvercoast, crack 3 Tide Pearls and catch 4 fish. An empty target means "any".
+- Parts progress from the same `GameEvents` facts as contracts once the player is registered. A commission doesn't take a contract slot.
+- The reward is gold (capped by `weekly_cap`), guild points, items and +8 Willowbrook reputation, paid once from the board's Claim button. A finished commission that is not claimed waits past its week. The next week's commission is posted when it is claimed.
+
 ## UI
 The board panel ("Adventurers' Guild — Contracts") shows:
 - the player's contracts with Claim/Abandon and their progress;

@@ -3,7 +3,12 @@
    "targets": [
      {"target": "forest_slime", "label": "Forest Slimes", "min_rank": 0, "count": [3, 6], "gold_each": [4, 6], "points": 12},
      {"target": "wild_boar", "label": "Wild Boars", "min_rank": 0, "count": [2, 4], "gold_each": [8, 12], "points": 18},
-     {"target": "corrupted_spirit", "label": "Corrupted Spirits", "min_rank": 1, "count": [1, 3], "gold_each": [15, 22], "points": 30}
+     {"target": "corrupted_spirit", "label": "Corrupted Spirits", "min_rank": 1, "count": [1, 3], "gold_each": [15, 22], "points": 30},
+     {"target": "rime_warden", "label": "Rime Wardens", "min_rank": 1, "count": [2, 3], "gold_each": [18, 26], "points": 32},
+     {"target": "bog_lantern", "label": "Bog Lanterns", "min_rank": 1, "count": [2, 4], "gold_each": [16, 22], "points": 30},
+     {"target": "tide_pearl", "label": "Tide Pearls", "min_rank": 1, "count": [2, 3], "gold_each": [18, 24], "points": 30},
+     {"target": "dune_tusk", "label": "Dune Tusks", "min_rank": 2, "count": [2, 3], "gold_each": [24, 32], "points": 40},
+     {"target": "star_wisp", "label": "Star Wisps", "min_rank": 2, "count": [2, 3], "gold_each": [26, 34], "points": 42}
    ]},
   {"kind": "gather", "title": "Gather: %s", "objective": "acquire", "weight": 1.2, "expiry_hours": 72,
    "targets": [
@@ -36,7 +41,12 @@
      {"target": "frostpeak", "label": "Frostpeak (south through the Meadows)", "min_rank": 0, "count": [1, 1], "gold_each": [45, 60], "points": 25},
      {"target": "stone_ruins", "label": "Stone Ruins", "min_rank": 0, "count": [1, 1], "gold_each": [16, 20], "points": 12},
      {"target": "forest_shrine", "label": "Forest Shrine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14},
-     {"target": "old_mine", "label": "Old Mine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14}
+     {"target": "old_mine", "label": "Old Mine", "min_rank": 1, "count": [1, 1], "gold_each": [18, 24], "points": 14},
+     {"target": "golden_meadows", "label": "Golden Meadows", "min_rank": 0, "count": [1, 1], "gold_each": [14, 20], "points": 12},
+     {"target": "mistfen", "label": "Mistfen Swamp", "min_rank": 1, "count": [1, 1], "gold_each": [18, 26], "points": 16},
+     {"target": "silvercoast", "label": "Silvercoast", "min_rank": 1, "count": [1, 1], "gold_each": [18, 26], "points": 16},
+     {"target": "sunscar", "label": "Sunscar Desert", "min_rank": 1, "count": [1, 1], "gold_each": [22, 30], "points": 18},
+     {"target": "astral_grove", "label": "Astral Grove", "min_rank": 2, "count": [1, 1], "gold_each": [26, 36], "points": 22}
    ]},
   {"kind": "craft", "title": "Craft: %s", "objective": "craft", "weight": 0.8, "expiry_hours": 96,
    "targets": [
