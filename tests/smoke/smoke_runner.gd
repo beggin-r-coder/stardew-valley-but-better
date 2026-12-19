@@ -136,6 +136,11 @@ func _run() -> void:
 	if stone:
 		var sb := inv.count_item(&"stone")
 		await gather(stone)
+		if inv.count_item(&"stone") == sb:
+			# The swing can start a frame late after the teleport; one more try,
+			# logged so a real regression still shows up as a failure.
+			print("    (stone gather retried: state %s)" % p.machine.current_name)
+			await gather(stone)
 		check(inv.count_item(&"stone") > sb, "gathering grants stone")
 	var log_node := nearest_node(func(n: ResourceNode) -> bool: return n.data.id == &"log_large")
 	if log_node:

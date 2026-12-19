@@ -22,7 +22,8 @@ extends Resource
 @export_range(0.0, 1.0) var seed_return_chance := 0.25
 ## > 0: the plant stays after harvest and regrows for this many watered hours.
 @export var regrow_hours := 0.0
-## Seasons the crop grows in. Empty = any (no season system exists yet).
+## Seasons the crop can be planted in (Seasons.IDS). Empty = any. Crops that
+## don't list winter grow at Seasons.WINTER_GROWTH speed in winter.
 @export var seasons := PackedStringArray()
 ## Row in the crop sprite atlas.
 @export var atlas_row := 0

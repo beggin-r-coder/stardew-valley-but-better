@@ -77,6 +77,16 @@ func raining_surface() -> bool:
 
 
 var climate := -1
+## Season source (Seasons.SPRING..WINTER); unset keeps the unseasoned weights.
+var season_now: Callable
+
+func season() -> int:
+	return int(season_now.call()) if season_now.is_valid() else -1
+
+## Rain falls as snow in Frostpeak all year and everywhere but the desert in winter.
+func snowing_climate() -> bool:
+	if climate>=0 and Geography.BIOMES[climate].snow: return true
+	return season() == Seasons.WINTER and climate != 3
 
 func local_kind() -> int:
 	return Geography.BIOMES[climate].forecast[kind] if climate>=0 else kind
@@ -88,7 +98,7 @@ func set_climate(b: int) -> void:
 		weather_changed.emit(local_kind())
 
 func display_name() -> String:
-	return "Snow" if climate==2 and is_raining() else NAMES[local_kind()]
+	return "Snow" if snowing_climate() and is_raining() else NAMES[local_kind()]
 
 
 func _process(_delta: float) -> void:
@@ -111,7 +121,11 @@ func _step_rng() -> RandomNumberGenerator:
 
 
 func _pick_next() -> int:
-	var w: Array = TRANSITIONS[kind]
+	var w: Array = (TRANSITIONS[kind] as Array).duplicate()
+	var s := season()
+	if s >= 0:
+		for i in w.size():
+			w[i] = float(w[i]) * float(Seasons.WEATHER[s][i])
 	var total := 0.0
 	for x in w:
 		total += float(x)
@@ -145,7 +159,7 @@ func set_underground(on: bool) -> void:
 func _apply() -> void:
 	if not is_inside_tree():
 		return
-	var snow: bool = climate>=0 and Geography.BIOMES[climate].snow
+	var snow := snowing_climate()
 	(_rain.mesh as QuadMesh).size = Vector2(0.075,0.075) if snow else Vector2(0.025,0.55)
 	_rain.initial_velocity_min = 2.0 if snow else 15.0
 	_rain.initial_velocity_max = 3.0 if snow else 18.0

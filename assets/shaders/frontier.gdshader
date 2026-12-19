@@ -3,6 +3,7 @@ render_mode specular_disabled;
 #include "res://assets/shaders/world_grid.gdshaderinc"
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
 #include "res://assets/shaders/ground_detail.gdshaderinc"
+#include "res://assets/shaders/season.gdshaderinc"
 uniform sampler2D grass : source_color, filter_nearest, repeat_enable;
 uniform sampler2D dirt_path : source_color, filter_nearest, repeat_enable;
 uniform sampler2D riverbank : source_color, filter_nearest, repeat_enable;
@@ -112,6 +113,7 @@ void fragment() {
 		vec3 rock = mix(texture(cliff_rock,uz).rgb,texture(cliff_rock,ux).rgb,side);
 		col = mix(col,rock,cliff);
 	}
+	col = season_ground(col, season_green(col), slope.y, px);
 	ALBEDO = col*(.94+.09*grain(px));
 	ROUGHNESS = 1.;
 }

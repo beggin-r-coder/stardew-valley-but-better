@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 #include "res://assets/shaders/world_grid.gdshaderinc"
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
+#include "res://assets/shaders/season.gdshaderinc"
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
 global uniform float wind_gust;
@@ -34,6 +35,7 @@ void fragment() {
 		vec4 leaf = texture(leaves,UV);
 		if(leaf.a<.5) discard;
 		col = leaf.rgb * UV2.y * 1.02 * mix(vec3(.82,.93,1.07),vec3(1.12,1.04,.88),variation);
+		col = season_apply(col, 1., season_lit(col) * UV2.y, floor(UV*64.) + floor(local.xz*9.));
 	} else {
 		vec2 px = floor(vec2(UV.x,UV.y)*ART_GRID);
 		float line = px.x + floor(1.4*sin(px.y*.135 + floor(px.x/6.)));

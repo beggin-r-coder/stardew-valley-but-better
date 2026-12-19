@@ -25,7 +25,8 @@ There are no nodes, bodies or timers per crop. `MAX_PLOTS = 150`.
   - not under a building and clear of obstacles.
 
   Using the hoe on bare soil clears it.
-- **Plant** seeds on empty tilled soil. One seed is used.
+- **Plant** seeds on empty tilled soil. One seed is used. Each crop lists the seasons it can be **sown** in (`seasons` in its `.tres`; empty means any season). Out of season the plot says so, for example "Tomato can only be planted in Summer". A crop already in the ground keeps growing when the season turns.
+- **Winter** halves growth for crops that don't list winter. The plot reads "slowed by frost". Hardy crops (turnip, carrot) and the herb grow at full speed.
 - **Water** with the watering can. Each use costs 1 charge (10 per can). The can is refilled at water.
 - **Upgraded tools** are forged at the anvil. Each tool reaches the tile in front of the player and, by tier, more tiles along the farm grid:
 
@@ -44,14 +45,16 @@ There are no nodes, bodies or timers per crop. `MAX_PLOTS = 150`.
 - Untended bare soil reverts after 72 dry hours. Planted soil never reverts.
 
 ## Crops (data/crops)
-| Crop | Growth (wet h) | Regrow | Notes |
-|---|---|---|---|
-| Wheat | 30 | – | bread, seeds from fibre grass (20 %) |
-| Carrot | 26 | – | |
-| Potato | 36 | – | |
-| Tomato | 40 | 20 | |
-| Turnip | 20 | – | fastest |
-| Medicinal herb | 28 | 18 | seeds from herb plants (30 %) |
+| Crop | Growth (wet h) | Regrow | Sown in | Notes |
+|---|---|---|---|---|
+| Wheat | 30 | – | spring, summer, autumn | bread, seeds from fibre grass (20 %) |
+| Carrot | 26 | – | spring, autumn, winter | hardy |
+| Potato | 36 | – | spring, summer | |
+| Tomato | 40 | 20 | summer | |
+| Turnip | 20 | – | spring, autumn, winter | fastest, hardy |
+| Medicinal herb | 28 | 18 | any | seeds from herb plants (30 %) |
+
+A season lasts 7 days (`scripts/world/seasons.gd`): days 1–7 are spring, 8–14 summer, 15–21 autumn, 22–28 winter, then year 2 begins. Offline catch-up (`FarmManager.simulate`) applies the season of each simulated hour.
 
 Seed sources:
 - the one-time Farmer's Seed Box by the cottage;

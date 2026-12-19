@@ -589,7 +589,7 @@ func _process(_d: float) -> void:
 		var w := ""
 		if weather and weather.has_method(&"display_name") and not bool(weather.get(&"underground")):
 			w = "  ·  %s" % weather.call(&"display_name")
-		_clock.text = world_time.clock_text() + w
+		_clock.text = "%s  ·  %s%s" % [Seasons.label(world_time.day), world_time.time_text(), w]
 	_update_phase3()
 
 

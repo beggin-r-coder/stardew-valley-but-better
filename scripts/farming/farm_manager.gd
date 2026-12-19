@@ -27,6 +27,8 @@ const STAGES := ["Seed", "Germinating", "Sprout", "Growing", "Mature"]
 var plots := {}  # Vector2i -> Dictionary
 var raining := false
 var local_rain: Callable
+## Season source (returns Seasons.SPRING..WINTER). Unset: no seasonal rules.
+var season_now: Callable
 
 func wet_at(c: Vector2i) -> bool:
 	return local_rain.call(c) if local_rain.is_valid() else raining
@@ -147,8 +149,9 @@ func describe(c: Vector2i) -> String:
 		return "%s · ready to harvest" % d.display_name
 	var pct := int(100.0 * float(pl.prog) / d.growth_hours)
 	var left := (d.growth_hours - float(pl.prog))
-	return "%s · %s %d%% · %s · ~%dh of water to go" % [d.display_name, STAGES[st].to_lower(), pct,
-		"watered" if wet else "needs water", ceili(left)]
+	var frost := season_now.is_valid() and Seasons.growth(d, int(season_now.call())) < 1.0
+	return "%s · %s %d%% · %s · ~%dh of water to go%s" % [d.display_name, STAGES[st].to_lower(), pct,
+		"watered" if wet else "needs water", ceili(left), " · slowed by frost" if frost else ""]
 
 
 # ================================================================== tilling
@@ -244,6 +247,8 @@ func plant(c: Vector2i, seed_item: ItemDefinition, inv: Inventory) -> String:
 		return "Unknown crop"
 	if d.soil != &"tilled":
 		return "Wrong soil"
+	if season_now.is_valid() and not Seasons.crop_allowed(d, int(season_now.call())):
+		return "%s can only be planted in %s" % [d.display_name, Seasons.crop_seasons_text(d)]
 	if not inv.remove_item(seed_item.id, 1):
 		return "No seeds left"
 	pl.crop = String(d.id)
@@ -349,6 +354,8 @@ func simulate(from_h: float, to_h: float) -> void:
 		if d:
 			var before := stage_index(d, float(pl.prog))
 			var mult := d.fertilizer_bonus if int(pl.get("fert", 0)) > 0 else 1.0
+			if season_now.is_valid():
+				mult *= Seasons.growth(d, Seasons.at_hours(to_h))
 			pl.prog = minf(float(pl.prog) + wet_time * mult, d.growth_hours)
 			if stage_index(d, float(pl.prog)) != before:
 				vis_change = true

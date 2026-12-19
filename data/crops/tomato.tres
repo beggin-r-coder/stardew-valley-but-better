@@ -16,6 +16,6 @@ yield_min = 2
 yield_max = 3
 seed_return_chance = 0.0
 regrow_hours = 20.0
-seasons = PackedStringArray()
+seasons = PackedStringArray("summer")
 atlas_row = 3
 xp = 5

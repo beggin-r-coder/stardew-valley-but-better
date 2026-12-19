@@ -5,6 +5,8 @@ extends Node
 
 signal time_changed(hour: float)
 signal phase_changed(phase: StringName)
+## A new day began (also on load). Seasons follow from the day (see Seasons).
+signal day_changed(day: int)
 
 const PHASES := [[5.0, &"night"], [7.0, &"dawn"], [11.0, &"morning"], [16.5, &"afternoon"], [19.5, &"sunset"], [21.0, &"dusk"], [24.0, &"night"]]
 
@@ -36,10 +38,13 @@ func _process(delta: float) -> void:
 
 func advance(hours: float) -> void:
 	hour += hours
+	var d0 := day
 	while hour >= 24.0:
 		hour -= 24.0
 		day += 1
 	_emit()
+	if day != d0:
+		day_changed.emit(day)
 
 
 func set_hour(h: float) -> void:
@@ -62,6 +67,11 @@ static func phase_for(h: float) -> StringName:
 	return &"night"
 
 
+func time_text() -> String:
+	var hh := int(hour)
+	return "%02d:%02d" % [hh, int((hour - hh) * 60.0)]
+
+
 func clock_text() -> String:
 	var hh := int(hour)
 	var mm := int((hour - hh) * 60.0)
@@ -77,3 +87,4 @@ func load_dict(d: Dictionary) -> void:
 	day = maxi(1, int(d.get("day", 1)))
 	paused = bool(d.get("paused", false))
 	_emit()
+	day_changed.emit(day)

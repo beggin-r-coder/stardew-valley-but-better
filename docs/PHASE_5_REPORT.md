@@ -169,3 +169,45 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/g
 ```
 
 The probe checks the catalog, milestone payment and its once-only rule, backfill, the weekly commission's determinism, progress, claim and rollover, the regional targets, tilling and watering patterns, and a save and reload. Add `-- --shots=DIR` and drop `--headless` to capture the journal and board. Reward sizes are first guesses and have not been balanced through play.
+
+## Living world
+
+**Seasons.** Four 7-day seasons, from `world_time.day` (`scripts/world/seasons.gd`). The HUD clock reads "Spring 3 · 09:40" (and adds the year after the first). A banner announces each new season.
+
+| | Crops | Weather | Look |
+|---|---|---|---|
+| Spring | most crops sown | more rain | as painted |
+| Summer | tomatoes, wheat, potatoes | clearer, little fog | deeper green |
+| Autumn | wheat, root crops | fog | canopies gold, orange and rust; grass olive |
+| Winter | turnip, carrot, herb; other crops grow at half speed | rain falls as snow (except in the desert) | snow on grass and the lit side of leaves; more leaves fall in autumn, few in winter |
+
+The look comes from two shader globals, `season_grade` and `season_snow`, in `assets/shaders/season.gdshaderinc`. Terrain, frontier ground, grass blades, grove trees and every foliage sprite read them. Only green pixels change, so paths, sand, rock, water, bark and characters keep their colours. A new season eases in over 6 seconds; loading a save jumps straight to it. Baked forest MultiMeshes are flagged `seasonal` at start-up and every PixelProps material carries the flag. The extra cost is a branch and a few ALU operations per foliage pixel. No new textures, draw calls or nodes are added. It has not been measured on a phone.
+
+**Travellers.** Each day three strangers (pilgrim, peddler, herbalist, prospector, minstrel, ranger) set out from trading posts the player has found and walk the road to a neighbouring post (`scripts/frontier/travellers.gd`):
+
+- **Schedule.** They wait by the origin post, leave between 06:00 and 10:00, take 4½ hours per leg, rest at the destination and are gone after 21:00. Like the supply caravan, their position is a function of the day and hour, so nothing runs while they are out of sight.
+- **Talking.** The first talk gives a greeting and a rumour. Rumours point at something real near their road: the nearest unvisited landmark, an undiscovered post, or the turning season.
+- **Requests.** Four in five carry a request, such as "Could you spare 2 Copper Ingot? I'll pay 60 gold." Talking again with the goods in the bag hands them over for the gold and 2 Willowbrook reputation.
+- **Saving.** The day's roster and who was met or helped are saved with the frontier.
+- **Looks.** Travellers reuse Willowbrook body sprites with re-dyed clothes.
+
+The existing supply caravan is unchanged.
+
+Screenshots: [frontier seasons](screenshots/phase5/seasons_frontier.png), [clearing seasons](screenshots/phase5/seasons_clearing.png), [a traveller on the road](screenshots/phase5/traveller_road.png). Captured with llvmpipe.
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/world_probe.tscn
+```
+
+The probe checks:
+
+- the calendar and labels;
+- crop refusal and summer planting;
+- halved winter growth and the frost note;
+- snow naming and the shift of autumn weather odds;
+- the HUD clock;
+- grades for each season and foliage flagging;
+- traveller roster determinism, roads, schedule and spawning;
+- the first talk, a request, the paid hand-over, rumours, compass words and a save round trip.
+
+Add `-- --shots=DIR` and drop `--headless` to capture each season and a traveller. Season length, growth penalty, rewards and how often travellers turn up are first guesses. They have not been tuned through play.

@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, depth_draw_opaque;
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
+#include "res://assets/shaders/season.gdshaderinc"
 
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
@@ -45,6 +46,8 @@ uniform vec4 weapon_palette[12] : source_color;
 // colours R=255, G=255, B=4+8k; k = material*5 + tone (skin, hair, shirt, trousers,
 // accent). One atlas serves every villager wearing the same body.
 uniform bool use_npc_palette = false;
+/// Foliage sprites (trees, bushes) follow the seasons; see season.gdshaderinc.
+uniform bool seasonal = false;
 uniform vec4 npc_palette[25] : source_color;
 
 varying vec3 v_world;
@@ -159,6 +162,10 @@ void fragment() {
 		if (seed>.46 && leaf.x<1.5 && leaf.y==1.) col *= vec3(1.55,1.32,1.12);
 		if (seed>.77 && leaf.x<.6 && leaf.y==0.) col = mix(col,vec3(1.,.89,.52),.36);
 		col *= mix(vec3(1.09,1.03,.94),vec3(.65,.81,.98),smoothstep(.2,.85,v_luv.y));
+	}
+	if (seasonal) {
+		vec2 tex = floor(uv * vec2(textureSize(albedo_tex,0)));
+		col = season_apply(col, season_green(col), season_lit(col), tex + floor(v_phase * 97.));
 	}
 	ALBEDO = col;
 	EMISSION = col * emission_energy + col * ambient_boost * 0.25;

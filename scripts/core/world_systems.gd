@@ -86,6 +86,9 @@ func setup(p_game: Node, p_world: Node3D, p_player: Player, p_time: WorldTime, p
 	weather.follow = camera
 	weather.day_night = day_night
 	weather.farm = farm
+	var season_now := func() -> int: return Seasons.index(world_time.day)
+	weather.season_now = season_now
+	farm.season_now = season_now
 	world.add_child(weather)
 	mine = MineArea.new()
 	mine.name = "OldMine"
@@ -118,6 +121,11 @@ func setup(p_game: Node, p_world: Node3D, p_player: Player, p_time: WorldTime, p
 	sim.register(regrowth, ResourceRegrowth.INTERVAL_HOURS, "regrowth")
 	sim.register(player.survival, 0.1, "survival")
 	sim.register(weather, WeatherSystem.INTERVAL_HOURS, "weather")
+	world_time.day_changed.connect(_on_day_changed)
+	look = SeasonLook.new()
+	look.name = "SeasonLook"
+	add_child(look)
+	(func() -> void: SeasonLook.mark_foliage(world)).call_deferred()
 	civ = Civilization.new()
 	civ.name = "Civilization"
 	world.add_child(civ)
@@ -373,3 +381,27 @@ func reset() -> void:
 	player.buffs.clear()
 	civ.load_dict({})
 	sim.resync()
+
+
+# ------------------------------------------------------------------ seasons
+var season := -1
+var look: SeasonLook
+signal season_changed(season: int)
+
+
+## A new day: when the season turns, the weather looks and the world tint
+## follow, and the player hears about it (not on load or a new game).
+func _on_day_changed(day: int) -> void:
+	var s := Seasons.index(day)
+	if s == season:
+		return
+	var announce: bool = season >= 0 and game.get(&"mode") == Game.Mode.PLAYING
+	season = s
+	if look:
+		look.set_season(s, not announce)
+	weather._apply()
+	season_changed.emit(s)
+	var h: HUD = game.get(&"hud")
+	if announce and h:
+		h.show_title(Seasons.NAMES[s], Seasons.SUBTITLES[s])
+

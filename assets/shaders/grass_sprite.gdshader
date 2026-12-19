@@ -17,6 +17,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, depth_draw_opaque;
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
+#include "res://assets/shaders/season.gdshaderinc"
 
 global uniform vec3 player_position;
 global uniform float wind_time_scale;
@@ -124,7 +125,8 @@ void fragment() {
 	if (c.a < alpha_cut) {
 		discard;
 	}
-	ALBEDO = c.rgb * v_tint;
+	// frost settles on the blade tips
+	ALBEDO = season_ground(c.rgb * v_tint, 1., hf, vec2(px, py) + floor(v_base.xz * 7.));
 	// mirrored instances show their back face: keep one lighting normal for all
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 0.55, 1.0, 0.0)).xyz);
 }

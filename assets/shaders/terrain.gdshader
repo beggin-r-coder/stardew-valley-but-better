@@ -12,6 +12,7 @@ render_mode specular_disabled;
 #include "res://assets/shaders/world_grid.gdshaderinc"
 
 #include "res://assets/shaders/cloud_shadows.gdshaderinc"
+#include "res://assets/shaders/season.gdshaderinc"
 
 uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D lush_tex : source_color, filter_nearest, repeat_enable;
@@ -107,6 +108,7 @@ void fragment() {
 		layer(rock_tex, ux, cliff*side, vec3(1.), z,down,col,relief);
 		layer(rock_tex, uz, cliff*(1.-side), vec3(1.), x,down,col,relief);
 	}
+	col = season_ground(col, turf, v_normal.y, px);
 	col *= 1. + mv*macro_strength*2.;
 	col *= clamp(1. - (1.-v_ao)*ao_strength,.35,1.);
 	ALBEDO = col;

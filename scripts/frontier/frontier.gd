@@ -23,6 +23,7 @@ var cover_dirty := true
 var exclusion := {}
 
 var courier: Villager
+var travellers := Travellers.new()
 var game: Game
 var geo: Geography
 var live := {}
@@ -68,6 +69,8 @@ func setup(owner_game: Game) -> void:
 	game = owner_game
 	add_child(petals)
 	petals.setup(self)
+	add_child(travellers)
+	travellers.setup(self)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(178,90)
 	horizon.mesh = quad
@@ -276,7 +279,7 @@ func snapshot() -> Dictionary:
 	for root in live.values(): capture(root)
 	if cave and not vault: caves[key(shaft)] = cave.collect_state()
 	return {"uid":world_id,"created":created,"survival":Settings.survival_mode,"packed":packed.duplicate(),"name":world_name,"level":level,"markets":markets.duplicate(true),"version":geo.version,"seed":geo.world_seed,"width":geo.width,"seen":seen.duplicate(),
-		"stops":stops.duplicate(),"pin":key(pin),"changes":deltas.duplicate(true),"caves":caves.duplicate(true),"shaft":key(shaft),"vault":vault}
+		"stops":stops.duplicate(),"pin":key(pin),"changes":deltas.duplicate(true),"caves":caves.duplicate(true),"shaft":key(shaft),"vault":vault,"travel":travellers.to_dict()}
 
 func drain() -> void:
 	for w in jobs.values(): WorkerThreadPool.wait_for_task_completion(w.task)
@@ -325,6 +328,7 @@ func restore(d: Dictionary) -> void:
 	pin = parse(d.get("pin",""))
 	deltas = d.get("changes",{}).duplicate(true)
 	caves = d.get("caves",{}).duplicate(true)
+	travellers.load_dict(d.get("travel",{}))
 	current = -1
 	last = NONE
 	var bounds := Rect2(144-width,-36,width,width+74)
@@ -429,6 +433,7 @@ func _process(delta: float) -> void:
 					return
 				w.task = WorkerThreadPool.add_task(w.bake.bind(geo,k))
 	update_caravan(delta)
+	travellers.update(delta)
 	for guide in get_tree().get_nodes_in_group("trail_guides"):
 		var base: Vector2 = guide.get_meta("base")
 		var hour := game.world_time.hour

@@ -55,6 +55,7 @@ static func material_for(id: String, wind := 0.0, occlusion := false, emission :
 	m.set_shader_parameter("emission_energy", emission)
 	m.set_shader_parameter("light_wrap", 0.6)
 	m.set_shader_parameter("sway_px", sway)
+	m.set_shader_parameter("seasonal", true)  # only green texels follow the seasons
 	# "albedo" < 1 darkens a sprite authored in a darker reference palette so it lands
 	# where intended under the scene's sun, ambient and grading (trees use it)
 	var albedo := float(info(id).get("albedo", 1.0))

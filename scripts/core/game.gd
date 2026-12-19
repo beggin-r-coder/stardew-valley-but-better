@@ -413,6 +413,7 @@ func _on_new_game() -> void:
 	player.stats.revive(1.0)
 	world_time.day = 1
 	world_time.set_hour(8.5)
+	world_time.day_changed.emit(1)
 	systems.civ.load_dict({})  # again: clock and position are the new game's now
 	systems.sim.resync()
 	var value := main_menu.seed_entry.text.strip_edges()

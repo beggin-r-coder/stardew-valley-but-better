@@ -15,5 +15,5 @@ stage_thresholds = PackedFloat32Array(0, 0.12, 0.35, 0.65)
 yield_min = 2
 yield_max = 3
 seed_return_chance = 0.5
-seasons = PackedStringArray()
+seasons = PackedStringArray("spring", "summer", "autumn")
 xp = 3

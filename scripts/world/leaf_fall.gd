@@ -17,6 +17,11 @@ const COLORS := {
 }
 # lighter / yellower than the canopy so falling leaves read against it
 const GREEN := [Color(0.72, 0.86, 0.34), Color(0.84, 0.86, 0.36), Color(0.9, 0.74, 0.3)]
+## Current season (Seasons.SPRING..WINTER), set by SeasonLook: autumn drops
+## twice the leaves in fire colours, winter only a few brown ones.
+static var season := 0
+const SEASON_AMOUNT := [1.0, 1.0, 2.0, 0.3]
+const WINTER := [Color(0.62, 0.48, 0.32), Color(0.55, 0.42, 0.3)]
 
 var _trees: Array = []   # [Vector3 crown centre, half width, id]
 var _base: CPUParticles3D
@@ -25,6 +30,7 @@ var _refresh := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"leaf_fall")
 	_base = _make(28)
 	_flurry = _make(48)
 	_flurry.emitting = false
@@ -58,9 +64,14 @@ func _make(n: int) -> CPUParticles3D:
 	return p
 
 
+func apply_season() -> void:
+	_apply_quality()
+	_refresh = 0.0
+
+
 func _apply_quality() -> void:
 	for p in [_base, _flurry]:
-		var n := int(int(p.get_meta("base_amount")) * Settings.particle_quality)
+		var n := int(int(p.get_meta("base_amount")) * Settings.particle_quality * SEASON_AMOUNT[season])
 		if n > 0 and n != p.amount:
 			p.amount = n
 		if p == _base:
@@ -122,6 +133,10 @@ func _update_points() -> void:
 		if Vector2(c.x - f.x, c.z - f.z).length() > radius:
 			continue
 		var pal: Array = COLORS.get(t[2], GREEN)
+		if season == Seasons.AUTUMN:
+			pal = COLORS["tree_autumn"]
+		elif season == Seasons.WINTER:
+			pal = WINTER
 		for i in 3:
 			pts.append(c + front + Vector3(randf_range(-t[1], t[1]), randf_range(-0.6, 0.3), randf_range(-0.15, 0.15)))
 			cols.append(pal[randi() % pal.size()])
