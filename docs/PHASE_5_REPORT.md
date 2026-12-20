@@ -223,3 +223,8 @@ A new probe, `tests/smoke/stream_probe.tscn`, sprints through Southreach and tim
 While sprinting, the median frame fell from about 5 ms to about 3.4 ms, and the worst streaming stage from 20 ms to 5–7 ms. Streaming stayed ahead of the player even at 18.7 m/s on Low. Figures and the probe options are in [Chunk streaming](CHUNK_STREAMING.md).
 
 All timings are headless CPU measurements in a 4-core x86 container. No GPU, phone or web build was measured.
+
+## Cleanups
+
+- **Backdrop trees.** The 1,400 flat tree cards around the clearing are replaced at start-up by the same 3D grove trees as the playable woods. Low quality keeps the cards. `tests/smoke/backdrop_probe.tscn` checks this; it needs a display.
+- **Large worlds.** `tests/smoke/longrun_probe.tscn` sprints the roads of 1024 m and 2048 m worlds. Three laps of the 2048 m world covered 22.4 km with no blockages, no orphan nodes, steady memory after the first lap and a working far-corner save. See [Chunk streaming](CHUNK_STREAMING.md).

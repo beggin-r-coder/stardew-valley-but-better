@@ -44,3 +44,32 @@ Sprinting 12 cells, quality 2, headless on a 4-core x86 container, before and af
 
 - **Low quality:** streaming also kept ahead at 18.7 m/s, more than twice sprint speed.
 - **Transitions:** fast-travel arrival blocks for about 7.5 ms, cavern entry for 10–16 ms and loading a save for about 27 ms. All happen behind the screen fade.
+
+## Long runs on large worlds (`tests/smoke/longrun_probe.tscn`)
+
+```sh
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --fixed-fps 30 res://tests/smoke/longrun_probe.tscn -- --width=2048 --laps=3
+```
+
+The probe sprints at 18 m/s around the road network, on Medium quality with seed 4242:
+
+1. south down the central road to the far row;
+2. west along the far row, then saves and reloads at the far corner;
+3. north up a far-west road;
+4. east along the first row home.
+
+Every 2 km it samples memory, node, object, resource and orphan counts, loaded cells, enemies and cached tree meshes. It checks that every crossing goes to a neighbouring valid cell and logs any spot where the player is stuck, falls, drifts off the road or dies.
+
+Results in a headless 4-core x86 container:
+
+| World | Route | Result |
+|---|---|---|
+| 1024 m | 3.4 km, 108 crossings | memory +16 MB, nodes +520 from the start; no blockages |
+| 2048 m, 3 laps | 22.4 km, 702 crossings | per lap after the first: memory +0.9 / +0.7 MB, nodes ±40 |
+
+- **Memory growth.** Memory rises during the first lap. That is mostly tree meshes (38 species and climate pairs at about 0.6 MB each) and records of what the player found. Both are bounded.
+- **Population.** Enemies peaked at 40 and live cells never exceeded the ring.
+- **Save and reload.** The far-corner save reloads at the saved spot and the cell streams back in.
+- **Frames.** Median 1.7 ms, p99 6.2 ms, single worst 27 ms.
+
+The route only follows roads; open country, lakes and the coast are covered by the shorter frontier probe checks.

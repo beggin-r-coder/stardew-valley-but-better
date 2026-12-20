@@ -150,6 +150,9 @@ func setup(owner_game: Game) -> void:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 			mesh.surface_set_material(0,child.mesh.surface_get_material(0))
 			child.mesh = mesh
+	var backdrop: Node3D = game.region.get_node("Backdrop")
+	BackdropTrees.upgrade.call_deferred(backdrop)
+	Settings.changed.connect(func() -> void: BackdropTrees.apply_quality(backdrop))
 	var sign := PixelProp.new()
 	sign.prop_id = "lantern_post"
 	sign.emission = 1.2
