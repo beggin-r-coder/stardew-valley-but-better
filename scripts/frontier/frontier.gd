@@ -58,12 +58,35 @@ var coarse := Geography.coarse()
 var switching := false
 var radius := 2
 var budget_us := 3500
+## Streaming profile: stage name -> [count, total us, peak us]. Read by
+## tests/smoke/stream_probe.gd; cheap enough to stay on.
+var prof := {}
+## Main-thread time Frontier._process spent last frame.
+var frame_us := 0
 
 class Work:
 	var result: Dictionary
 	var task: int
+	var us := 0
 	func bake(g: Geography, c: Vector2i) -> void:
+		var t := Time.get_ticks_usec()
 		result = g.generate(c)
+		us = Time.get_ticks_usec()-t
+
+const STAGES := ["stage_extra","populate","furnish","commit"]
+
+## Mean main-thread cost of a streaming stage so far (0 before the first).
+func expected_us(phase: int) -> int:
+	var e: Array = prof.get(STAGES[clampi(phase,0,3)],[0,0,0])
+	return e[1]/maxi(1,e[0])
+
+func _prof(stage: String, start: int) -> void:
+	var us := Time.get_ticks_usec()-start
+	var e: Array = prof.get(stage,[0,0,0])
+	e[0] += 1
+	e[1] += us
+	e[2] = maxi(e[2],us)
+	prof[stage] = e
 
 func setup(owner_game: Game) -> void:
 	game = owner_game
@@ -284,6 +307,7 @@ func snapshot() -> Dictionary:
 func drain() -> void:
 	for w in jobs.values(): WorkerThreadPool.wait_for_task_completion(w.task)
 	jobs.clear()
+	PropBatch.Grove.drain()
 
 func _exit_tree() -> void:
 	drain()
@@ -361,6 +385,11 @@ func set_haze(color: Color) -> void:
 	skyline.set_shader_parameter("haze",color)
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_tick(delta)
+	frame_us = Time.get_ticks_usec()-t0
+
+func _tick(delta: float) -> void:
 	var p := game.player.position
 	var surface := not game.systems.underground and game.systems.civ.area == ""
 	horizon.visible = surface and p.z >= Geography.GATE
@@ -395,7 +424,11 @@ func _process(delta: float) -> void:
 				live.erase(old)
 				pending.erase(old)
 				views_dirty = true
-	ensure(c)
+	if geo.valid(c) and (not live.has(c) or pending.has(c)):
+		# The player outran the streamer: this load blocks the frame.
+		var ts := Time.get_ticks_usec()
+		ensure(c)
+		_prof("sync_ensure",ts)
 	if live.has(c) and live[c].has_meta("relic") and not seen.has("relic_"+key(c)):
 		if Vector2(p.x,p.z).distance_to(geo.center(c)+Vector2(5,-3))<6:
 			var entry: Resource = Geography.LANDMARKS[live[c].get_meta("relic")]
@@ -407,7 +440,10 @@ func _process(delta: float) -> void:
 		views_dirty = false
 	var start := Time.get_ticks_usec()
 	for k in pending.keys():
-		advance_stage(k)
+		# Always one stage per frame; another only if its usual cost fits.
+		var spent := Time.get_ticks_usec()-start
+		if spent>0 and spent+expected_us(pending[k].phase)>budget_us: break
+		advance_stage(k,false)
 		if Time.get_ticks_usec()-start>=budget_us: break
 	for k in jobs.keys():
 		if Time.get_ticks_usec()-start>=budget_us: break
@@ -415,7 +451,12 @@ func _process(delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(w.task):
 			WorkerThreadPool.wait_for_task_completion(w.task)
 			jobs.erase(k)
-			if distance(k,c)<=radius and not live.has(k): integrate(k,w.result,true)
+			var e: Array = prof.get("bake_thread",[0,0,0])
+			prof["bake_thread"] = [e[0]+1,e[1]+w.us,maxi(e[2],w.us)]
+			if distance(k,c)<=radius and not live.has(k):
+				var ti := Time.get_ticks_usec()
+				integrate(k,w.result,true)
+				_prof("integrate",ti)
 			if Time.get_ticks_usec()-start >= budget_us: break
 	for r in radius+1:
 		if jobs.size()>=2 or pending.size()>=3: break
@@ -508,8 +549,11 @@ func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Terrain"
 	root.add_child(body)
+	var t := Time.get_ticks_usec()
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,d.mesh,[],{0.055:coarse} if d.water.is_empty() else {})
+	_prof("terrain_mesh",t)
+	t = Time.get_ticks_usec()
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	view.lod_bias = 0.6 if radius==1 else 1.4
@@ -523,6 +567,8 @@ func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 	collision.shape = shape
 	collision.position = Vector3(geo.center(c).x,0,geo.center(c).y)
 	body.add_child(collision)
+	_prof("collision",t)
+	t = Time.get_ticks_usec()
 	var p := geo.center(c)
 	for dir in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 		if geo.valid(c+dir): continue
@@ -533,6 +579,7 @@ func integrate(c: Vector2i,d: Dictionary,staged := false) -> void:
 			wall(body,Vector3(loc.x,3,loc.y),Vector3(1,30,32) if dir.x else Vector3(32,30,1))
 	# Land and its matching water must become visible in the same frame.
 	if not d.water.is_empty(): watercourse(root,d.water,geo.basin(c))
+	_prof("walls_water",t)
 	pending[c] = {"data":d,"phase":0,"cost":measure_stage(start)}
 	if not staged:
 		while pending.has(c): advance_stage(c)
@@ -544,23 +591,30 @@ func measure_stage(start: int) -> int:
 	stage_us+=elapsed
 	return elapsed
 
-func advance_stage(c: Vector2i) -> void:
-	var start := Time.get_ticks_usec()
+## wait=false (streaming) leaves a cell pending while its tree meshes are
+## still baking on a worker; synchronous loads finish them in place.
+func advance_stage(c: Vector2i, wait := true) -> void:
 	var work: Dictionary = pending[c]
+	if work.phase==3 and not wait and not PropBatch.trees_ready(work.data.batches): return
+	var start := Time.get_ticks_usec()
 	var root: Node3D = live[c]
 	var p := geo.center(c)
 	match work.phase:
 		0:
 			if c==Vector2i(1,0): waterfall(root)
-		1: populate(root,c,work.data)
-		2:
+		1:
+			populate(root,c,work.data)
+			PropBatch.request_trees(work.data.batches)
+		2: furnish(root,c,work.data)
+		3:
 			for climate in work.data.batches:
 				var batch: Dictionary = work.data.batches[climate]
 				PropBatch.commit(root,batch.trees,batch.flowers,climate)
 			if not exclusion.is_empty(): mask_cover(root)
+	_prof(STAGES[work.phase],start)
 	work.cost += measure_stage(start)
 	work.phase += 1
-	if work.phase==3:
+	if work.phase==4:
 		peak_us = maxi(peak_us,work.cost)
 		integrations += 1
 		sum_us += work.cost
@@ -665,6 +719,12 @@ func populate(root: Node3D,c: Vector2i,d: Dictionary) -> void:
 		if not dict.has(id): dict[id] = []
 		dict[id].append([d.ground[i],scale])
 	d.batches = batches
+
+## Structures, people and encounters: a stage of its own after populate, so
+## a trading post or landmark cell never lands in one frame with its wood.
+func furnish(root: Node3D,c: Vector2i,d: Dictionary) -> void:
+	var p := geo.center(c)
+	var b: Resource = Geography.BIOMES[d.biome]
 	if is_stop(c):
 		preload("res://scripts/frontier/wayhouse.gd").new().build(root,geo.at(p+Vector2(4.6,-4)),d.biome)
 		ambience(root,"campfire",geo.at(p+Vector2(-3,2)))

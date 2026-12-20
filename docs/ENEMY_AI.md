@@ -59,7 +59,12 @@ Loot (tables in the definitions, rolled by `LootTable.roll`):
   * 16–32 m: 0.4 s;
   * beyond: 1 s.
 * **Sleep.** Beyond 45 m an idle, wandering or returning enemy stops moving entirely and only checks once per second.
-* **Limits.** Movement integration still runs every physics frame for awake enemies. Total population is capped by the zones (at most 14 alive across 8 zones when every time rule allows).
+* **Half rate at range.** Beyond 16 m, while idle, wandering, alert, chasing or returning, an enemy runs its full update on every other physics tick, with the skipped time carried over. Neighbouring enemies use alternate ticks. On the skipped tick it only glides along its last horizontal velocity, so interpolated motion stays even. Attacks, wind-ups, recovery and hurt always run every tick.
+* **Resting.** An enemy standing on the floor with no desired motion skips `move_and_slide`.
+* **Crowd and probes.** Separation reads one snapshot of the `enemies` group per physics tick, shared by every enemy, and skips anyone more than 1 m away on either axis. Direct-steering obstacle probes (up to five rays) run every fourth update; the detour they pick is kept in between.
+* **Limits.** Awake enemies under 16 m still integrate every physics tick. In the starting clearing, the zones cap the population (at most 14 alive across 8 zones when every time rule allows). In Southreach, each hostile cell has its own zone. 30–40 enemies are typically loaded while sprinting along a road.
+
+Measured with `tests/smoke/stream_probe.tscn -- --ab`: sprinting along the road past 30–40 loaded enemies, enemy work fell from about 3.0 ms to 1.9 ms of a frame (headless, 4-core x86 container, no GPU).
 
 ## Spawning (`scripts/enemies/encounter_zone.gd`)
 Each `EncounterZone` keeps up to `max_alive` of one enemy type inside its circle. Rules (all data in `RegionContent.ZONES`):

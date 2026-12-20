@@ -211,3 +211,15 @@ The probe checks:
 - the first talk, a request, the paid hand-over, rumours, compass words and a save round trip.
 
 Add `-- --shots=DIR` and drop `--headless` to capture each season and a traveller. Season length, growth penalty, rewards and how often travellers turn up are first guesses. They have not been tuned through play.
+
+## Streaming and loading performance
+
+A new probe, `tests/smoke/stream_probe.tscn`, sprints through Southreach and times each frame by part. It found that most of the cost of moving through new areas was not terrain loading:
+
+- **Enemies.** Enemies near the road cost about 3 ms of a 5 ms frame. They now update at half rate beyond 16 m, skip sliding while at rest, share one crowd snapshot per tick and probe for obstacles less often. See [Enemy AI](ENEMY_AI.md).
+- **Tree meshes.** The first build of a procedural tree caused a 20 ms spike. Trees now bake on a worker thread before their cell commits them.
+- **Stages.** Structures (posts, landmarks, encounters) build in their own stage. The scheduler only starts another stage in the same frame if its usual cost fits the budget.
+
+While sprinting, the median frame fell from about 5 ms to about 3.4 ms, and the worst streaming stage from 20 ms to 5–7 ms. Streaming stayed ahead of the player even at 18.7 m/s on Low. Figures and the probe options are in [Chunk streaming](CHUNK_STREAMING.md).
+
+All timings are headless CPU measurements in a 4-core x86 container. No GPU, phone or web build was measured.

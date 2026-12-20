@@ -67,6 +67,14 @@ var _label: Label3D
 var _idle_wait := 2.0
 var _rewarded := false
 var _use_nav := false
+## Physics-rate budget (see _physics_process): ticks skipped at range, the
+## delta they carry over, and the cached result of the obstacle probes.
+var _slow_dt := 0.0
+var _probe_n := 0
+var _probe_dir := Vector3.ZERO
+## One snapshot of the "enemies" group per physics tick, shared by all.
+static var _crowd: Array[Node] = []
+static var _crowd_frame := -1
 ## Steer directly (no navmesh), e.g. in the mine which has no baked navigation.
 var force_direct := false
 ## Set on split offspring so they never split again.
@@ -256,6 +264,21 @@ func _physics_process(delta: float) -> void:
 		if _think_t <= 0.0:
 			_think_t = 1.0
 		return
+	# Beyond LOD_NEAR, outside the moments that need frame accuracy, update at
+	# half rate with the skipped time carried over (alternate enemies on
+	# alternate ticks, so the cost is spread evenly).
+	# The skipped tick still glides on the last velocity, so interpolated
+	# motion stays even; collisions and AI catch up on the next tick.
+	var step := delta
+	if lod >= 1 and state in [State.IDLE, State.WANDER, State.RETURN, State.CHASE, State.ALERT]:
+		if (Engine.get_physics_frames() + get_instance_id()) % 2 == 0:
+			_slow_dt += delta
+			if is_on_floor():
+				global_position += Vector3(velocity.x, 0.0, velocity.z) * delta
+			_update_visuals(delta)
+			return
+		delta += _slow_dt
+	_slow_dt = 0.0
 	_think_t -= delta
 	if _think_t <= 0.0:
 		_think_t = def.think_interval if lod == 0 else (0.4 if lod == 1 else 1.0)
@@ -264,7 +287,7 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_update_state(delta, p)
 	stats.tick(delta)
-	_move(delta)
+	_move(step)
 	_update_visuals(delta)
 
 
@@ -376,6 +399,10 @@ func _move(delta: float) -> void:
 	hv = hv.lerp(_desired, 1.0 - exp(-10.0 * delta))
 	hv += _knock
 	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-8.0 * delta))
+	if is_on_floor() and hv.length_squared() < 0.0004 and _desired == Vector3.ZERO:
+		# Resting on the ground: nothing to slide.
+		velocity = Vector3.ZERO
+		return
 	var vy := -0.5 if is_on_floor() else maxf(velocity.y - GRAVITY * delta, -30.0)
 	velocity = Vector3(hv.x, vy, hv.z)
 	move_and_slide()
@@ -393,16 +420,23 @@ func _steer(point: Vector3, speed: float) -> void:
 			dir = d.normalized()
 	if force_direct and dir.length_squared()>0.01:
 		# Short collision probes include live construction and cave walls.
-		var start := global_position+Vector3.UP*0.55
-		var query := PhysicsRayQueryParameters3D.create(start,start+dir*1.35,1,[get_rid()])
-		var space := get_world_3d().direct_space_state
-		if not space.intersect_ray(query).is_empty():
-			for angle in [0.79,-0.79,1.45,-1.45]:
-				var side := dir.rotated(Vector3.UP,angle)
-				query.to = start+side*1.35
-				if space.intersect_ray(query).is_empty():
-					dir = side
-					break
+		# Probing every fourth update is enough at walking speed; between
+		# probes the last detour is kept.
+		_probe_n += 1
+		if _probe_n % 4 == 1:
+			_probe_dir = Vector3.ZERO
+			var start := global_position+Vector3.UP*0.55
+			var query := PhysicsRayQueryParameters3D.create(start,start+dir*1.35,1,[get_rid()])
+			var space := get_world_3d().direct_space_state
+			if not space.intersect_ray(query).is_empty():
+				for angle in [0.79,-0.79,1.45,-1.45]:
+					var side := dir.rotated(Vector3.UP,angle)
+					query.to = start+side*1.35
+					if space.intersect_ray(query).is_empty():
+						_probe_dir = side
+						break
+		if _probe_dir != Vector3.ZERO:
+			dir = _probe_dir
 	dir += _separation()
 	_desired = dir.normalized() * speed * stats.speed if dir.length() > 0.01 else Vector3.ZERO
 	if _desired.length() > 0.2:
@@ -420,9 +454,17 @@ func _set_goal(p: Vector3) -> void:
 ## Keeps enemies from stacking on each other and on the player.
 func _separation() -> Vector3:
 	var push := Vector3.ZERO
-	for e in get_tree().get_nodes_in_group(&"enemies"):
+	var tick := Engine.get_physics_frames()
+	if tick != _crowd_frame:
+		_crowd_frame = tick
+		_crowd = get_tree().get_nodes_in_group(&"enemies")
+	var here := global_position
+	for e in _crowd:
 		var o := e as Node3D
-		if o == self or o == null:
+		if o == self or o == null or not is_instance_valid(o):
+			continue
+		var q := o.global_position
+		if absf(q.x - here.x) > 1.0 or absf(q.z - here.z) > 1.0:
 			continue
 		var d := _flat(global_position - o.global_position)
 		var l := d.length()

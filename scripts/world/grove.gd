@@ -22,7 +22,14 @@ var palette: Array[Color] = []
 var st := SurfaceTool.new()
 var count := 0
 
-static func mesh_for(id: String, climate := -1) -> ArrayMesh:
+## Mesh geometry and atlas painting are plain CPU work, so the frontier
+## bakes them on a worker thread (request) before it commits a cell's trees;
+## the main thread only uploads the result (finish).
+static var lock := Mutex.new()
+static var parts := {}
+static var tasks := {}
+
+static func key_of(id: String, climate := -1) -> String:
 	var hue := "oak"
 	if "pine" in id or "cypress" in id: hue = "pine"
 	if "autumn" in id or climate==1: hue = "amber"
@@ -30,11 +37,56 @@ static func mesh_for(id: String, climate := -1) -> ArrayMesh:
 	if climate==2: hue = "snow"
 	if climate==6 or id=="corrupted_tree": hue = "astral"
 	if id=="blossom": hue = "bloom"
-	var key := id+"_"+hue
+	return id+"_"+hue
+
+static func mesh_for(id: String, climate := -1) -> ArrayMesh:
+	var key := key_of(id,climate)
 	if not library.has(key):
-		var builder := new()
-		library[key] = builder.build(id,hue)
+		var baked: Variant = null
+		if tasks.has(key):
+			WorkerThreadPool.wait_for_task_completion(tasks[key])
+			tasks.erase(key)
+			lock.lock()
+			baked = parts.get(key)
+			parts.erase(key)
+			lock.unlock()
+		if baked == null:
+			baked = new().build_parts(id,key.get_slice("_",key.get_slice_count("_")-1))
+		library[key] = finish(baked)
 	return library[key]
+
+## Main thread: start baking a tree in the background unless it is built.
+static func request(id: String, climate := -1) -> void:
+	var key := key_of(id,climate)
+	if library.has(key) or tasks.has(key) or OS.has_feature("web"): return
+	PixelProps.manifest()  # read on this thread; the bake only looks it up
+	var hue := key.get_slice("_",key.get_slice_count("_")-1)
+	tasks[key] = WorkerThreadPool.add_task(func() -> void:
+		var baked := new().build_parts(id,hue)
+		lock.lock()
+		parts[key] = baked
+		lock.unlock())
+
+## True once mesh_for(id, climate) will not have to wait or build.
+static func ready(id: String, climate := -1) -> bool:
+	var key := key_of(id,climate)
+	return library.has(key) or not tasks.has(key) or WorkerThreadPool.is_task_completed(tasks[key])
+
+static func drain() -> void:
+	for t in tasks.values(): WorkerThreadPool.wait_for_task_completion(t)
+	tasks.clear()
+	lock.lock()
+	parts.clear()
+	lock.unlock()
+
+static func finish(baked: Dictionary) -> ArrayMesh:
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("leaves",ImageTexture.create_from_image(baked.atlas))
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,baked.arrays)
+	mesh.surface_set_material(0,material)
+	return mesh
 
 func vertex(p: Vector3,n: Vector3,uv: Vector2,kind: float,shade: float) -> void:
 	st.set_normal(n)
@@ -137,6 +189,9 @@ func crown(center: Vector3,width: float,height: float,shade: float,needle := fal
 	line = maxi(line,h)
 
 func build(id: String,hue: String) -> ArrayMesh:
+	return finish(build_parts(id,hue))
+
+func build_parts(id: String,hue: String) -> Dictionary:
 	rng.seed = hash(id)
 	for rgb in PALETTES[hue]: palette.append(Color(rgb))
 	var size := Vector2(4.7,4.6) if id=="blossom" else PixelProps.size_m(id)
@@ -173,8 +228,4 @@ func build(id: String,hue: String) -> ArrayMesh:
 		if willow:
 			for i in 7:
 				crown(Vector3((i-3)*w*.125,h*.406,.75),w*.142,h*(.47+.13*sin(i*1.24)),.89,false,true)
-	var material := ShaderMaterial.new()
-	material.shader = SHADER
-	material.set_shader_parameter("leaves",ImageTexture.create_from_image(atlas))
-	st.set_material(material)
-	return st.commit()
+	return {"arrays":st.commit_to_arrays(),"atlas":atlas}
